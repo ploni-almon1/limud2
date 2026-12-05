@@ -81,7 +81,11 @@ function scheduleCloudSync() {
     if (!currentUser || !db) return;
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(() => {
+        const displayName = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Uživatel');
         db.collection('users').doc(currentUser.uid).set({
+            uid: currentUser.uid,
+            displayName,
+            email: currentUser.email || '',
             sets: allSets,
             folders: allFolders,
             updatedAt: Date.now()
@@ -105,7 +109,9 @@ let allSets = loadSets();
 let allFolders = loadFolders();
 
 let currentSet = null;
+let isViewingExternalSet = false;
 let currentFolder = null;
+let currentPublicProfile = null;
 let returnViewFromStudy = 'view-prehled';
 
 let currentCardIndex = 0;
@@ -116,6 +122,7 @@ let sortOption = 'original';
 let isEditMode = false;
 let isKeyboardVisible = true;
 let draftCards = [];
+let cachedPublicUsers = [];
 
 // === TOAST OZNÁMENÍ ===
 let toastTimer = null;
@@ -127,7 +134,7 @@ function showToast(message) {
     toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
 }
 
-// === 1B. UVÍTACÍ OBRAZOVKA, PŘIHLÁŠENÍ A REGISTRACE (KADIMA STYL) ===
+// === 1B. UVÍTACÍ OBRAZOVKA, PŘIHLÁŠENÍ A REGISTRACE ===
 const authGateEl = document.getElementById('auth-gate');
 const authScreenWelcome = document.getElementById('auth-screen-welcome');
 const authScreenLogin = document.getElementById('auth-screen-login');
@@ -152,7 +159,6 @@ function closeAuthGate() {
     authGateEl.classList.add('hidden');
 }
 
-// Tlačítka na úvodní obrazovce
 document.getElementById('btn-welcome-start').addEventListener('click', () => openAuthScreen('register'));
 document.getElementById('btn-welcome-login').addEventListener('click', () => openAuthScreen('login'));
 document.getElementById('btn-welcome-guest').addEventListener('click', () => {
@@ -160,13 +166,11 @@ document.getElementById('btn-welcome-guest').addEventListener('click', () => {
     closeAuthGate();
 });
 
-// Zpět a přepínání mezi Přihlášením a Registrací
 document.getElementById('btn-login-back').addEventListener('click', () => openAuthScreen('welcome'));
 document.getElementById('btn-register-back').addEventListener('click', () => openAuthScreen('welcome'));
 document.getElementById('btn-go-register').addEventListener('click', () => openAuthScreen('register'));
 document.getElementById('btn-go-login').addEventListener('click', () => openAuthScreen('login'));
 
-// Ochrana soukromí a podmínky
 document.getElementById('btn-open-terms').addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -174,7 +178,6 @@ document.getElementById('btn-open-terms').addEventListener('click', (e) => {
 });
 document.getElementById('btn-close-terms').addEventListener('click', () => termsModal.classList.add('hidden'));
 
-// Zobrazit / skrýt heslo (ikonka oka)
 document.querySelectorAll('[data-toggle-pass]').forEach(btn => {
     btn.addEventListener('click', () => {
         const input = document.getElementById(btn.dataset.togglePass);
@@ -222,11 +225,9 @@ async function handleGoogleAuth(errorTargetEl) {
     }
 }
 
-// Přihlášení Googlem (z Přihlášení i z Vytvoření účtu)
 document.getElementById('btn-google-login').addEventListener('click', () => handleGoogleAuth(loginErrorEl));
 document.getElementById('btn-google-register').addEventListener('click', () => handleGoogleAuth(registerErrorEl));
 
-// Přihlášení e-mailem
 document.getElementById('form-login').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!auth) return;
@@ -246,7 +247,6 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
     }
 });
 
-// Zapomenuté heslo
 document.getElementById('btn-forgot-password').addEventListener('click', async () => {
     if (!auth) return;
     loginErrorEl.classList.add('hidden');
@@ -266,7 +266,6 @@ document.getElementById('btn-forgot-password').addEventListener('click', async (
     }
 });
 
-// Vytvoření účtu e-mailem
 document.getElementById('form-register').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!auth) return;
@@ -299,17 +298,17 @@ document.getElementById('form-register').addEventListener('submit', async (e) =>
     }
 });
 
-// Tlačítko Profil v horní liště
+// Tlačítko Profil v horní liště + načtení seznamu uživatelů
 btnOpenProfile.addEventListener('click', () => {
     if (currentUser) {
         profileModal.classList.remove('hidden');
+        loadPublicUsersForSearch();
     } else {
         openAuthScreen('welcome');
     }
 });
 document.getElementById('btn-close-profile').addEventListener('click', () => profileModal.classList.add('hidden'));
 
-// Odhlášení
 document.getElementById('btn-logout').addEventListener('click', async () => {
     if (!auth) return;
     await auth.signOut();
@@ -319,7 +318,6 @@ document.getElementById('btn-logout').addEventListener('click', async () => {
     showToast('Odhlášeno.');
 });
 
-// Odstranit celý profil
 document.getElementById('btn-delete-account').addEventListener('click', async () => {
     if (!auth || !currentUser) return;
     if (!confirm('Opravdu chceš nevratně odstranit celý svůj profil i všechny sady v cloudu?')) return;
@@ -346,6 +344,127 @@ document.getElementById('btn-delete-account').addEventListener('click', async ()
         }
     }
 });
+
+// === 1C. VYHLEDÁVÁNÍ OSTATNÍCH UŽIVATELŮ A JEJICH SAD ===
+const searchUsersInput = document.getElementById('search-users-input');
+const usersSearchResults = document.getElementById('users-search-results');
+
+async function loadPublicUsersForSearch() {
+    if (!db) return;
+    try {
+        const snapshot = await db.collection('users').limit(50).get();
+        cachedPublicUsers = [];
+        snapshot.forEach(doc => {
+            const data = doc.data();
+            if (currentUser && doc.id === currentUser.uid) return;
+            const name = data.displayName || (data.email ? data.email.split('@')[0] : 'Uživatel');
+            const sets = normalizeSetsArray(data.sets || []);
+            cachedPublicUsers.push({
+                uid: doc.id,
+                displayName: name,
+                email: data.email || '',
+                sets
+            });
+        });
+        renderUsersSearchResults(searchUsersInput.value);
+    } catch (err) {
+        console.error('Chyba načítání uživatelů:', err);
+        usersSearchResults.innerHTML = '<div class="empty-state" style="font-size: 13px;">Nepodařilo se načíst uživatele.</div>';
+    }
+}
+
+function renderUsersSearchResults(filter = '') {
+    const q = normalizeForSearch(filter);
+    usersSearchResults.innerHTML = '';
+
+    const list = cachedPublicUsers.filter(u =>
+        !q ||
+        normalizeForSearch(u.displayName).includes(q) ||
+        normalizeForSearch(u.email).includes(q)
+    );
+
+    if (list.length === 0) {
+        usersSearchResults.innerHTML = '<div class="empty-state" style="font-size: 13px; padding: 6px 0;">Žádný další uživatel nenalezen.</div>';
+        return;
+    }
+
+    list.forEach(userObj => {
+        const item = document.createElement('div');
+        item.className = 'user-result-item';
+        const initial = userObj.displayName.charAt(0).toUpperCase();
+        item.innerHTML = `
+            <div class="user-result-left">
+                <div class="user-result-avatar">${escapeHtml(initial)}</div>
+                <div>
+                    <div class="user-result-name">${escapeHtml(userObj.displayName)}</div>
+                    <div class="user-result-sub">${userObj.sets.length} sad slovíček</div>
+                </div>
+            </div>
+            <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
+        `;
+        item.addEventListener('click', () => {
+            profileModal.classList.add('hidden');
+            openPublicUserProfile(userObj);
+        });
+        usersSearchResults.appendChild(item);
+    });
+}
+
+searchUsersInput.addEventListener('input', (e) => renderUsersSearchResults(e.target.value));
+
+function openPublicUserProfile(userObj) {
+    currentPublicProfile = userObj;
+    document.getElementById('public-user-title').textContent = userObj.displayName;
+    document.getElementById('public-user-meta').textContent = `${userObj.sets.length} sad slovíček`;
+
+    const container = document.getElementById('public-user-sets-list');
+    container.innerHTML = '';
+
+    if (userObj.sets.length === 0) {
+        container.innerHTML = '<div class="empty-state centered">Tento uživatel zatím nemá žádné veřejné sady.</div>';
+    } else {
+        userObj.sets.forEach(set => {
+            const setCopy = JSON.parse(JSON.stringify(set));
+            setCopy.author = userObj.displayName;
+            container.appendChild(createExternalSetCardElement(setCopy, 'view-public-user'));
+        });
+    }
+
+    showView('view-public-user');
+}
+
+document.getElementById('btn-public-user-back').addEventListener('click', () => {
+    currentPublicProfile = null;
+    showView('view-prehled');
+});
+
+function createExternalSetCardElement(set, sourceView) {
+    const card = document.createElement('div');
+    card.className = 'set-card';
+    card.innerHTML = `
+        <div class="set-card-left">
+            <div class="set-icon-box">
+                <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                    <path d="M12 2 2 7l10 5 10-5-10-5Zm0 12.5L4.3 10.6 2 11.8l10 5 10-5-2.3-1.2-7.7 3.9Zm0 4.5-7.7-3.9L2 16.3l10 5 10-5-2.3-1.2L12 19Z"/>
+                </svg>
+            </div>
+            <div class="set-card-info">
+                <h3>${escapeHtml(set.title)}</h3>
+                <div class="set-card-meta">
+                    <span>Autor: ${escapeHtml(set.author || 'Neznámý')} • ${set.cards.length} slovíček</span>
+                </div>
+            </div>
+        </div>
+        <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
+    `;
+
+    card.addEventListener('click', () => {
+        returnViewFromStudy = sourceView;
+        openExternalStudyMode(set);
+    });
+
+    return card;
+}
 
 function updateProfileUI(user) {
     if (user) {
@@ -374,7 +493,7 @@ function refreshActiveViewAfterSync() {
     if (activeView.id === 'view-prehled') renderRecent(document.getElementById('search-home').value);
     else if (activeView.id === 'view-knihovna') renderLibrary(document.getElementById('search-library').value);
     else if (activeView.id === 'view-detail-slozky' && currentFolder) openFolderDetail(currentFolder.id);
-    else if (activeView.id === 'view-uceni' && currentSet && !isEditMode) {
+    else if (activeView.id === 'view-uceni' && currentSet && !isEditMode && !isViewingExternalSet) {
         const updated = allSets.find(s => s.id === currentSet.id);
         if (updated) {
             currentSet = updated;
@@ -382,6 +501,32 @@ function refreshActiveViewAfterSync() {
             updateStarredCount();
             renderStudyView();
         }
+    }
+}
+
+// === 1D. OTEVŘENÍ SDÍLENÉ SADY Z ODKAZU (?share=...) ===
+async function checkSharedSetInUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const shareId = params.get('share');
+    if (!shareId || !db) return;
+
+    try {
+        const snap = await db.collection('sharedSets').doc(shareId).get();
+        if (!snap.exists) {
+            showToast('Sdílená sada nebyla nalezena.');
+            return;
+        }
+        const sharedSet = snap.data();
+        sharedSet.cards = Array.isArray(sharedSet.cards) ? sharedSet.cards : [];
+        returnViewFromStudy = 'view-prehled';
+        closeAuthGate();
+        openExternalStudyMode(sharedSet);
+
+        // Vyčistíme parametr z URL, aby při dalším obnovení nepřekážel
+        window.history.replaceState({}, document.title, window.location.pathname);
+    } catch (err) {
+        console.error('Chyba načítání sdílené sady:', err);
+        showToast('Nepodařilo se načíst sdílenou sadu.');
     }
 }
 
@@ -398,6 +543,8 @@ if (auth) {
         if (user && db) {
             closeAuthGate();
             const docRef = db.collection('users').doc(user.uid);
+            const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'Uživatel');
+
             unsubscribeUserDoc = docRef.onSnapshot((docSnap) => {
                 if (docSnap.metadata.hasPendingWrites) return;
 
@@ -408,12 +555,19 @@ if (auth) {
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
                     localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(allFolders));
                     refreshActiveViewAfterSync();
+
+                    if (!data.displayName) {
+                        docRef.set({ uid: user.uid, displayName, email: user.email || '' }, { merge: true }).catch(() => {});
+                    }
                 } else {
                     allSets.forEach(s => {
                         if (!s.author || s.author === 'Já') s.author = currentUserName;
                     });
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
                     docRef.set({
+                        uid: user.uid,
+                        displayName,
+                        email: user.email || '',
                         sets: allSets,
                         folders: allFolders,
                         updatedAt: Date.now()
@@ -422,7 +576,7 @@ if (auth) {
             }, (err) => {
                 console.error('Chyba načítání z cloudu:', err);
             });
-        } else if (!sessionStorage.getItem(GUEST_DISMISSED_KEY)) {
+        } else if (!sessionStorage.getItem(GUEST_DISMISSED_KEY) && !new URLSearchParams(window.location.search).get('share')) {
             openAuthScreen('welcome');
         }
     });
@@ -438,7 +592,8 @@ const bottomNav = document.getElementById('bottom-nav');
 function showView(viewId) {
     views.forEach(v => v.classList.toggle('active', v.id === viewId));
     navItems.forEach(nav => nav.classList.toggle('active', nav.dataset.target === viewId));
-    bottomNav.style.display = (viewId === 'view-uceni' || viewId === 'view-detail-slozky') ? 'none' : 'flex';
+    const hideBottomNav = (viewId === 'view-uceni' || viewId === 'view-detail-slozky' || viewId === 'view-public-user');
+    bottomNav.style.display = hideBottomNav ? 'none' : 'flex';
 
     if (viewId === 'view-prehled') renderRecent(document.getElementById('search-home').value);
     if (viewId === 'view-knihovna') renderLibrary(document.getElementById('search-library').value);
@@ -447,6 +602,7 @@ function showView(viewId) {
 navItems.forEach(item => {
     item.addEventListener('click', () => {
         currentFolder = null;
+        currentPublicProfile = null;
         showView(item.dataset.target);
     });
 });
@@ -854,7 +1010,7 @@ document.getElementById('btn-save-set').addEventListener('click', () => {
     showToast('Sada uložena.');
 });
 
-// === 5. REŽIM UČENÍ ===
+// === 5. REŽIM UČENÍ A SDÍLENÍ ===
 const modeListEl = document.getElementById('mode-list');
 const modeFlashcardsEl = document.getElementById('mode-flashcards');
 const modeTypingEl = document.getElementById('mode-typing');
@@ -863,6 +1019,7 @@ const studyEmptyStarredEl = document.getElementById('study-empty-starred');
 const modeBtns = document.querySelectorAll('.mode-btn');
 const editModeBar = document.getElementById('edit-mode-bar');
 const editSetTitleInput = document.getElementById('edit-set-title-input');
+const externalSetBanner = document.getElementById('external-set-banner');
 
 const filterAllBtn = document.getElementById('filter-all');
 const filterStarredBtn = document.getElementById('filter-starred');
@@ -906,15 +1063,24 @@ function updateStarredCount() {
 
 function toggleCardStar(card) {
     card.starred = !card.starred;
-    saveSets(allSets);
+    if (!isViewingExternalSet) {
+        saveSets(allSets);
+    }
     updateStarredCount();
     renderStudyView();
+}
+
+function updateSetMenuForContext() {
+    document.getElementById('btn-set-edit-mode').classList.toggle('hidden', isViewingExternalSet);
+    document.getElementById('btn-set-delete').classList.toggle('hidden', isViewingExternalSet);
+    externalSetBanner.classList.toggle('hidden', !isViewingExternalSet);
 }
 
 function openStudyMode(setId) {
     currentSet = allSets.find(s => s.id === setId);
     if (!currentSet) return;
 
+    isViewingExternalSet = false;
     currentSet.lastStudied = Date.now();
     saveSets(allSets);
 
@@ -925,11 +1091,98 @@ function openStudyMode(setId) {
     filterAllBtn.classList.add('active');
     filterStarredBtn.classList.remove('active');
 
+    updateSetMenuForContext();
     document.getElementById('study-set-title').textContent = currentSet.title;
     updateStarredCount();
     showView('view-uceni');
     setStudyMode('list');
 }
+
+function openExternalStudyMode(externalSet) {
+    currentSet = JSON.parse(JSON.stringify(externalSet));
+    currentSet.cards = (currentSet.cards || []).map(c => ({ ...c, starred: !!c.starred }));
+    isViewingExternalSet = true;
+
+    currentCardIndex = 0;
+    filterStarredOnly = false;
+    isEditMode = false;
+    editModeBar.classList.add('hidden');
+    filterAllBtn.classList.add('active');
+    filterStarredBtn.classList.remove('active');
+
+    updateSetMenuForContext();
+    document.getElementById('study-set-title').textContent = currentSet.title;
+    updateStarredCount();
+    showView('view-uceni');
+    setStudyMode('list');
+}
+
+function adoptExternalSetToLibrary(openFolderPicker = false) {
+    if (!currentSet) return null;
+    const adopted = JSON.parse(JSON.stringify(currentSet));
+    adopted.id = 'set-' + Date.now();
+    adopted.folderIds = [];
+    adopted.lastStudied = Date.now();
+    adopted.author = currentSet.author || 'Sdílené';
+
+    allSets.unshift(adopted);
+    saveSets(allSets);
+
+    currentSet = adopted;
+    isViewingExternalSet = false;
+    updateSetMenuForContext();
+    showToast('Sada uložena do tvé knihovny.');
+
+    if (openFolderPicker) {
+        renderFolderAssignList();
+        folderAssignModal.classList.remove('hidden');
+    }
+    return adopted;
+}
+
+document.getElementById('btn-save-external-set').addEventListener('click', () => {
+    adoptExternalSetToLibrary(true);
+});
+
+// Sdílení sady přímým odkazem
+document.getElementById('btn-set-share').addEventListener('click', async () => {
+    if (!currentSet) return;
+    if (!db) {
+        showToast('Cloudové sdílení není teď dostupné.');
+        return;
+    }
+
+    const shareId = 'sh_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try {
+        await db.collection('sharedSets').doc(shareId).set({
+            title: currentSet.title,
+            author: currentSet.author || currentUserName,
+            lang: currentSet.lang || 'he',
+            cards: currentSet.cards.map(c => ({
+                term: c.term,
+                translation: c.translation,
+                context: c.context || ''
+            })),
+            createdAt: Date.now()
+        });
+
+        const baseUrl = window.location.origin + window.location.pathname;
+        const shareUrl = `${baseUrl}?share=${shareId}`;
+
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: currentSet.title, url: shareUrl });
+                return;
+            } catch {}
+        }
+
+        await navigator.clipboard.writeText(shareUrl);
+        showToast('Odkaz ke sdílení zkopírován do schránky.');
+    } catch (err) {
+        console.error('Chyba sdílení:', err);
+        showToast('Nepodařilo se vytvořit odkaz pro sdílení.');
+    }
+});
 
 function setStudyMode(mode) {
     currentStudyMode = mode;
@@ -980,7 +1233,7 @@ function renderListMode(cards) {
         const el = document.createElement('div');
         el.className = 'word-list-card';
 
-        if (isEditMode) {
+        if (isEditMode && !isViewingExternalSet) {
             const origIdx = currentSet.cards.indexOf(card);
             el.innerHTML = `
                 <input type="text" class="inline-edit-input inline-edit-term ${isHebrew ? 'rtl-input' : ''}" value="${escapeHtml(card.term)}" placeholder="Cizí výraz">
@@ -1063,7 +1316,7 @@ function renderFolderAssignList() {
     allFolders.forEach(folder => {
         const label = document.createElement('label');
         label.className = 'modal-choice-item';
-        const checked = currentSet.folderIds.includes(folder.id) ? 'checked' : '';
+        const checked = (currentSet.folderIds || []).includes(folder.id) ? 'checked' : '';
         label.innerHTML = `<input type="checkbox" value="${folder.id}" ${checked}><span>${escapeHtml(folder.name)}</span>`;
         list.appendChild(label);
     });
@@ -1071,6 +1324,10 @@ function renderFolderAssignList() {
 
 document.getElementById('btn-set-assign-folder').addEventListener('click', () => {
     if (!currentSet) return;
+    if (isViewingExternalSet) {
+        adoptExternalSetToLibrary(true);
+        return;
+    }
     renderFolderAssignList();
     folderAssignModal.classList.remove('hidden');
 });
@@ -1082,6 +1339,7 @@ document.getElementById('btn-create-folder-modal').addEventListener('click', () 
     const newFolder = { id: 'folder-' + Date.now(), name, lastOpened: Date.now() };
     allFolders.unshift(newFolder);
     saveFolders(allFolders);
+    if (!Array.isArray(currentSet.folderIds)) currentSet.folderIds = [];
     if (!currentSet.folderIds.includes(newFolder.id)) {
         currentSet.folderIds.push(newFolder.id);
     }
@@ -1106,15 +1364,16 @@ document.getElementById('btn-set-duplicate').addEventListener('click', () => {
     const copy = JSON.parse(JSON.stringify(currentSet));
     copy.id = 'set-' + Date.now();
     copy.title = currentSet.title + ' (kopie)';
-    copy.author = currentUserName;
+    copy.author = isViewingExternalSet ? (currentSet.author || currentUserName) : currentUserName;
+    copy.folderIds = [];
     copy.lastStudied = Date.now();
     allSets.unshift(copy);
     saveSets(allSets);
-    showToast('Kopie sady vytvořena.');
+    showToast('Kopie sady uložena do tvé knihovny.');
 });
 
 document.getElementById('btn-set-edit-mode').addEventListener('click', () => {
-    if (!currentSet) return;
+    if (!currentSet || isViewingExternalSet) return;
     isEditMode = true;
     editSetTitleInput.value = currentSet.title;
     editModeBar.classList.remove('hidden');
@@ -1122,7 +1381,7 @@ document.getElementById('btn-set-edit-mode').addEventListener('click', () => {
 });
 
 editSetTitleInput.addEventListener('input', (e) => {
-    if (!currentSet) return;
+    if (!currentSet || isViewingExternalSet) return;
     const newTitle = e.target.value.trim();
     if (newTitle) {
         currentSet.title = newTitle;
@@ -1141,7 +1400,7 @@ document.getElementById('btn-exit-edit-mode').addEventListener('click', () => {
 });
 
 document.getElementById('btn-set-delete').addEventListener('click', () => {
-    if (!currentSet) return;
+    if (!currentSet || isViewingExternalSet) return;
     if (!confirm(`Opravdu chceš smazat sadu "${currentSet.title}"?`)) return;
     allSets = allSets.filter(s => s.id !== currentSet.id);
     saveSets(allSets);
@@ -1354,6 +1613,8 @@ document.getElementById('btn-next-card').addEventListener('click', () => {
 document.getElementById('btn-study-back').addEventListener('click', () => {
     if (returnViewFromStudy === 'view-detail-slozky' && currentFolder) {
         openFolderDetail(currentFolder.id);
+    } else if (returnViewFromStudy === 'view-public-user' && currentPublicProfile) {
+        openPublicUserProfile(currentPublicProfile);
     } else {
         showView(returnViewFromStudy);
     }
@@ -1366,3 +1627,4 @@ function escapeHtml(str) {
 // === START APLIKACE ===
 buildHebrewKeyboard();
 renderRecent();
+checkSharedSetInUrl();

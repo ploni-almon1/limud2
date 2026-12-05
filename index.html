@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#4338ca">
+    <meta name="theme-color" content="#3A24DC">
     <title>Limud</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -12,9 +12,9 @@
     <!-- OZNÁMENÍ (TOAST) -->
     <div id="toast" class="toast hidden"></div>
 
-    <!-- UVÍTACÍ A PŘIHLAŠOVACÍ VRSTVA (PODLE KADIMA) -->
+    <!-- UVÍTACÍ A PŘIHLAŠOVACÍ VRSTVA -->
     <div id="auth-gate" class="auth-gate hidden">
-        <!-- 1. ÚVODNÍ MODROFIALOVÁ OBRAZOVKA (WELCOME) -->
+        <!-- 1. ÚVODNÍ MODROFIALOVÁ OBRAZOVKA -->
         <div id="auth-screen-welcome" class="auth-welcome-screen">
             <div class="auth-welcome-center">
                 <div class="auth-welcome-logo" aria-hidden="true">
@@ -159,10 +159,10 @@
                 <p>Ukládáme tvůj e-mail (slouží pouze pro bezpečné přihlášení), jméno nebo přezdívku a tvé vytvořené sady slovíček, složky a označená slovíčka.</p>
 
                 <h3>2. K čemu data slouží</h3>
-                <p>Data využíváme výhradně k chodu aplikace – pro synchronizaci tvých sad slovíček a složek mezi počítačem a mobilem.</p>
+                <p>Data využíváme výhradně k chodu aplikace – pro synchronizaci tvých sad slovíček a složek mezi počítačem a mobilem a pro sdílení lekcí s ostatními uživateli.</p>
 
                 <h3>3. Kdo tvoje data vidí</h3>
-                <p>Tvé sady a složky jsou soukromé a přístupné pouze pod tvým účtem. Data nikdy neprodáváme ani neposkytujeme žádným třetím stranám pro reklamní účely. Vše je bezpečně uloženo na serverech Google Firebase.</p>
+                <p>Tvé sady mohou zobrazit ostatní uživatelé při vyhledání tvého profilu nebo po otevření sdíleného odkazu. Data nikdy neprodáváme ani neposkytujeme žádným třetím stranám pro reklamní účely. Vše je bezpečně uloženo na serverech Google Firebase.</p>
 
                 <h3>4. Tvoje práva a smazání dat</h3>
                 <p>Máš nad svými daty plnou kontrolu. V nastavení profilu můžeš kdykoliv využít tlačítko „Odstranit celý můj profil“. Tím se z databáze nevratně smažou veškeré tvé sady, složky i přihlašovací e-mail.</p>
@@ -191,7 +191,6 @@
             <h1 class="page-title">Vytvořit sadu</h1>
             <p class="subtitle">Vlož seznam slovíček hromadně nebo je přidej ručně.</p>
 
-            <!-- Karta 1: Název a jazyk -->
             <div class="editor-card">
                 <div class="editor-card-title">1. Název a jazyk sady</div>
                 <div class="form-group">
@@ -205,7 +204,6 @@
                 </div>
             </div>
 
-            <!-- Karta 2: Hromadný import -->
             <div class="editor-card">
                 <div class="editor-card-header">
                     <span class="editor-card-title" style="margin-bottom: 0;">2. Hromadný import</span>
@@ -222,7 +220,6 @@
                 <div id="import-feedback" class="import-feedback"></div>
             </div>
 
-            <!-- Karta 3: Přidat ručně -->
             <div class="editor-card">
                 <div class="editor-card-title">Nebo přidat ručně</div>
                 <div class="manual-inputs">
@@ -235,7 +232,6 @@
                 </button>
             </div>
 
-            <!-- Náhled přidaných slovíček + Uložení -->
             <div class="editor-card">
                 <div class="editor-card-header">
                     <span class="editor-card-title" style="margin-bottom: 0;">Slovíčka v sadě (<span id="draft-count">0</span>)</span>
@@ -274,17 +270,18 @@
 
         <!-- OBRAZOVKA 3B: DETAIL SLOŽKY -->
         <section id="view-detail-slozky" class="view">
-            <header class="study-header">
-                <button id="btn-folder-back" class="icon-btn" aria-label="Zpět">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-                </button>
-                <div class="study-meta">
-                    <h2 id="folder-detail-title" class="study-title">Název složky</h2>
-                    <span id="folder-detail-count" class="study-progress">0 sad</span>
+            <header class="set-detail-header">
+                <div class="set-detail-left">
+                    <button type="button" id="btn-folder-back" class="detail-back-link">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                        <span>Zpět</span>
+                    </button>
+                    <h2 id="folder-detail-title" class="set-detail-title">Název složky</h2>
+                    <div id="folder-detail-count" class="set-detail-meta">0 sad</div>
                 </div>
                 <div class="dropdown">
-                    <button type="button" class="icon-btn toolbar-dropdown-btn-icon" data-dropdown="menu-folder-actions" aria-label="Možnosti složky">
-                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                    <button type="button" class="detail-dots-btn toolbar-dropdown-btn-icon" data-dropdown="menu-folder-actions" aria-label="Možnosti složky">
+                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
                     </button>
                     <div id="menu-folder-actions" class="dropdown-menu hidden">
                         <button type="button" id="btn-folder-manage-sets" class="dropdown-item">
@@ -306,21 +303,42 @@
             <div id="folder-sets-list" class="set-list"></div>
         </section>
 
-        <!-- OBRAZOVKA 4: UČENÍ (SEZNAM + KARTIČKY + PSANÍ) -->
+        <!-- OBRAZOVKA 3C: PROFIL JINÉHO UŽIVATELE -->
+        <section id="view-public-user" class="view">
+            <header class="set-detail-header">
+                <div class="set-detail-left">
+                    <button type="button" id="btn-public-user-back" class="detail-back-link">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                        <span>Zpět</span>
+                    </button>
+                    <h2 id="public-user-title" class="set-detail-title">Uživatel</h2>
+                    <div id="public-user-meta" class="set-detail-meta">0 sad</div>
+                </div>
+            </header>
+
+            <div id="public-user-sets-list" class="set-list"></div>
+        </section>
+
+        <!-- OBRAZOVKA 4: DETAIL SADY A UČENÍ (PODLE SNÍMKU ZVÍŘATA) -->
         <section id="view-uceni" class="view">
-            <header class="study-header">
-                <button id="btn-study-back" class="icon-btn" aria-label="Zpět">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-                </button>
-                <div class="study-meta">
-                    <h2 id="study-set-title" class="study-title">Název sady</h2>
-                    <span id="study-progress" class="study-progress">Autor: Já • 4 slovíček</span>
+            <header class="set-detail-header">
+                <div class="set-detail-left">
+                    <button type="button" id="btn-study-back" class="detail-back-link">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                        <span>Zpět</span>
+                    </button>
+                    <h2 id="study-set-title" class="set-detail-title">Název sady</h2>
+                    <div id="study-progress" class="set-detail-meta">Autor: Já • 4 slovíček</div>
                 </div>
                 <div class="dropdown">
-                    <button type="button" class="icon-btn toolbar-dropdown-btn-icon" data-dropdown="menu-set-actions" aria-label="Možnosti sady">
-                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                    <button type="button" class="detail-dots-btn toolbar-dropdown-btn-icon" data-dropdown="menu-set-actions" aria-label="Možnosti sady">
+                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
                     </button>
                     <div id="menu-set-actions" class="dropdown-menu hidden">
+                        <button type="button" id="btn-set-share" class="dropdown-item">
+                            <svg class="icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+                            Sdílet
+                        </button>
                         <button type="button" id="btn-set-assign-folder" class="dropdown-item">
                             <svg class="icon" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                             Přidat do složky
@@ -341,20 +359,19 @@
                 </div>
             </header>
 
-            <!-- Lišta aktivního editačního režimu (název sady + slovíčka) -->
+            <!-- Banner pro sdílenou nebo cizí sadu (rychlé uložení do vlastní složky) -->
+            <div id="external-set-banner" class="external-set-banner hidden">
+                <span>Prohlížíš sadu od jiného autora</span>
+                <button type="button" id="btn-save-external-set" class="btn-primary btn-sm">Uložit do mé složky</button>
+            </div>
+
+            <!-- Lišta aktivního editačního režimu -->
             <div id="edit-mode-bar" class="edit-mode-bar hidden">
                 <div class="edit-mode-top">
                     <span>Editační režim zapnutý</span>
                     <button type="button" id="btn-exit-edit-mode" class="copy-prompt-btn">Hotovo</button>
                 </div>
                 <input type="text" id="edit-set-title-input" class="edit-title-input" placeholder="Název sady...">
-            </div>
-
-            <!-- Přepínač režimu učení -->
-            <div class="mode-switcher mode-switcher-3">
-                <button type="button" class="mode-btn active" data-mode="list">Seznam</button>
-                <button type="button" class="mode-btn" data-mode="flashcards">Kartičky</button>
-                <button type="button" class="mode-btn" data-mode="typing">Psaní</button>
             </div>
 
             <!-- Lišta filtrů (Vše / Hvězdičky / Zobrazit / Pořadí) -->
@@ -368,7 +385,6 @@
                 </div>
 
                 <div class="toolbar-selects">
-                    <!-- Dropdown: Zobrazit -->
                     <div class="dropdown" id="dropdown-display">
                         <button type="button" class="toolbar-dropdown-btn" data-dropdown="menu-display">
                             <span>Zobrazit</span>
@@ -381,7 +397,6 @@
                         </div>
                     </div>
 
-                    <!-- Dropdown: Pořadí -->
                     <div class="dropdown" id="dropdown-sort">
                         <button type="button" class="toolbar-dropdown-btn" data-dropdown="menu-sort">
                             <span>Pořadí</span>
@@ -393,6 +408,13 @@
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Přepínač režimu učení -->
+            <div class="mode-switcher">
+                <button type="button" class="mode-btn active" data-mode="list">Seznam</button>
+                <button type="button" class="mode-btn" data-mode="flashcards">Kartičky</button>
+                <button type="button" class="mode-btn" data-mode="typing">Psaní</button>
             </div>
 
             <!-- REŽIM 1: SEZNAM SLOVÍČEK -->
@@ -443,7 +465,6 @@
                     </div>
                 </div>
 
-                <!-- Virtuální hebrejská klávesnice -->
                 <div id="hebrew-keyboard" class="hebrew-keyboard hidden"></div>
             </div>
 
@@ -464,7 +485,7 @@
         </section>
     </main>
 
-    <!-- MODÁLNÍ OKNO: PROFIL (PO PŘIHLÁŠENÍ) -->
+    <!-- MODÁLNÍ OKNO: PROFIL + VYHLEDÁVÁNÍ UŽIVATELŮ -->
     <div id="profile-modal" class="modal hidden">
         <div class="modal-card">
             <div class="modal-header">
@@ -481,6 +502,16 @@
                     <div class="profile-user-email" id="profile-user-email">email@example.com</div>
                     <div class="profile-sync-badge">Synchronizováno s cloudem</div>
                 </div>
+            </div>
+
+            <!-- Vyhledávání ostatních uživatelů -->
+            <div class="user-search-section">
+                <div class="editor-card-title" style="margin-bottom: 8px;">Najít uživatele</div>
+                <div class="search-box" style="border-radius: 12px; padding: 8px 12px;">
+                    <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" id="search-users-input" placeholder="Jméno nebo e-mail uživatele...">
+                </div>
+                <div id="users-search-results" class="users-search-results"></div>
             </div>
 
             <div class="profile-actions-stack">
