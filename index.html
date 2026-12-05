@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#4338ca">
     <title>Limud</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -11,6 +11,165 @@
 
     <!-- OZNÁMENÍ (TOAST) -->
     <div id="toast" class="toast hidden"></div>
+
+    <!-- UVÍTACÍ A PŘIHLAŠOVACÍ VRSTVA (PODLE KADIMA) -->
+    <div id="auth-gate" class="auth-gate hidden">
+        <!-- 1. ÚVODNÍ MODROFIALOVÁ OBRAZOVKA (WELCOME) -->
+        <div id="auth-screen-welcome" class="auth-welcome-screen">
+            <div class="auth-welcome-center">
+                <div class="auth-welcome-logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                        <path d="M12 2 2 7l10 5 10-5-10-5Zm0 12.5L4.3 10.6 2 11.8l10 5 10-5-2.3-1.2-7.7 3.9Zm0 4.5-7.7-3.9L2 16.3l10 5 10-5-2.3-1.2L12 19Z"/>
+                    </svg>
+                </div>
+                <h1 class="auth-welcome-title">Limud</h1>
+                <p class="auth-welcome-subtitle">Každé slovíčko se počítá.<br>Hebrejština. Kartičky. Posun vpřed.</p>
+            </div>
+
+            <div class="auth-welcome-bottom">
+                <button type="button" id="btn-welcome-start" class="auth-welcome-btn">Začít</button>
+                <p class="auth-welcome-login-line">
+                    Už máte účet? <button type="button" id="btn-welcome-login" class="auth-welcome-link">Přihlásit se</button>
+                </p>
+                <button type="button" id="btn-welcome-guest" class="auth-welcome-guest">Pokračovat bez účtu</button>
+            </div>
+        </div>
+
+        <!-- 2. OBRAZOVKA PŘIHLÁŠENÍ -->
+        <div id="auth-screen-login" class="auth-form-screen hidden">
+            <div class="auth-form-container">
+                <button type="button" id="btn-login-back" class="auth-back-link">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                    <span>Zpět</span>
+                </button>
+
+                <h1 class="auth-screen-heading">Přihlášení</h1>
+                <p class="auth-screen-sub">Vítejte zpět! Přihlaste se do svého účtu.</p>
+
+                <div class="auth-card">
+                    <form id="form-login" class="auth-stack">
+                        <div class="auth-field">
+                            <input type="email" id="login-email" class="auth-field-input" placeholder="E-mail" required autocomplete="email">
+                        </div>
+
+                        <div class="auth-field">
+                            <input type="password" id="login-password" class="auth-field-input has-eye" placeholder="Heslo" required autocomplete="current-password">
+                            <button type="button" class="auth-eye-btn" data-toggle-pass="login-password" aria-label="Zobrazit heslo">
+                                <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+
+                        <div class="auth-forgot-row">
+                            <button type="button" id="btn-forgot-password" class="auth-forgot-link">Zapomenuté heslo?</button>
+                        </div>
+
+                        <div id="login-error" class="auth-error hidden"></div>
+
+                        <button type="submit" class="auth-primary-btn">Přihlásit se</button>
+                    </form>
+
+                    <div class="auth-or-divider"><span>nebo</span></div>
+
+                    <button type="button" id="btn-google-login" class="auth-google-btn">
+                        <svg class="google-g-icon" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                        </svg>
+                        <span>Přihlásit se s Googlem</span>
+                    </button>
+
+                    <p class="auth-card-footer">
+                        Ještě nemáte účet? <button type="button" id="btn-go-register" class="auth-bold-link">Zaregistrovat se</button>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. OBRAZOVKA VYTVOŘENÍ ÚČTU -->
+        <div id="auth-screen-register" class="auth-form-screen hidden">
+            <div class="auth-form-container">
+                <button type="button" id="btn-register-back" class="auth-back-link">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                    <span>Zpět</span>
+                </button>
+
+                <h1 class="auth-screen-heading">Vytvoření účtu</h1>
+                <p class="auth-screen-sub">Vyplňte své údaje pro vytvoření nového účtu.</p>
+
+                <div class="auth-card">
+                    <form id="form-register" class="auth-stack">
+                        <div class="auth-field">
+                            <input type="email" id="reg-email" class="auth-field-input" placeholder="E-mail" required autocomplete="email">
+                        </div>
+
+                        <div class="auth-field">
+                            <input type="password" id="reg-password" class="auth-field-input has-eye" placeholder="Heslo" required autocomplete="new-password">
+                            <button type="button" class="auth-eye-btn" data-toggle-pass="reg-password" aria-label="Zobrazit heslo">
+                                <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+
+                        <div class="auth-field">
+                            <input type="password" id="reg-password-confirm" class="auth-field-input has-eye" placeholder="Potvrďte heslo" required autocomplete="new-password">
+                            <button type="button" class="auth-eye-btn" data-toggle-pass="reg-password-confirm" aria-label="Zobrazit heslo">
+                                <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            </button>
+                        </div>
+
+                        <label class="auth-terms-row">
+                            <input type="checkbox" id="reg-terms-checkbox" class="auth-terms-checkbox">
+                            <span>Souhlasím se <button type="button" id="btn-open-terms" class="auth-terms-link">zpracováním údajů a podmínkami</button>.</span>
+                        </label>
+
+                        <div id="register-error" class="auth-error hidden"></div>
+
+                        <button type="submit" class="auth-primary-btn">Vytvořit účet</button>
+                    </form>
+
+                    <div class="auth-or-divider"><span>nebo</span></div>
+
+                    <button type="button" id="btn-google-register" class="auth-google-btn">
+                        <svg class="google-g-icon" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+                            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                        </svg>
+                        <span>Pokračovat s Googlem</span>
+                    </button>
+
+                    <p class="auth-card-footer">
+                        Už máte účet? <button type="button" id="btn-go-login" class="auth-bold-link">Přihlásit se</button>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODÁLNÍ OKNO: OCHRANA SOUKROMÍ A PODMÍNKY -->
+    <div id="terms-modal" class="modal hidden" style="z-index: 320;">
+        <div class="modal-card terms-modal-card">
+            <h2 class="terms-modal-title">Ochrana soukromí a podmínky</h2>
+            <div class="terms-modal-body">
+                <p>Tato aplikace je vytvořena pro osobní a studijní účely. Aby vše správně fungovalo, potřebujeme zpracovávat několik základních údajů.</p>
+
+                <h3>1. Jaká data sbíráme</h3>
+                <p>Ukládáme tvůj e-mail (slouží pouze pro bezpečné přihlášení), jméno nebo přezdívku a tvé vytvořené sady slovíček, složky a označená slovíčka.</p>
+
+                <h3>2. K čemu data slouží</h3>
+                <p>Data využíváme výhradně k chodu aplikace – pro synchronizaci tvých sad slovíček a složek mezi počítačem a mobilem.</p>
+
+                <h3>3. Kdo tvoje data vidí</h3>
+                <p>Tvé sady a složky jsou soukromé a přístupné pouze pod tvým účtem. Data nikdy neprodáváme ani neposkytujeme žádným třetím stranám pro reklamní účely. Vše je bezpečně uloženo na serverech Google Firebase.</p>
+
+                <h3>4. Tvoje práva a smazání dat</h3>
+                <p>Máš nad svými daty plnou kontrolu. V nastavení profilu můžeš kdykoliv využít tlačítko „Odstranit celý můj profil“. Tím se z databáze nevratně smažou veškeré tvé sady, složky i přihlašovací e-mail.</p>
+            </div>
+            <button type="button" id="btn-close-terms" class="terms-close-btn">Rozumím a zavřít</button>
+        </div>
+    </div>
 
     <main class="app-content">
         <!-- OBRAZOVKA 1: PŘEHLED -->
@@ -305,50 +464,28 @@
         </section>
     </main>
 
-    <!-- MODÁLNÍ OKNO: PROFIL A PŘIHLÁŠENÍ -->
+    <!-- MODÁLNÍ OKNO: PROFIL (PO PŘIHLÁŠENÍ) -->
     <div id="profile-modal" class="modal hidden">
         <div class="modal-card">
             <div class="modal-header">
-                <h2 id="profile-modal-title">Účet a synchronizace</h2>
+                <h2>Můj profil</h2>
                 <button id="btn-close-profile" class="close-btn" aria-label="Zavřít">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
 
-            <!-- Stav: Nepřihlášený -->
-            <div id="auth-logged-out">
-                <p class="subtitle">Přihlas se, aby se ti sady a složky ukládaly do cloudu na všechna zařízení.</p>
-
-                <button type="button" class="btn-primary full-width" id="btn-login-google">
-                    Přihlásit se přes Google
-                </button>
-
-                <div class="auth-divider"><span>nebo e-mailem</span></div>
-
-                <form id="auth-email-form" class="auth-form">
-                    <input type="text" id="auth-name" class="auth-input hidden" placeholder="Tvé jméno (zobrazí se u sad)">
-                    <input type="email" id="auth-email" class="auth-input" placeholder="E-mail" required>
-                    <input type="password" id="auth-password" class="auth-input" placeholder="Heslo (min. 6 znaků)" required>
-                    <div id="auth-error" class="auth-error hidden"></div>
-                    <button type="submit" class="btn-secondary full-width" id="btn-auth-submit">Přihlásit se</button>
-                </form>
-
-                <button type="button" class="auth-switch-btn" id="btn-toggle-auth-mode">
-                    Nemáš účet? Zaregistruj se
-                </button>
+            <div class="profile-user-box">
+                <div class="profile-avatar-lg" id="profile-avatar-lg">U</div>
+                <div class="profile-user-meta">
+                    <div class="profile-user-name" id="profile-user-name">Uživatel</div>
+                    <div class="profile-user-email" id="profile-user-email">email@example.com</div>
+                    <div class="profile-sync-badge">Synchronizováno s cloudem</div>
+                </div>
             </div>
 
-            <!-- Stav: Přihlášený -->
-            <div id="auth-logged-in" class="hidden">
-                <div class="profile-user-box">
-                    <div class="profile-avatar-lg" id="profile-avatar-lg">U</div>
-                    <div class="profile-user-meta">
-                        <div class="profile-user-name" id="profile-user-name">Uživatel</div>
-                        <div class="profile-user-email" id="profile-user-email">email@example.com</div>
-                        <div class="profile-sync-badge">Synchronizováno s cloudem</div>
-                    </div>
-                </div>
-                <button type="button" class="btn-secondary full-width danger-btn" id="btn-logout">Odhlásit se</button>
+            <div class="profile-actions-stack">
+                <button type="button" class="btn-secondary full-width" id="btn-logout">Odhlásit se</button>
+                <button type="button" class="btn-secondary full-width danger-btn" id="btn-delete-account">Odstranit celý můj profil</button>
             </div>
         </div>
     </div>
@@ -402,7 +539,7 @@
         </button>
     </nav>
 
-    <!-- Firebase SDK (compat pro snadný běh bez build nástrojů) -->
+    <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>

@@ -25,6 +25,7 @@ if (typeof firebase !== 'undefined') {
 // === 1. DATOVÁ VRSTVA ===
 const STORAGE_KEY = 'limud_sets_v1';
 const FOLDERS_STORAGE_KEY = 'limud_folders_v1';
+const GUEST_DISMISSED_KEY = 'limud_guest_mode_v1';
 
 let currentUserName = 'Já';
 
@@ -108,10 +109,10 @@ let currentFolder = null;
 let returnViewFromStudy = 'view-prehled';
 
 let currentCardIndex = 0;
-let currentStudyMode = 'list'; // 'list' | 'flashcards' | 'typing'
+let currentStudyMode = 'list';
 let filterStarredOnly = false;
-let displayOption = 'both';    // 'both' | 'hide-translation' | 'hide-term'
-let sortOption = 'original';   // 'original' | 'alpha'
+let displayOption = 'both';
+let sortOption = 'original';
 let isEditMode = false;
 let isKeyboardVisible = true;
 let draftCards = [];
@@ -123,106 +124,227 @@ function showToast(message) {
     toast.textContent = message;
     toast.classList.remove('hidden');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
 }
 
-// === 1B. PŘIHLÁŠENÍ A SYNCHRONIZACE (FIREBASE AUTH + FIRESTORE) ===
+// === 1B. UVÍTACÍ OBRAZOVKA, PŘIHLÁŠENÍ A REGISTRACE (KADIMA STYL) ===
+const authGateEl = document.getElementById('auth-gate');
+const authScreenWelcome = document.getElementById('auth-screen-welcome');
+const authScreenLogin = document.getElementById('auth-screen-login');
+const authScreenRegister = document.getElementById('auth-screen-register');
+
+const loginErrorEl = document.getElementById('login-error');
+const registerErrorEl = document.getElementById('register-error');
 const profileModal = document.getElementById('profile-modal');
+const termsModal = document.getElementById('terms-modal');
 const btnOpenProfile = document.getElementById('btn-open-profile');
-const authLoggedOutEl = document.getElementById('auth-logged-out');
-const authLoggedInEl = document.getElementById('auth-logged-in');
-const authEmailForm = document.getElementById('auth-email-form');
-const authNameInput = document.getElementById('auth-name');
-const authEmailInput = document.getElementById('auth-email');
-const authPasswordInput = document.getElementById('auth-password');
-const authErrorEl = document.getElementById('auth-error');
-const btnAuthSubmit = document.getElementById('btn-auth-submit');
-const btnToggleAuthMode = document.getElementById('btn-toggle-auth-mode');
 
-let isRegisterMode = false;
-
-btnOpenProfile.addEventListener('click', () => {
-    authErrorEl.classList.add('hidden');
-    profileModal.classList.remove('hidden');
-});
-document.getElementById('btn-close-profile').addEventListener('click', () => profileModal.classList.add('hidden'));
-
-btnToggleAuthMode.addEventListener('click', () => {
-    isRegisterMode = !isRegisterMode;
-    authNameInput.classList.toggle('hidden', !isRegisterMode);
-    btnAuthSubmit.textContent = isRegisterMode ? 'Vytvořit účet' : 'Přihlásit se';
-    btnToggleAuthMode.textContent = isRegisterMode
-        ? 'Už máš účet? Přihlas se'
-        : 'Nemáš účet? Zaregistruj se';
-    authErrorEl.classList.add('hidden');
-});
-
-function showAuthError(err) {
-    let msg = 'Nepodařilo se přihlásit. Zkus to prosím znovu.';
-    if (err && err.code) {
-        if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-            msg = 'Špatný e-mail nebo heslo.';
-        } else if (err.code === 'auth/email-already-in-use') {
-            msg = 'Tento e-mail je už zaregistrovaný.';
-        } else if (err.code === 'auth/weak-password') {
-            msg = 'Heslo musí mít alespoň 6 znaků.';
-        } else if (err.code === 'auth/invalid-email') {
-            msg = 'Zadej platnou e-mailovou adresu.';
-        } else if (err.code === 'auth/popup-blocked') {
-            msg = 'Prohlížeč zablokoval vyskakovací okno Google přihlášení.';
-        } else if (err.code === 'auth/unauthorized-domain') {
-            msg = 'Spusť aplikaci přes Live Server (localhost), ne jako soubor z disku.';
-        }
-    }
-    authErrorEl.textContent = msg;
-    authErrorEl.classList.remove('hidden');
+function openAuthScreen(screenName) {
+    loginErrorEl.classList.add('hidden');
+    registerErrorEl.classList.add('hidden');
+    authGateEl.classList.remove('hidden');
+    authScreenWelcome.classList.toggle('hidden', screenName !== 'welcome');
+    authScreenLogin.classList.toggle('hidden', screenName !== 'login');
+    authScreenRegister.classList.toggle('hidden', screenName !== 'register');
 }
 
-document.getElementById('btn-login-google').addEventListener('click', async () => {
+function closeAuthGate() {
+    authGateEl.classList.add('hidden');
+}
+
+// Tlačítka na úvodní obrazovce
+document.getElementById('btn-welcome-start').addEventListener('click', () => openAuthScreen('register'));
+document.getElementById('btn-welcome-login').addEventListener('click', () => openAuthScreen('login'));
+document.getElementById('btn-welcome-guest').addEventListener('click', () => {
+    sessionStorage.setItem(GUEST_DISMISSED_KEY, '1');
+    closeAuthGate();
+});
+
+// Zpět a přepínání mezi Přihlášením a Registrací
+document.getElementById('btn-login-back').addEventListener('click', () => openAuthScreen('welcome'));
+document.getElementById('btn-register-back').addEventListener('click', () => openAuthScreen('welcome'));
+document.getElementById('btn-go-register').addEventListener('click', () => openAuthScreen('register'));
+document.getElementById('btn-go-login').addEventListener('click', () => openAuthScreen('login'));
+
+// Ochrana soukromí a podmínky
+document.getElementById('btn-open-terms').addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    termsModal.classList.remove('hidden');
+});
+document.getElementById('btn-close-terms').addEventListener('click', () => termsModal.classList.add('hidden'));
+
+// Zobrazit / skrýt heslo (ikonka oka)
+document.querySelectorAll('[data-toggle-pass]').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.togglePass);
+        if (!input) return;
+        input.type = input.type === 'password' ? 'text' : 'password';
+    });
+});
+
+function formatFirebaseAuthError(err) {
+    if (!err || !err.code) return 'Nepodařilo se dokončit akci. Zkus to prosím znovu.';
+    switch (err.code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+        case 'auth/user-not-found':
+            return 'Špatný e-mail nebo heslo.';
+        case 'auth/email-already-in-use':
+            return 'Tento e-mail je už zaregistrovaný.';
+        case 'auth/weak-password':
+            return 'Heslo musí mít alespoň 6 znaků.';
+        case 'auth/invalid-email':
+            return 'Zadej platnou e-mailovou adresu.';
+        case 'auth/popup-blocked':
+            return 'Prohlížeč zablokoval vyskakovací okno Google přihlášení.';
+        case 'auth/unauthorized-domain':
+            return 'Tato doména zatím není povolená ve Firebase (Authorized domains).';
+        case 'auth/operation-not-allowed':
+            return 'Přihlášení přes Google není ve Firebase zapnuté.';
+        default:
+            return 'Chyba přihlášení: ' + err.message;
+    }
+}
+
+async function handleGoogleAuth(errorTargetEl) {
     if (!auth) return;
-    authErrorEl.classList.add('hidden');
+    errorTargetEl.classList.add('hidden');
     const provider = new firebase.auth.GoogleAuthProvider();
     try {
         await auth.signInWithPopup(provider);
-        profileModal.classList.add('hidden');
+        closeAuthGate();
         showToast('Přihlášení přes Google úspěšné.');
     } catch (err) {
-        if (err.code !== 'auth/popup-closed-by-user') showAuthError(err);
+        if (err.code === 'auth/popup-closed-by-user') return;
+        errorTargetEl.textContent = formatFirebaseAuthError(err);
+        errorTargetEl.classList.remove('hidden');
     }
-});
+}
 
-authEmailForm.addEventListener('submit', async (e) => {
+// Přihlášení Googlem (z Přihlášení i z Vytvoření účtu)
+document.getElementById('btn-google-login').addEventListener('click', () => handleGoogleAuth(loginErrorEl));
+document.getElementById('btn-google-register').addEventListener('click', () => handleGoogleAuth(registerErrorEl));
+
+// Přihlášení e-mailem
+document.getElementById('form-login').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!auth) return;
-    authErrorEl.classList.add('hidden');
+    loginErrorEl.classList.add('hidden');
 
-    const email = authEmailInput.value.trim();
-    const password = authPasswordInput.value;
-    const name = authNameInput.value.trim();
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
 
     try {
-        if (isRegisterMode) {
-            const cred = await auth.createUserWithEmailAndPassword(email, password);
-            if (name) {
-                await cred.user.updateProfile({ displayName: name });
-            }
-            showToast('Účet vytvořen a přihlášen.');
-        } else {
-            await auth.signInWithEmailAndPassword(email, password);
-            showToast('Přihlášení úspěšné.');
-        }
-        authEmailForm.reset();
-        profileModal.classList.add('hidden');
+        await auth.signInWithEmailAndPassword(email, password);
+        document.getElementById('form-login').reset();
+        closeAuthGate();
+        showToast('Přihlášení úspěšné.');
     } catch (err) {
-        showAuthError(err);
+        loginErrorEl.textContent = formatFirebaseAuthError(err);
+        loginErrorEl.classList.remove('hidden');
     }
 });
 
+// Zapomenuté heslo
+document.getElementById('btn-forgot-password').addEventListener('click', async () => {
+    if (!auth) return;
+    loginErrorEl.classList.add('hidden');
+    const email = document.getElementById('login-email').value.trim();
+    if (!email) {
+        loginErrorEl.textContent = 'Zadej nejdřív svůj e-mail do pole výše.';
+        loginErrorEl.classList.remove('hidden');
+        document.getElementById('login-email').focus();
+        return;
+    }
+    try {
+        await auth.sendPasswordResetEmail(email);
+        showToast('Odkaz pro obnovu hesla byl odeslán na e-mail.');
+    } catch (err) {
+        loginErrorEl.textContent = formatFirebaseAuthError(err);
+        loginErrorEl.classList.remove('hidden');
+    }
+});
+
+// Vytvoření účtu e-mailem
+document.getElementById('form-register').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!auth) return;
+    registerErrorEl.classList.add('hidden');
+
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    const confirmPass = document.getElementById('reg-password-confirm').value;
+    const agreed = document.getElementById('reg-terms-checkbox').checked;
+
+    if (password !== confirmPass) {
+        registerErrorEl.textContent = 'Hesla se neshodují.';
+        registerErrorEl.classList.remove('hidden');
+        return;
+    }
+    if (!agreed) {
+        registerErrorEl.textContent = 'Pro vytvoření účtu potvrď souhlas se zpracováním údajů a podmínkami.';
+        registerErrorEl.classList.remove('hidden');
+        return;
+    }
+
+    try {
+        await auth.createUserWithEmailAndPassword(email, password);
+        document.getElementById('form-register').reset();
+        closeAuthGate();
+        showToast('Účet vytvořen a přihlášen.');
+    } catch (err) {
+        registerErrorEl.textContent = formatFirebaseAuthError(err);
+        registerErrorEl.classList.remove('hidden');
+    }
+});
+
+// Tlačítko Profil v horní liště
+btnOpenProfile.addEventListener('click', () => {
+    if (currentUser) {
+        profileModal.classList.remove('hidden');
+    } else {
+        openAuthScreen('welcome');
+    }
+});
+document.getElementById('btn-close-profile').addEventListener('click', () => profileModal.classList.add('hidden'));
+
+// Odhlášení
 document.getElementById('btn-logout').addEventListener('click', async () => {
     if (!auth) return;
     await auth.signOut();
+    sessionStorage.removeItem(GUEST_DISMISSED_KEY);
     profileModal.classList.add('hidden');
+    openAuthScreen('welcome');
     showToast('Odhlášeno.');
+});
+
+// Odstranit celý profil
+document.getElementById('btn-delete-account').addEventListener('click', async () => {
+    if (!auth || !currentUser) return;
+    if (!confirm('Opravdu chceš nevratně odstranit celý svůj profil i všechny sady v cloudu?')) return;
+
+    const uid = currentUser.uid;
+    try {
+        if (db) {
+            await db.collection('users').doc(uid).delete();
+        }
+        await currentUser.delete();
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(FOLDERS_STORAGE_KEY);
+        sessionStorage.removeItem(GUEST_DISMISSED_KEY);
+        allSets = [];
+        allFolders = [];
+        profileModal.classList.add('hidden');
+        openAuthScreen('welcome');
+        showToast('Profil byl odstraněn.');
+    } catch (err) {
+        if (err.code === 'auth/requires-recent-login') {
+            alert('Z bezpečnostních důvodů se prosím nejprve odhlas, znovu přihlas a poté profil odstraň.');
+        } else {
+            showToast('Nepodařilo se odstranit profil: ' + err.message);
+        }
+    }
 });
 
 function updateProfileUI(user) {
@@ -238,17 +360,11 @@ function updateProfileUI(user) {
         document.getElementById('profile-avatar-lg').textContent = initial;
         document.getElementById('profile-user-name').textContent = displayName;
         document.getElementById('profile-user-email').textContent = user.email || '';
-
-        authLoggedOutEl.classList.add('hidden');
-        authLoggedInEl.classList.remove('hidden');
     } else {
         currentUserName = 'Já';
         btnOpenProfile.textContent = 'Profil';
         btnOpenProfile.classList.remove('is-logged-in');
         btnOpenProfile.title = 'Profil';
-
-        authLoggedOutEl.classList.remove('hidden');
-        authLoggedInEl.classList.add('hidden');
     }
 }
 
@@ -280,6 +396,7 @@ if (auth) {
         updateProfileUI(user);
 
         if (user && db) {
+            closeAuthGate();
             const docRef = db.collection('users').doc(user.uid);
             unsubscribeUserDoc = docRef.onSnapshot((docSnap) => {
                 if (docSnap.metadata.hasPendingWrites) return;
@@ -292,7 +409,6 @@ if (auth) {
                     localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(allFolders));
                     refreshActiveViewAfterSync();
                 } else {
-                    // První přihlášení: nahrajeme lokální sady do cloudu
                     allSets.forEach(s => {
                         if (!s.author || s.author === 'Já') s.author = currentUserName;
                     });
@@ -306,8 +422,12 @@ if (auth) {
             }, (err) => {
                 console.error('Chyba načítání z cloudu:', err);
             });
+        } else if (!sessionStorage.getItem(GUEST_DISMISSED_KEY)) {
+            openAuthScreen('welcome');
         }
     });
+} else if (!sessionStorage.getItem(GUEST_DISMISSED_KEY)) {
+    openAuthScreen('welcome');
 }
 
 // === 2. NAVIGACE MEZI OBRAZOVKAMI ===
@@ -368,7 +488,7 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
     card.innerHTML = `
         <div class="set-card-left">
             <div class="set-icon-box">
-                <svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
                     <path d="M12 2 2 7l10 5 10-5-10-5Zm0 12.5L4.3 10.6 2 11.8l10 5 10-5-2.3-1.2-7.7 3.9Zm0 4.5-7.7-3.9L2 16.3l10 5 10-5-2.3-1.2L12 19Z"/>
                 </svg>
             </div>
@@ -471,7 +591,6 @@ function renderLibrary(filter = '') {
 document.getElementById('search-home').addEventListener('input', (e) => renderRecent(e.target.value));
 document.getElementById('search-library').addEventListener('input', (e) => renderLibrary(e.target.value));
 
-// Vytvoření složky přímo z Knihovny
 document.getElementById('btn-new-folder-lib').addEventListener('click', () => {
     const name = prompt('Název nové složky:');
     if (!name || !name.trim()) return;
@@ -534,7 +653,6 @@ document.getElementById('btn-folder-delete').addEventListener('click', () => {
     showView('view-knihovna');
 });
 
-// Modální okno: Spravovat sady ve složce
 const folderSetsModal = document.getElementById('folder-sets-modal');
 document.getElementById('btn-folder-manage-sets').addEventListener('click', () => {
     if (!currentFolder) return;
@@ -736,7 +854,7 @@ document.getElementById('btn-save-set').addEventListener('click', () => {
     showToast('Sada uložena.');
 });
 
-// === 5. REŽIM UČENÍ (SEZNAM + KARTIČKY + PSANÍ + MENU SADY) ===
+// === 5. REŽIM UČENÍ ===
 const modeListEl = document.getElementById('mode-list');
 const modeFlashcardsEl = document.getElementById('mode-flashcards');
 const modeTypingEl = document.getElementById('mode-typing');
@@ -931,7 +1049,6 @@ function deleteCard(index) {
     renderStudyView();
 }
 
-// Akce v třítečkovém menu sady (více složek najednou)
 const folderAssignModal = document.getElementById('folder-assign-modal');
 
 function renderFolderAssignList() {
@@ -1061,7 +1178,6 @@ function renderCurrentCard(cards) {
     if (currentStudyMode === 'typing') typingInputEl.focus();
 }
 
-// Přepínače, filtry a dropdowny
 modeBtns.forEach(btn => btn.addEventListener('click', () => setStudyMode(btn.dataset.mode)));
 
 filterAllBtn.addEventListener('click', () => {
@@ -1124,7 +1240,6 @@ btnTypingStar.addEventListener('click', () => {
     if (cards[currentCardIndex]) toggleCardStar(cards[currentCardIndex]);
 });
 
-// Virtuální hebrejská klávesnice
 function buildHebrewKeyboard() {
     hebrewKeyboardEl.innerHTML = '';
     HebrewTools.keyboardRows.forEach(rowChars => {
