@@ -28,6 +28,7 @@ const FOLDERS_STORAGE_KEY = 'limud_folders_v1';
 const GUEST_DISMISSED_KEY = 'limud_guest_mode_v1';
 
 let currentUserName = 'Já';
+let currentUserPhoto = '';
 
 const DEFAULT_SETS = [
     {
@@ -81,11 +82,14 @@ function scheduleCloudSync() {
     if (!currentUser || !db) return;
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(() => {
-        const displayName = currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Uživatel');
+        const displayName = currentUserName && currentUserName !== 'Já'
+            ? currentUserName
+            : (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Uživatel'));
         db.collection('users').doc(currentUser.uid).set({
             uid: currentUser.uid,
             displayName,
             email: currentUser.email || '',
+            photoURL: currentUserPhoto || '',
             sets: allSets,
             folders: allFolders,
             updatedAt: Date.now()
@@ -132,6 +136,26 @@ function showToast(message) {
     toast.classList.remove('hidden');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+}
+
+function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[m]));
+}
+
+function renderAvatarElement(containerEl, name, photoDataUrl) {
+    if (!containerEl) return;
+    const initial = (name || 'U').charAt(0).toUpperCase();
+    if (photoDataUrl) {
+        containerEl.innerHTML = `<img src="${photoDataUrl}" alt="${escapeHtml(name || 'Profil')}">`;
+    } else {
+        containerEl.textContent = initial;
+    }
 }
 
 // === 1B. UVÍTACÍ OBRAZOVKA, PŘIHLÁŠENÍ A REGISTRACE ===
@@ -298,9 +322,244 @@ document.getElementById('form-register').addEventListener('submit', async (e) =>
     }
 });
 
-// Tlačítko Profil v horní liště + načtení seznamu uživatelů
+// === ÚPRAVA PROFILU, FOTKA A OŘEZ DO KROUŽKU ===
+const profileViewPanel = document.getElementById('profile-view-panel');
+const profileEditPanel = document.getElementById('profile-edit-panel');
+const profileModalTitle = document.getElementById('profile-modal-title');
+const editProfileNameInput = document.getElementById('edit-profile-name');
+const editProfilePhotoInput = document.getElementById('edit-profile-photo-input');
+const editProfileFileName = document.getElementById('edit-profile-file-name');
+const photoCropBox = document.getElementById('photo-crop-box');
+const cropCanvas = document.getElementById('photo-crop-canvas');
+const cropCtx = cropCanvas ? cropCanvas.getContext('2d') : null;
+const cropZoomInput = document.getElementById('photo-crop-zoom');
+
+let cropSourceImg = null;
+let cropZoom = 1;
+let cropOffsetX = 0;
+let cropOffsetY = 0;
+let isDraggingCrop = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let removePhotoRequested = false;
+
+function drawCropPreview() {
+    if (!cropSourceImg || !cropCtx || !cropCanvas) return;
+    const w = cropCanvas.width;
+    const h = cropCanvas.height;
+    cropCtx.clearRect(0, 0, w, h);
+
+    const imgRatio = cropSourceImg.width / cropSourceImg.height;
+    let baseW, baseH;
+    if (imgRatio > 1) {
+        baseH = h;
+        baseW = h * imgRatio;
+    } else {
+        baseW = w;
+        baseH = w / imgRatio;
+    }
+
+    const drawW = baseW * cropZoom;
+    const drawH = baseH * cropZoom;
+
+    const maxOffsetX = Math.max(0, (drawW - w) / 2);
+    const maxOffsetY = Math.max(0, (drawH - h) / 2);
+    cropOffsetX = Math.max(-maxOffsetX, Math.min(maxOffsetX, cropOffsetX));
+    cropOffsetY = Math.max(-maxOffsetY, Math.min(maxOffsetY, cropOffsetY));
+
+    const drawX = (w - drawW) / 2 + cropOffsetX;
+    const drawY = (h - drawH) / 2 + cropOffsetY;
+
+    cropCtx.drawImage(cropSourceImg, drawX, drawY, drawW, drawH);
+}
+
+function exportCroppedAvatarDataUrl(size = 240) {
+    if (!cropSourceImg || !cropCanvas) return currentUserPhoto || '';
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = size;
+    outCanvas.height = size;
+    const outCtx = outCanvas.getContext('2d');
+
+    const imgRatio = cropSourceImg.width / cropSourceImg.height;
+    let baseW, baseH;
+    if (imgRatio > 1) {
+        baseH = size;
+        baseW = size * imgRatio;
+    } else {
+        baseW = size;
+        baseH = size / imgRatio;
+    }
+
+    const scaleFactor = size / cropCanvas.width;
+    const drawW = baseW * cropZoom;
+    const drawH = baseH * cropZoom;
+    const drawX = (size - drawW) / 2 + (cropOffsetX * scaleFactor);
+    const drawY = (size - drawH) / 2 + (cropOffsetY * scaleFactor);
+
+    outCtx.drawImage(cropSourceImg, drawX, drawY, drawW, drawH);
+    return outCanvas.toDataURL('image/jpeg', 0.85);
+}
+
+if (cropZoomInput) {
+    cropZoomInput.addEventListener('input', () => {
+        cropZoom = parseFloat(cropZoomInput.value) || 1;
+        drawCropPreview();
+    });
+}
+
+function startCropDrag(clientX, clientY) {
+    if (!cropSourceImg) return;
+    isDraggingCrop = true;
+    dragStartX = clientX - cropOffsetX;
+    dragStartY = clientY - cropOffsetY;
+}
+
+function moveCropDrag(clientX, clientY) {
+    if (!isDraggingCrop) return;
+    cropOffsetX = clientX - dragStartX;
+    cropOffsetY = clientY - dragStartY;
+    drawCropPreview();
+}
+
+function endCropDrag() {
+    isDraggingCrop = false;
+}
+
+if (cropCanvas) {
+    cropCanvas.addEventListener('mousedown', (e) => startCropDrag(e.clientX, e.clientY));
+    cropCanvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+            startCropDrag(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: true });
+}
+window.addEventListener('mousemove', (e) => moveCropDrag(e.clientX, e.clientY));
+window.addEventListener('mouseup', endCropDrag);
+window.addEventListener('touchmove', (e) => {
+    if (isDraggingCrop && e.touches.length === 1) {
+        moveCropDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }
+}, { passive: true });
+window.addEventListener('touchend', endCropDrag);
+
+const btnPickPhotoFile = document.getElementById('btn-pick-photo-file');
+if (btnPickPhotoFile && editProfilePhotoInput) {
+    btnPickPhotoFile.addEventListener('click', () => editProfilePhotoInput.click());
+    editProfilePhotoInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (editProfileFileName) editProfileFileName.textContent = file.name;
+        removePhotoRequested = false;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                cropSourceImg = img;
+                cropZoom = 1;
+                cropOffsetX = 0;
+                cropOffsetY = 0;
+                if (cropZoomInput) cropZoomInput.value = '1';
+                if (photoCropBox) photoCropBox.classList.remove('hidden');
+                drawCropPreview();
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+function setProfileEditMode(editing) {
+    if (!profileViewPanel || !profileEditPanel) return;
+    profileViewPanel.classList.toggle('hidden', editing);
+    profileEditPanel.classList.toggle('hidden', !editing);
+    if (profileModalTitle) {
+        profileModalTitle.textContent = editing ? 'Upravit profil' : 'Můj profil';
+    }
+
+    if (editing && editProfileNameInput) {
+        editProfileNameInput.value = currentUserName;
+        if (editProfilePhotoInput) editProfilePhotoInput.value = '';
+        if (editProfileFileName) {
+            editProfileFileName.textContent = currentUserPhoto ? 'Aktuální fotka nastavena' : 'Soubor nevybrán';
+        }
+        removePhotoRequested = false;
+
+        if (currentUserPhoto) {
+            const img = new Image();
+            img.onload = () => {
+                cropSourceImg = img;
+                cropZoom = 1;
+                cropOffsetX = 0;
+                cropOffsetY = 0;
+                if (cropZoomInput) cropZoomInput.value = '1';
+                if (photoCropBox) photoCropBox.classList.remove('hidden');
+                drawCropPreview();
+            };
+            img.src = currentUserPhoto;
+        } else {
+            cropSourceImg = null;
+            if (photoCropBox) photoCropBox.classList.add('hidden');
+        }
+    }
+}
+
+const btnOpenEditProfile = document.getElementById('btn-open-edit-profile');
+if (btnOpenEditProfile) {
+    btnOpenEditProfile.addEventListener('click', () => setProfileEditMode(true));
+}
+const btnCancelEditProfile = document.getElementById('btn-cancel-edit-profile');
+if (btnCancelEditProfile) {
+    btnCancelEditProfile.addEventListener('click', () => setProfileEditMode(false));
+}
+const btnRemoveProfilePhoto = document.getElementById('btn-remove-profile-photo');
+if (btnRemoveProfilePhoto) {
+    btnRemoveProfilePhoto.addEventListener('click', () => {
+        removePhotoRequested = true;
+        cropSourceImg = null;
+        if (editProfilePhotoInput) editProfilePhotoInput.value = '';
+        if (editProfileFileName) editProfileFileName.textContent = 'Soubor nevybrán';
+        if (photoCropBox) photoCropBox.classList.add('hidden');
+        showToast('Fotka bude po uložení odstraněna.');
+    });
+}
+const btnSaveEditProfile = document.getElementById('btn-save-edit-profile');
+if (btnSaveEditProfile) {
+    btnSaveEditProfile.addEventListener('click', async () => {
+        const newName = editProfileNameInput ? editProfileNameInput.value.trim() : '';
+        if (!newName) {
+            showToast('Zadej prosím své jméno nebo přezdívku.');
+            if (editProfileNameInput) editProfileNameInput.focus();
+            return;
+        }
+
+        currentUserName = newName;
+        if (removePhotoRequested) {
+            currentUserPhoto = '';
+        } else if (cropSourceImg) {
+            currentUserPhoto = exportCroppedAvatarDataUrl(240);
+        }
+
+        if (currentUser && typeof currentUser.updateProfile === 'function') {
+            try {
+                await currentUser.updateProfile({ displayName: currentUserName });
+            } catch {}
+        }
+
+        renderAvatarElement(btnOpenProfile, currentUserName, currentUserPhoto);
+        btnOpenProfile.title = currentUserName;
+        renderAvatarElement(document.getElementById('profile-avatar-lg'), currentUserName, currentUserPhoto);
+        document.getElementById('profile-user-name').textContent = currentUserName;
+
+        scheduleCloudSync();
+        setProfileEditMode(false);
+        showToast('Profil uložen.');
+    });
+}
+
 btnOpenProfile.addEventListener('click', () => {
     if (currentUser) {
+        setProfileEditMode(false);
         profileModal.classList.remove('hidden');
         loadPublicUsersForSearch();
     } else {
@@ -350,7 +609,7 @@ const searchUsersInput = document.getElementById('search-users-input');
 const usersSearchResults = document.getElementById('users-search-results');
 
 async function loadPublicUsersForSearch() {
-    if (!db) return;
+    if (!db || !usersSearchResults) return;
     try {
         const snapshot = await db.collection('users').limit(50).get();
         cachedPublicUsers = [];
@@ -363,10 +622,11 @@ async function loadPublicUsersForSearch() {
                 uid: doc.id,
                 displayName: name,
                 email: data.email || '',
+                photoURL: data.photoURL || '',
                 sets
             });
         });
-        renderUsersSearchResults(searchUsersInput.value);
+        renderUsersSearchResults(searchUsersInput ? searchUsersInput.value : '');
     } catch (err) {
         console.error('Chyba načítání uživatelů:', err);
         usersSearchResults.innerHTML = '<div class="empty-state" style="font-size: 13px;">Nepodařilo se načíst uživatele.</div>';
@@ -374,6 +634,7 @@ async function loadPublicUsersForSearch() {
 }
 
 function renderUsersSearchResults(filter = '') {
+    if (!usersSearchResults) return;
     const q = normalizeForSearch(filter);
     usersSearchResults.innerHTML = '';
 
@@ -392,9 +653,12 @@ function renderUsersSearchResults(filter = '') {
         const item = document.createElement('div');
         item.className = 'user-result-item';
         const initial = userObj.displayName.charAt(0).toUpperCase();
+        const avatarHtml = userObj.photoURL
+            ? `<img src="${userObj.photoURL}" alt="${escapeHtml(userObj.displayName)}">`
+            : escapeHtml(initial);
         item.innerHTML = `
             <div class="user-result-left">
-                <div class="user-result-avatar">${escapeHtml(initial)}</div>
+                <div class="user-result-avatar">${avatarHtml}</div>
                 <div>
                     <div class="user-result-name">${escapeHtml(userObj.displayName)}</div>
                     <div class="user-result-sub">${userObj.sets.length} sad slovíček</div>
@@ -410,7 +674,9 @@ function renderUsersSearchResults(filter = '') {
     });
 }
 
-searchUsersInput.addEventListener('input', (e) => renderUsersSearchResults(e.target.value));
+if (searchUsersInput) {
+    searchUsersInput.addEventListener('input', (e) => renderUsersSearchResults(e.target.value));
+}
 
 function openPublicUserProfile(userObj) {
     currentPublicProfile = userObj;
@@ -468,19 +734,21 @@ function createExternalSetCardElement(set, sourceView) {
 
 function updateProfileUI(user) {
     if (user) {
-        const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'Uživatel');
+        const displayName = currentUserName && currentUserName !== 'Já'
+            ? currentUserName
+            : (user.displayName || (user.email ? user.email.split('@')[0] : 'Uživatel'));
         currentUserName = displayName;
-        const initial = displayName.charAt(0).toUpperCase();
 
-        btnOpenProfile.textContent = initial;
         btnOpenProfile.classList.add('is-logged-in');
         btnOpenProfile.title = displayName;
+        renderAvatarElement(btnOpenProfile, displayName, currentUserPhoto);
 
-        document.getElementById('profile-avatar-lg').textContent = initial;
+        renderAvatarElement(document.getElementById('profile-avatar-lg'), displayName, currentUserPhoto);
         document.getElementById('profile-user-name').textContent = displayName;
         document.getElementById('profile-user-email').textContent = user.email || '';
     } else {
         currentUserName = 'Já';
+        currentUserPhoto = '';
         btnOpenProfile.textContent = 'Profil';
         btnOpenProfile.classList.remove('is-logged-in');
         btnOpenProfile.title = 'Profil';
@@ -522,7 +790,6 @@ async function checkSharedSetInUrl() {
         closeAuthGate();
         openExternalStudyMode(sharedSet);
 
-        // Vyčistíme parametr z URL, aby při dalším obnovení nepřekážel
         window.history.replaceState({}, document.title, window.location.pathname);
     } catch (err) {
         console.error('Chyba načítání sdílené sady:', err);
@@ -543,21 +810,24 @@ if (auth) {
         if (user && db) {
             closeAuthGate();
             const docRef = db.collection('users').doc(user.uid);
-            const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'Uživatel');
+            const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Uživatel');
 
             unsubscribeUserDoc = docRef.onSnapshot((docSnap) => {
                 if (docSnap.metadata.hasPendingWrites) return;
 
                 if (docSnap.exists) {
                     const data = docSnap.data();
+                    if (data.displayName) currentUserName = data.displayName;
+                    if (typeof data.photoURL === 'string') currentUserPhoto = data.photoURL;
                     allSets = normalizeSetsArray(data.sets || []);
                     allFolders = Array.isArray(data.folders) ? data.folders : [];
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
                     localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(allFolders));
+                    updateProfileUI(user);
                     refreshActiveViewAfterSync();
 
                     if (!data.displayName) {
-                        docRef.set({ uid: user.uid, displayName, email: user.email || '' }, { merge: true }).catch(() => {});
+                        docRef.set({ uid: user.uid, displayName: fallbackName, email: user.email || '' }, { merge: true }).catch(() => {});
                     }
                 } else {
                     allSets.forEach(s => {
@@ -566,8 +836,9 @@ if (auth) {
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
                     docRef.set({
                         uid: user.uid,
-                        displayName,
+                        displayName: fallbackName,
                         email: user.email || '',
+                        photoURL: currentUserPhoto || '',
                         sets: allSets,
                         folders: allFolders,
                         updatedAt: Date.now()
@@ -880,13 +1151,36 @@ if (btnCopyPrompt) {
 }
 
 function parseBulkText(rawText) {
-    const lines = rawText
-        .split(/\r?\n/)
-        .map(line => line.trim())
-        .map(line => line.replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim())
-        .filter(line => line.length > 0);
+    const cleaned = (rawText || '').replace(/\r\n/g, '\n').trim();
+    if (!cleaned) return [];
 
+    // 1. Rozsekání více dvojic na jednom řádku (např. "טֶבַע - příroda עֵץ - strom ...")
+    const hebChar = '[\\u0590-\\u05FF\\u05B0-\\u05BD\\u05BF-\\u05C7"\'״׳־()\\-]';
+    const hebPhrase = `(?:[\\u0590-\\u05FF]${hebChar}*(?:\\s+[\\u0590-\\u05FF]${hebChar}*)*)`;
+    const sep = '(?:\\s[-–—\\/;=|]\\s|\\t)';
+    const pairPattern = new RegExp(
+        `(${hebPhrase})\\s*${sep}\\s*([\\s\\S]*?)(?=(?:\\s+${hebPhrase}\\s*${sep})|$)`,
+        'g'
+    );
+
+    const inlineResults = [];
+    let match;
+    while ((match = pairPattern.exec(cleaned)) !== null) {
+        const term = match[1].replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim();
+        const translation = match[2].replace(/\s+/g, ' ').trim();
+        if (term && translation) {
+            inlineResults.push({ term, translation, context: '', starred: false });
+        }
+    }
+
+    const linesRaw = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
+    if (inlineResults.length > linesRaw.length || (linesRaw.length === 1 && inlineResults.length >= 1)) {
+        return inlineResults;
+    }
+
+    // 2. Klasický režim po řádcích (každá dvojice na svém řádku nebo střídání řádků)
     const parsed = [];
+    const lines = linesRaw.map(line => line.replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim());
     const separatorRegex = /\s*(?:\t|[-–—\/;=|])\s*/;
 
     let i = 0;
@@ -896,7 +1190,9 @@ function parseBulkText(rawText) {
             const parts = line.split(separatorRegex);
             const term = parts[0]?.trim();
             const translation = parts.slice(1).join(' – ').trim();
-            if (term && translation) parsed.push({ term, translation, context: '', starred: false });
+            if (term && translation) {
+                parsed.push({ term, translation, context: '', starred: false });
+            }
             i += 1;
         } else if (i + 1 < lines.length && !separatorRegex.test(lines[i + 1])) {
             parsed.push({ term: line, translation: lines[i + 1], context: '', starred: false });
@@ -905,6 +1201,7 @@ function parseBulkText(rawText) {
             i += 1;
         }
     }
+
     return parsed;
 }
 
@@ -1144,7 +1441,6 @@ document.getElementById('btn-save-external-set').addEventListener('click', () =>
     adoptExternalSetToLibrary(true);
 });
 
-// Sdílení sady přímým odkazem
 document.getElementById('btn-set-share').addEventListener('click', async () => {
     if (!currentSet) return;
     if (!db) {
@@ -1500,6 +1796,7 @@ btnTypingStar.addEventListener('click', () => {
 });
 
 function buildHebrewKeyboard() {
+    if (!hebrewKeyboardEl || typeof HebrewTools === 'undefined') return;
     hebrewKeyboardEl.innerHTML = '';
     HebrewTools.keyboardRows.forEach(rowChars => {
         const rowEl = document.createElement('div');
@@ -1567,7 +1864,7 @@ btnToggleKb.addEventListener('click', () => {
 function checkTypingAnswer() {
     const cards = getActiveCards();
     const card = cards[currentCardIndex];
-    if (!card) return;
+    if (!card || typeof HebrewTools === 'undefined') return;
 
     const isHebrew = currentSet.lang === 'he';
     const userValue = typingInputEl.value;
@@ -1619,10 +1916,6 @@ document.getElementById('btn-study-back').addEventListener('click', () => {
         showView(returnViewFromStudy);
     }
 });
-
-function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-}
 
 // === START APLIKACE ===
 buildHebrewKeyboard();
