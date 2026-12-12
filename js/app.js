@@ -823,6 +823,7 @@ function refreshActiveViewAfterSync() {
     if (!activeView) return;
     if (activeView.id === 'view-prehled') renderRecent(document.getElementById('search-home').value);
     else if (activeView.id === 'view-knihovna') renderLibrary(document.getElementById('search-library').value);
+    else if (activeView.id === 'view-uceni-hub') populateStudyHub();
     else if (activeView.id === 'view-detail-ucebnice' && currentTextbook) openTextbookDetail(currentTextbook.id);
     else if (activeView.id === 'view-detail-slozky' && currentFolder) openFolderDetail(currentFolder.id);
     else if (activeView.id === 'view-uceni' && currentSet && !isEditMode && !isViewingExternalSet) {
@@ -944,6 +945,7 @@ function showView(viewId) {
         updateLibraryCreateButtons();
         renderLibrary(document.getElementById('search-library').value);
     }
+    if (viewId === 'view-uceni-hub') populateStudyHub();
 }
 
 navItems.forEach(item => {
@@ -972,6 +974,259 @@ subTabs.forEach(tab => {
         updateLibraryCreateButtons();
         renderLibrary(document.getElementById('search-library').value);
     });
+});
+
+// === 2B. ČTVRTÁ ZÁLOŽKA (SNL): UČENÍ – VÝBĚR REŽIMU A ROZSAHU ===
+let hubSelectedMode = 'flashcards';
+let hubSelectedScope = 'textbook';
+let hubSelectedSetIds = new Set();
+
+const hubModeBtns = document.querySelectorAll('.hub-mode-btn');
+const hubScopeTabs = document.querySelectorAll('.hub-scope-tab');
+const hubPanelTextbook = document.getElementById('hub-panel-textbook');
+const hubPanelFolder = document.getElementById('hub-panel-folder');
+const hubPanelSet = document.getElementById('hub-panel-set');
+const hubTextbookSelect = document.getElementById('hub-textbook-select');
+const hubLessonsBox = document.getElementById('hub-lessons-box');
+const hubLessonsList = document.getElementById('hub-lessons-list');
+const hubFolderSelect = document.getElementById('hub-folder-select');
+const hubSetSelect = document.getElementById('hub-set-select');
+const hubSelectionSummary = document.getElementById('hub-selection-summary');
+
+function getSetsForTextbookSorted(tbId) {
+    return allSets
+        .filter(s => s.textbookId === tbId)
+        .sort((a, b) => (a.lessonLabel || a.title).localeCompare((b.lessonLabel || b.title), 'cs', { numeric: true }));
+}
+
+function renderHubLessonsForSelectedTextbook() {
+    if (!hubTextbookSelect || !hubLessonsBox || !hubLessonsList) return;
+    const tbId = hubTextbookSelect.value;
+
+    if (!tbId) {
+        hubLessonsBox.classList.add('hidden');
+        hubLessonsList.innerHTML = '';
+        hubSelectedSetIds.clear();
+        updateHubSummary();
+        return;
+    }
+
+    hubLessonsBox.classList.remove('hidden');
+    const setsInTb = getSetsForTextbookSorted(tbId);
+    hubLessonsList.innerHTML = '';
+
+    if (setsInTb.length === 0) {
+        hubLessonsList.innerHTML = '<div class="empty-state" style="padding: 8px 0;">V této učebnici zatím nejsou žádné lekce ani sady.</div>';
+        hubSelectedSetIds.clear();
+        updateHubSummary();
+        return;
+    }
+
+    setsInTb.forEach(set => {
+        const label = document.createElement('label');
+        label.className = 'modal-choice-item';
+        const checked = hubSelectedSetIds.has(set.id) ? 'checked' : '';
+        const lessonPrefix = set.lessonLabel ? `${set.lessonLabel} – ` : '';
+        label.innerHTML = `
+            <input type="checkbox" value="${set.id}" ${checked}>
+            <span>${escapeHtml(lessonPrefix + set.title)}</span>
+            <span class="hub-lesson-meta">${set.cards.length} slovíček</span>
+        `;
+        const cb = label.querySelector('input[type="checkbox"]');
+        cb.addEventListener('change', () => {
+            if (cb.checked) hubSelectedSetIds.add(set.id);
+            else hubSelectedSetIds.delete(set.id);
+            updateHubSummary();
+        });
+        hubLessonsList.appendChild(label);
+    });
+
+    updateHubSummary();
+}
+
+function getHubResolvedSets() {
+    if (hubSelectedScope === 'textbook') {
+        const tbId = hubTextbookSelect ? hubTextbookSelect.value : '';
+        if (!tbId) return [];
+        const setsInTb = getSetsForTextbookSorted(tbId);
+        return setsInTb.filter(s => hubSelectedSetIds.has(s.id));
+    }
+
+    if (hubSelectedScope === 'folder') {
+        const folderId = hubFolderSelect ? hubFolderSelect.value : '';
+        if (!folderId) return [];
+        return allSets.filter(s => (s.folderIds || []).includes(folderId));
+    }
+
+    if (hubSelectedScope === 'set') {
+        const setId = hubSetSelect ? hubSetSelect.value : '';
+        if (!setId) return [];
+        const found = allSets.find(s => s.id === setId);
+        return found ? [found] : [];
+    }
+
+    return [];
+}
+
+function updateHubSummary() {
+    if (!hubSelectionSummary) return;
+    const chosenSets = getHubResolvedSets();
+    const totalCards = chosenSets.reduce((sum, s) => sum + (Array.isArray(s.cards) ? s.cards.length : 0), 0);
+    hubSelectionSummary.textContent = `Vybráno: ${chosenSets.length} sad / lekcí • ${totalCards} slovíček`;
+}
+
+function populateStudyHub() {
+    if (hubTextbookSelect) {
+        const prevTb = hubTextbookSelect.value;
+        hubTextbookSelect.innerHTML = '<option value="">-- Vyber učebnici --</option>';
+        allTextbooks.forEach(tb => {
+            const opt = document.createElement('option');
+            opt.value = tb.id;
+            opt.textContent = tb.title;
+            hubTextbookSelect.appendChild(opt);
+        });
+        if (allTextbooks.some(tb => tb.id === prevTb)) {
+            hubTextbookSelect.value = prevTb;
+        } else if (allTextbooks.length > 0 && !hubTextbookSelect.value) {
+            hubTextbookSelect.value = allTextbooks[0].id;
+            hubSelectedSetIds = new Set(getSetsForTextbookSorted(allTextbooks[0].id).map(s => s.id));
+        }
+        renderHubLessonsForSelectedTextbook();
+    }
+
+    if (hubFolderSelect) {
+        const prevFolder = hubFolderSelect.value;
+        hubFolderSelect.innerHTML = '<option value="">-- Vyber složku --</option>';
+        allFolders.forEach(f => {
+            const opt = document.createElement('option');
+            opt.value = f.id;
+            opt.textContent = f.name;
+            hubFolderSelect.appendChild(opt);
+        });
+        if (allFolders.some(f => f.id === prevFolder)) {
+            hubFolderSelect.value = prevFolder;
+        }
+    }
+
+    if (hubSetSelect) {
+        const prevSet = hubSetSelect.value;
+        hubSetSelect.innerHTML = '<option value="">-- Vyber sadu --</option>';
+        allSets.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.title;
+            hubSetSelect.appendChild(opt);
+        });
+        if (allSets.some(s => s.id === prevSet)) {
+            hubSetSelect.value = prevSet;
+        }
+    }
+
+    updateHubSummary();
+}
+
+hubModeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        hubSelectedMode = btn.dataset.hubMode;
+        hubModeBtns.forEach(b => b.classList.toggle('active', b === btn));
+    });
+});
+
+hubScopeTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+        hubSelectedScope = tab.dataset.scope;
+        hubScopeTabs.forEach(t => t.classList.toggle('active', t === tab));
+        hubPanelTextbook.classList.toggle('hidden', hubSelectedScope !== 'textbook');
+        hubPanelFolder.classList.toggle('hidden', hubSelectedScope !== 'folder');
+        hubPanelSet.classList.toggle('hidden', hubSelectedScope !== 'set');
+        updateHubSummary();
+    });
+});
+
+if (hubTextbookSelect) {
+    hubTextbookSelect.addEventListener('change', () => {
+        const tbId = hubTextbookSelect.value;
+        hubSelectedSetIds = new Set(getSetsForTextbookSorted(tbId).map(s => s.id));
+        renderHubLessonsForSelectedTextbook();
+    });
+}
+
+document.getElementById('btn-hub-select-all').addEventListener('click', () => {
+    const tbId = hubTextbookSelect ? hubTextbookSelect.value : '';
+    if (!tbId) return;
+    hubSelectedSetIds = new Set(getSetsForTextbookSorted(tbId).map(s => s.id));
+    renderHubLessonsForSelectedTextbook();
+});
+
+document.getElementById('btn-hub-clear-all').addEventListener('click', () => {
+    hubSelectedSetIds.clear();
+    renderHubLessonsForSelectedTextbook();
+});
+
+if (hubFolderSelect) hubFolderSelect.addEventListener('change', updateHubSummary);
+if (hubSetSelect) hubSetSelect.addEventListener('change', updateHubSummary);
+
+document.getElementById('btn-hub-start').addEventListener('click', () => {
+    const chosenSets = getHubResolvedSets();
+    const mergedCards = [];
+    let combinedTitle = '';
+
+    if (hubSelectedScope === 'textbook') {
+        const tb = getTextbookById(hubTextbookSelect ? hubTextbookSelect.value : '');
+        const allInTb = tb ? getSetsForTextbookSorted(tb.id) : [];
+        const isWholeBook = tb && chosenSets.length === allInTb.length && allInTb.length > 0;
+        combinedTitle = tb
+            ? (isWholeBook ? `${tb.title} – celá učebnice` : `${tb.title} (${chosenSets.length} vybraných lekcí/sad)`)
+            : 'Výběr z učebnice';
+    } else if (hubSelectedScope === 'folder') {
+        const folder = allFolders.find(f => f.id === (hubFolderSelect ? hubFolderSelect.value : ''));
+        combinedTitle = folder ? `Složka: ${folder.name}` : 'Výběr ze složky';
+    } else if (hubSelectedScope === 'set') {
+        combinedTitle = chosenSets[0] ? chosenSets[0].title : 'Sada';
+    }
+
+    chosenSets.forEach(s => {
+        (s.cards || []).forEach(c => {
+            mergedCards.push({
+                term: c.term,
+                translation: c.translation,
+                context: c.context || '',
+                starred: !!c.starred,
+                leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
+                lastReviewed: Number(c.lastReviewed) || 0
+            });
+        });
+    });
+
+    if (mergedCards.length === 0) {
+        showToast('Vyber rozsah, který obsahuje alespoň jedno slovíčko.');
+        return;
+    }
+
+    const sessionLang = (chosenSets[0] && chosenSets[0].lang) ? chosenSets[0].lang : 'he';
+    const sessionSet = {
+        id: 'hub-session-' + Date.now(),
+        title: combinedTitle,
+        author: currentUserName,
+        lang: sessionLang,
+        textbookId: '',
+        lessonLabel: '',
+        folderIds: [],
+        lastStudied: Date.now(),
+        cards: mergedCards
+    };
+
+    returnViewFromStudy = 'view-uceni-hub';
+    openExternalStudyMode(sessionSet);
+
+    if (hubSelectedMode === 'flashcards') {
+        setStudyMode('flashcards');
+    } else if (hubSelectedMode === 'learn') {
+        setStudyMode('typing');
+    } else if (hubSelectedMode === 'test') {
+        setStudyMode('typing');
+        showToast('Režim Test – odpověz na zobrazená slovíčka.');
+    }
 });
 
 // === 3. VYKRESLOVÁNÍ UČEBNIC, SLOŽEK A SAD + VYHLEDÁVÁNÍ ===
@@ -1185,9 +1440,7 @@ function openTextbookDetail(textbookId) {
     currentTextbook.lastOpened = Date.now();
     saveTextbooks(allTextbooks);
 
-    const setsInTb = allSets
-        .filter(s => s.textbookId === currentTextbook.id)
-        .sort((a, b) => (a.lessonLabel || a.title).localeCompare((b.lessonLabel || b.title), 'cs', { numeric: true }));
+    const setsInTb = getSetsForTextbookSorted(currentTextbook.id);
     const foldersInTb = allFolders.filter(f => f.textbookId === currentTextbook.id);
 
     document.getElementById('textbook-detail-title').textContent = currentTextbook.title;
@@ -2370,6 +2623,7 @@ document.getElementById('btn-study-back').addEventListener('click', () => {
 // === START APLIKACE ===
 buildHebrewKeyboard();
 populateCreateSelectors();
+populateStudyHub();
 updateLibraryCreateButtons();
 renderRecent();
 checkSharedSetInUrl();

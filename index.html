@@ -298,6 +298,69 @@
             <div id="library-content" class="set-list"></div>
         </section>
 
+        <!-- OBRAZOVKA 4 (SNL): UČENÍ – VÝBĚR REŽIMU A ROZSAHU -->
+        <section id="view-uceni-hub" class="view">
+            <h1 class="page-title">Učení</h1>
+            <p class="subtitle">Zvol režim a rozsah – můžeš spojit víc lekcí, celou učebnici, složku nebo sadu.</p>
+
+            <div class="editor-card">
+                <div class="editor-card-title">1. Režim procvičování</div>
+                <div class="hub-mode-grid">
+                    <button type="button" class="hub-mode-btn active" data-hub-mode="flashcards">Kartičky</button>
+                    <button type="button" class="hub-mode-btn" data-hub-mode="learn">Učení (Learn)</button>
+                    <button type="button" class="hub-mode-btn" data-hub-mode="test">Test</button>
+                </div>
+            </div>
+
+            <div class="editor-card">
+                <div class="editor-card-title">2. Typ rozsahu</div>
+                <div class="hub-scope-tabs">
+                    <button type="button" class="hub-scope-tab active" data-scope="textbook">Učebnice a lekce</button>
+                    <button type="button" class="hub-scope-tab" data-scope="folder">Složka</button>
+                    <button type="button" class="hub-scope-tab" data-scope="set">Jedna sada</button>
+                </div>
+
+                <!-- Rozsah: Učebnice + zaškrtávání lekcí / celé učebnice -->
+                <div id="hub-panel-textbook" class="hub-scope-panel">
+                    <div class="form-group">
+                        <label for="hub-textbook-select" class="field-sublabel">Vyber učebnici</label>
+                        <select id="hub-textbook-select"></select>
+                    </div>
+
+                    <div id="hub-lessons-box" class="hub-lessons-box hidden">
+                        <div class="hub-lessons-toolbar">
+                            <span class="field-sublabel" style="margin-bottom: 0;">Lekce / sady v učebnici</span>
+                            <div class="hub-lessons-quick">
+                                <button type="button" id="btn-hub-select-all" class="copy-prompt-btn">Celá učebnice</button>
+                                <button type="button" id="btn-hub-clear-all" class="text-btn">Zrušit</button>
+                            </div>
+                        </div>
+                        <div id="hub-lessons-list" class="modal-choice-list" style="margin-bottom: 0; margin-top: 8px;"></div>
+                    </div>
+                </div>
+
+                <!-- Rozsah: Složka -->
+                <div id="hub-panel-folder" class="hub-scope-panel hidden">
+                    <div class="form-group">
+                        <label for="hub-folder-select" class="field-sublabel">Vyber složku</label>
+                        <select id="hub-folder-select"></select>
+                    </div>
+                </div>
+
+                <!-- Rozsah: Jedna sada -->
+                <div id="hub-panel-set" class="hub-scope-panel hidden">
+                    <div class="form-group">
+                        <label for="hub-set-select" class="field-sublabel">Vyber sadu</label>
+                        <select id="hub-set-select"></select>
+                    </div>
+                </div>
+
+                <div id="hub-selection-summary" class="hub-summary">Vybráno: 0 slovíček</div>
+            </div>
+
+            <button type="button" id="btn-hub-start" class="btn-primary full-width">Spustit procvičování</button>
+        </section>
+
         <!-- OBRAZOVKA 3A: DETAIL UČEBNICE -->
         <section id="view-detail-ucebnice" class="view">
             <header class="set-detail-header">
@@ -695,6 +758,10 @@
         <button class="nav-item" data-target="view-knihovna">
             <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
             <span>Knihovna</span>
+        </button>
+        <button class="nav-item" data-target="view-uceni-hub">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-1.54Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-1.54Z"/></svg>
+            <span>Učení</span>
         </button>
     </nav>
 
