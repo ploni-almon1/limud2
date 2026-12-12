@@ -156,7 +156,7 @@
                 <p>Tato aplikace je vytvořena pro osobní a studijní účely. Aby vše správně fungovalo, potřebujeme zpracovávat několik základních údajů.</p>
 
                 <h3>1. Jaká data sbíráme</h3>
-                <p>Ukládáme tvůj e-mail (slouží pouze pro bezpečné přihlášení), jméno nebo přezdívku a tvé vytvořené sady slovíček, složky a označená slovíčka.</p>
+                <p>Ukládáme tvůj e-mail (slouží pouze pro bezpečné přihlášení), jméno nebo přezdívku, případnou profilovou fotku a tvé vytvořené sady slovíček, složky a označená slovíčka.</p>
 
                 <h3>2. K čemu data slouží</h3>
                 <p>Data využíváme výhradně k chodu aplikace – pro synchronizaci tvých sad slovíček a složek mezi počítačem a mobilem a pro sdílení lekcí s ostatními uživateli.</p>
@@ -319,7 +319,7 @@
             <div id="public-user-sets-list" class="set-list"></div>
         </section>
 
-        <!-- OBRAZOVKA 4: DETAIL SADY A UČENÍ (PODLE SNÍMKU ZVÍŘATA) -->
+        <!-- OBRAZOVKA 4: DETAIL SADY A UČENÍ -->
         <section id="view-uceni" class="view">
             <header class="set-detail-header">
                 <div class="set-detail-left">
@@ -359,7 +359,7 @@
                 </div>
             </header>
 
-            <!-- Banner pro sdílenou nebo cizí sadu (rychlé uložení do vlastní složky) -->
+            <!-- Banner pro sdílenou nebo cizí sadu -->
             <div id="external-set-banner" class="external-set-banner hidden">
                 <span>Prohlížíš sadu od jiného autora</span>
                 <button type="button" id="btn-save-external-set" class="btn-primary btn-sm">Uložit do mé složky</button>
@@ -374,7 +374,7 @@
                 <input type="text" id="edit-set-title-input" class="edit-title-input" placeholder="Název sady...">
             </div>
 
-            <!-- Lišta filtrů (Vše / Hvězdičky / Zobrazit / Pořadí) -->
+            <!-- Lišta filtrů -->
             <div class="study-toolbar">
                 <div class="filter-pills">
                     <button type="button" id="filter-all" class="filter-pill active">Vše</button>
@@ -422,11 +422,12 @@
                 <div id="study-word-list" class="study-word-list"></div>
             </div>
 
-            <!-- REŽIM 2: OTÁČECÍ KARTIČKY -->
+            <!-- REŽIM 2: OTÁČECÍ KARTIČKY + LEITNER -->
             <div id="mode-flashcards" class="hidden">
                 <div class="flashcard-scene">
                     <div id="flashcard" class="flashcard">
                         <div class="flashcard-face flashcard-front">
+                            <span id="card-leitner-badge" class="leitner-badge">Přihrádka 1/4</span>
                             <button id="btn-card-star" class="star-btn card-star-pos" type="button" aria-label="Označit hvězdičkou">
                                 <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                             </button>
@@ -439,6 +440,11 @@
                             <div id="card-context" class="card-context"></div>
                         </div>
                     </div>
+                </div>
+
+                <div class="leitner-actions">
+                    <button type="button" id="btn-leitner-hard" class="leitner-btn leitner-btn-hard">Ještě procvičit</button>
+                    <button type="button" id="btn-leitner-easy" class="leitner-btn leitner-btn-easy">Umím</button>
                 </div>
             </div>
 
@@ -485,38 +491,78 @@
         </section>
     </main>
 
-    <!-- MODÁLNÍ OKNO: PROFIL + VYHLEDÁVÁNÍ UŽIVATELŮ -->
+    <!-- MODÁLNÍ OKNO: PROFIL + ÚPRAVA PROFILU + VYHLEDÁVÁNÍ UŽIVATELŮ -->
     <div id="profile-modal" class="modal hidden">
-        <div class="modal-card">
+        <div class="modal-card profile-modal-card">
             <div class="modal-header">
-                <h2>Můj profil</h2>
+                <h2 id="profile-modal-title">Můj profil</h2>
                 <button id="btn-close-profile" class="close-btn" aria-label="Zavřít">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
 
-            <div class="profile-user-box">
-                <div class="profile-avatar-lg" id="profile-avatar-lg">U</div>
-                <div class="profile-user-meta">
-                    <div class="profile-user-name" id="profile-user-name">Uživatel</div>
-                    <div class="profile-user-email" id="profile-user-email">email@example.com</div>
-                    <div class="profile-sync-badge">Synchronizováno s cloudem</div>
+            <div id="profile-view-panel">
+                <div class="profile-user-box">
+                    <div class="profile-avatar-lg" id="profile-avatar-lg">U</div>
+                    <div class="profile-user-meta">
+                        <div class="profile-user-name" id="profile-user-name">Uživatel</div>
+                        <div class="profile-user-email" id="profile-user-email">email@example.com</div>
+                        <div class="profile-sync-badge">Synchronizováno s cloudem</div>
+                    </div>
+                </div>
+
+                <button type="button" class="btn-secondary full-width" id="btn-open-edit-profile" style="margin-bottom: 16px;">
+                    Upravit profil
+                </button>
+
+                <div class="user-search-section">
+                    <div class="editor-card-title" style="margin-bottom: 8px;">Najít uživatele</div>
+                    <div class="search-box" style="border-radius: 12px; padding: 8px 12px;">
+                        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input type="text" id="search-users-input" placeholder="Jméno nebo e-mail uživatele...">
+                    </div>
+                    <div id="users-search-results" class="users-search-results"></div>
+                </div>
+
+                <div class="profile-actions-stack">
+                    <button type="button" class="btn-secondary full-width" id="btn-logout">Odhlásit se</button>
                 </div>
             </div>
 
-            <!-- Vyhledávání ostatních uživatelů -->
-            <div class="user-search-section">
-                <div class="editor-card-title" style="margin-bottom: 8px;">Najít uživatele</div>
-                <div class="search-box" style="border-radius: 12px; padding: 8px 12px;">
-                    <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                    <input type="text" id="search-users-input" placeholder="Jméno nebo e-mail uživatele...">
+            <div id="profile-edit-panel" class="hidden">
+                <div class="edit-profile-field">
+                    <label for="edit-profile-name" class="edit-profile-label">Tvoje jméno / Přezdívka:</label>
+                    <input type="text" id="edit-profile-name" class="edit-profile-input" placeholder="Zadej jméno nebo přezdívku">
                 </div>
-                <div id="users-search-results" class="users-search-results"></div>
-            </div>
 
-            <div class="profile-actions-stack">
-                <button type="button" class="btn-secondary full-width" id="btn-logout">Odhlásit se</button>
-                <button type="button" class="btn-secondary full-width danger-btn" id="btn-delete-account">Odstranit celý můj profil</button>
+                <div class="edit-profile-field">
+                    <span class="edit-profile-label">Nová profilová fotka:</span>
+                    <div class="file-picker-box">
+                        <input type="file" id="edit-profile-photo-input" accept="image/*" class="hidden">
+                        <button type="button" id="btn-pick-photo-file" class="file-picker-btn">Vybrat soubor</button>
+                        <span id="edit-profile-file-name" class="file-picker-name">Soubor nevybrán</span>
+                    </div>
+                </div>
+
+                <div id="photo-crop-box" class="photo-crop-box hidden">
+                    <div class="crop-circle-preview-wrap">
+                        <canvas id="photo-crop-canvas" width="220" height="220" class="crop-circle-canvas"></canvas>
+                    </div>
+                    <p class="crop-helper-text">Táhni fotkou pro posun a uprav přiblížení, jak bude vypadat v kroužku.</p>
+                    <div class="crop-zoom-row">
+                        <span>Přiblížení</span>
+                        <input type="range" id="photo-crop-zoom" min="1" max="3" step="0.05" value="1">
+                    </div>
+                </div>
+
+                <button type="button" id="btn-remove-profile-photo" class="remove-photo-btn">Smazat stávající fotku</button>
+
+                <div class="edit-profile-two-btns">
+                    <button type="button" id="btn-cancel-edit-profile" class="edit-cancel-btn">Zrušit</button>
+                    <button type="button" id="btn-save-edit-profile" class="edit-save-btn">Uložit profil</button>
+                </div>
+
+                <button type="button" id="btn-delete-account" class="edit-delete-profile-btn">Odstranit celý můj profil</button>
             </div>
         </div>
     </div>

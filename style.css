@@ -106,6 +106,11 @@ body {
     font-weight: 600;
     cursor: pointer;
     flex-shrink: 0;
+    overflow: hidden;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .profile-btn.is-logged-in {
@@ -447,7 +452,7 @@ body {
 
 .copy-prompt-btn .icon { width: 14px; height: 14px; }
 
-/* === HLAVIČKA DETAILU SADY / SLOŽKY (PŘESNĚ PODLE SNÍMKU ZVÍŘATA) === */
+/* === HLAVIČKA DETAILU SADY / SLOŽKY === */
 .set-detail-header {
     display: flex;
     align-items: flex-start;
@@ -570,7 +575,7 @@ body {
     border-color: var(--primary);
 }
 
-/* Lišta filtrů (Vše / Hvězdičky / Zobrazit / Pořadí) */
+/* Lišta filtrů */
 .study-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -695,7 +700,7 @@ body {
 .dropdown-item.danger { color: #dc2626; }
 .dropdown-item.danger .icon { color: #dc2626; }
 
-/* Přepínač režimů (Seznam / Kartičky / Psaní) */
+/* Přepínač režimů */
 .mode-switcher {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -727,7 +732,7 @@ body {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 
-/* Karty slovíček v seznamu (prostorné podle snímku Zvířata) */
+/* Karty slovíček v seznamu */
 .study-word-list {
     display: flex;
     flex-direction: column;
@@ -825,7 +830,7 @@ body {
     perspective: 1000px;
     width: 100%;
     height: 320px;
-    margin-bottom: 24px;
+    margin-bottom: 18px;
 }
 
 .flashcard {
@@ -862,6 +867,72 @@ body {
 .card-translation { font-size: 26px; font-weight: 700; margin-bottom: 14px; }
 .card-context { font-size: 16px; color: var(--text-muted); line-height: 1.5; }
 .card-context.rtl-text { direction: rtl; font-size: 20px; }
+
+/* Leitnerův systém (přihrádky 1–4) */
+.leitner-badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+.leitner-badge-inline {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    margin-right: 8px;
+}
+
+.leitner-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.leitner-btn {
+    height: 46px;
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.leitner-btn:active {
+    transform: scale(0.985);
+}
+
+.leitner-btn-hard {
+    background: var(--bg-main);
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.leitner-btn-hard:hover {
+    background: #fef2f2;
+}
+
+.leitner-btn-easy {
+    background: var(--primary);
+    color: #ffffff;
+    border: none;
+}
+
+.leitner-btn-easy:hover {
+    background: var(--primary-hover);
+}
 
 /* Režim psaní a klávesnice */
 .typing-card {
@@ -1134,6 +1205,7 @@ body {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
 }
 
 .user-result-name {
@@ -1503,6 +1575,7 @@ body {
     font-size: 18px;
     font-weight: 700;
     flex-shrink: 0;
+    overflow: hidden;
 }
 
 .profile-user-meta { min-width: 0; }
@@ -1510,3 +1583,216 @@ body {
 .profile-user-email { font-size: 13px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
 .profile-sync-badge { margin-top: 4px; font-size: 12px; font-weight: 600; color: #15803d; }
 .profile-actions-stack { display: flex; flex-direction: column; gap: 10px; }
+
+/* === KRUHOVÉ PROFILOVÉ FOTKY A ÚPRAVA PROFILU === */
+.profile-btn img,
+.profile-avatar-lg img,
+.user-result-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+}
+
+.profile-modal-card {
+    border-radius: 26px;
+    padding: 24px 20px;
+}
+
+.edit-profile-field {
+    margin-bottom: 16px;
+}
+
+.edit-profile-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 8px;
+}
+
+.edit-profile-input {
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 15px;
+}
+
+.edit-profile-input:focus {
+    outline: none;
+    border-color: var(--primary);
+}
+
+.file-picker-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-main);
+}
+
+.file-picker-btn {
+    appearance: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+    background: #eef0f4;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.file-picker-btn:hover {
+    background: #e2e8f0;
+}
+
+.file-picker-name {
+    font-size: 13px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.photo-crop-box {
+    margin-bottom: 14px;
+    padding: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background: var(--bg-input);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.crop-circle-preview-wrap {
+    width: 156px;
+    height: 156px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid var(--primary);
+    box-shadow: 0 6px 18px rgba(58, 36, 220, 0.18);
+    background: #e5e7eb;
+    flex-shrink: 0;
+}
+
+.crop-circle-canvas {
+    width: 156px;
+    height: 156px;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+}
+
+.crop-circle-canvas:active {
+    cursor: grabbing;
+}
+
+.crop-helper-text {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
+    line-height: 1.4;
+}
+
+.crop-zoom-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.crop-zoom-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.remove-photo-btn {
+    width: 100%;
+    height: 46px;
+    border-radius: 12px;
+    border: 1px solid #fecaca;
+    background: var(--bg-main);
+    color: #dc2626;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-bottom: 14px;
+}
+
+.remove-photo-btn:hover {
+    background: #fef2f2;
+}
+
+.edit-profile-two-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.edit-cancel-btn {
+    height: 46px;
+    border-radius: 12px;
+    border: none;
+    background: #f3f4f6;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.edit-cancel-btn:hover {
+    background: #e5e7eb;
+}
+
+.edit-save-btn {
+    height: 46px;
+    border-radius: 12px;
+    border: none;
+    background: var(--primary);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.edit-save-btn:hover {
+    background: var(--primary-hover);
+}
+
+.edit-delete-profile-btn {
+    width: 100%;
+    height: 46px;
+    border-radius: 12px;
+    border: none;
+    background: #fee2e2;
+    color: #dc2626;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.edit-delete-profile-btn:hover {
+    background: #fecaca;
+}

@@ -26,6 +26,7 @@ if (typeof firebase !== 'undefined') {
 const STORAGE_KEY = 'limud_sets_v1';
 const FOLDERS_STORAGE_KEY = 'limud_folders_v1';
 const GUEST_DISMISSED_KEY = 'limud_guest_mode_v1';
+const LEITNER_MAX_BOX = 4;
 
 let currentUserName = 'Já';
 let currentUserPhoto = '';
@@ -39,10 +40,10 @@ const DEFAULT_SETS = [
         folderIds: [],
         lastStudied: Date.now(),
         cards: [
-            { term: 'שָׁלוֹם', translation: 'ahoj / mír', context: 'שָׁלוֹם, מָה שְׁלוֹמְךָ?', starred: false },
-            { term: 'תּוֹדָה', translation: 'děkuji', context: 'תּוֹדָה רַבָּה!', starred: false },
-            { term: 'בּוֹקֶר טוֹב', translation: 'dobré ráno', context: 'בּוֹקֶר טוֹב לְכֻלָּם.', starred: false },
-            { term: 'סֵפֶר', translation: 'kniha', context: 'זֶה סֵפֶר טוֹב.', starred: false }
+            { term: 'שָׁלוֹם', translation: 'ahoj / mír', context: 'שָׁלוֹם, מָה שְׁלוֹמְךָ?', starred: false, leitnerBox: 1, lastReviewed: 0 },
+            { term: 'תּוֹדָה', translation: 'děkuji', context: 'תּוֹדָה רַבָּה!', starred: false, leitnerBox: 1, lastReviewed: 0 },
+            { term: 'בּוֹקֶר טוֹב', translation: 'dobré ráno', context: 'בּוֹקֶר טוֹב לְכֻלָּם.', starred: false, leitnerBox: 1, lastReviewed: 0 },
+            { term: 'סֵפֶר', translation: 'kniha', context: 'זֶה סֵפֶר טוֹב.', starred: false, leitnerBox: 1, lastReviewed: 0 }
         ]
     }
 ];
@@ -57,6 +58,12 @@ function normalizeSetsArray(sets) {
         if (!set.author) {
             set.author = currentUserName;
         }
+        set.cards = (set.cards || []).map(card => ({
+            ...card,
+            starred: !!card.starred,
+            leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1)),
+            lastReviewed: Number(card.lastReviewed) || 0
+        }));
         return set;
     });
 }
@@ -1154,7 +1161,6 @@ function parseBulkText(rawText) {
     const cleaned = (rawText || '').replace(/\r\n/g, '\n').trim();
     if (!cleaned) return [];
 
-    // 1. Rozsekání více dvojic na jednom řádku (např. "טֶבַע - příroda עֵץ - strom ...")
     const hebChar = '[\\u0590-\\u05FF\\u05B0-\\u05BD\\u05BF-\\u05C7"\'״׳־()\\-]';
     const hebPhrase = `(?:[\\u0590-\\u05FF]${hebChar}*(?:\\s+[\\u0590-\\u05FF]${hebChar}*)*)`;
     const sep = '(?:\\s[-–—\\/;=|]\\s|\\t)';
@@ -1169,7 +1175,7 @@ function parseBulkText(rawText) {
         const term = match[1].replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim();
         const translation = match[2].replace(/\s+/g, ' ').trim();
         if (term && translation) {
-            inlineResults.push({ term, translation, context: '', starred: false });
+            inlineResults.push({ term, translation, context: '', starred: false, leitnerBox: 1, lastReviewed: 0 });
         }
     }
 
@@ -1178,7 +1184,6 @@ function parseBulkText(rawText) {
         return inlineResults;
     }
 
-    // 2. Klasický režim po řádcích (každá dvojice na svém řádku nebo střídání řádků)
     const parsed = [];
     const lines = linesRaw.map(line => line.replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim());
     const separatorRegex = /\s*(?:\t|[-–—\/;=|])\s*/;
@@ -1191,11 +1196,11 @@ function parseBulkText(rawText) {
             const term = parts[0]?.trim();
             const translation = parts.slice(1).join(' – ').trim();
             if (term && translation) {
-                parsed.push({ term, translation, context: '', starred: false });
+                parsed.push({ term, translation, context: '', starred: false, leitnerBox: 1, lastReviewed: 0 });
             }
             i += 1;
         } else if (i + 1 < lines.length && !separatorRegex.test(lines[i + 1])) {
-            parsed.push({ term: line, translation: lines[i + 1], context: '', starred: false });
+            parsed.push({ term: line, translation: lines[i + 1], context: '', starred: false, leitnerBox: 1, lastReviewed: 0 });
             i += 2;
         } else {
             i += 1;
@@ -1227,7 +1232,7 @@ document.getElementById('btn-add-manual').addEventListener('click', () => {
     const translation = manualTranslationInput.value.trim();
     if (!term || !translation) return;
 
-    draftCards.push({ term, translation, context: '', starred: false });
+    draftCards.push({ term, translation, context: '', starred: false, leitnerBox: 1, lastReviewed: 0 });
     manualTermInput.value = '';
     manualTranslationInput.value = '';
     manualTermInput.focus();
@@ -1292,7 +1297,11 @@ document.getElementById('btn-save-set').addEventListener('click', () => {
         lang: setLangSelect.value,
         folderIds: [],
         lastStudied: Date.now(),
-        cards: [...draftCards]
+        cards: draftCards.map(c => ({
+            ...c,
+            leitnerBox: 1,
+            lastReviewed: 0
+        }))
     };
 
     allSets.unshift(newSet);
@@ -1307,7 +1316,7 @@ document.getElementById('btn-save-set').addEventListener('click', () => {
     showToast('Sada uložena.');
 });
 
-// === 5. REŽIM UČENÍ A SDÍLENÍ ===
+// === 5. REŽIM UČENÍ, LEITNERŮV SYSTÉM A SDÍLENÍ ===
 const modeListEl = document.getElementById('mode-list');
 const modeFlashcardsEl = document.getElementById('mode-flashcards');
 const modeTypingEl = document.getElementById('mode-typing');
@@ -1324,6 +1333,7 @@ const starredCountEl = document.getElementById('starred-count');
 const dropdownDisplayEl = document.getElementById('dropdown-display');
 
 const flashcardEl = document.getElementById('flashcard');
+const cardLeitnerBadgeEl = document.getElementById('card-leitner-badge');
 const cardTermEl = document.getElementById('card-term');
 const cardTranslationEl = document.getElementById('card-translation');
 const cardContextEl = document.getElementById('card-context');
@@ -1335,6 +1345,16 @@ const typingFeedbackEl = document.getElementById('typing-feedback');
 const hebrewKeyboardEl = document.getElementById('hebrew-keyboard');
 const btnToggleKb = document.getElementById('btn-toggle-kb');
 const btnTypingStar = document.getElementById('btn-typing-star');
+
+function getCardBox(card) {
+    const val = Number(card && card.leitnerBox);
+    return val >= 1 && val <= LEITNER_MAX_BOX ? val : 1;
+}
+
+function getMasteredCount(set) {
+    if (!set || !Array.isArray(set.cards)) return 0;
+    return set.cards.filter(c => getCardBox(c) === LEITNER_MAX_BOX).length;
+}
 
 function getActiveCards() {
     if (!currentSet) return [];
@@ -1350,7 +1370,10 @@ function getActiveCards() {
 
 function formatStudyMeta(detailText) {
     const author = (currentSet && currentSet.author) ? currentSet.author : currentUserName;
-    return `Autor: ${author} • ${detailText}`;
+    const mastered = getMasteredCount(currentSet);
+    const total = (currentSet && Array.isArray(currentSet.cards)) ? currentSet.cards.length : 0;
+    const masteredPart = total > 0 ? ` • Zvládnuto: ${mastered}/${total}` : '';
+    return `Autor: ${author} • ${detailText}${masteredPart}`;
 }
 
 function updateStarredCount() {
@@ -1364,6 +1387,33 @@ function toggleCardStar(card) {
         saveSets(allSets);
     }
     updateStarredCount();
+    renderStudyView();
+}
+
+function applyLeitnerResult(isKnown) {
+    const cards = getActiveCards();
+    const card = cards[currentCardIndex];
+    if (!card) return;
+
+    const currentBox = getCardBox(card);
+    const nextBox = isKnown
+        ? Math.min(LEITNER_MAX_BOX, currentBox + 1)
+        : 1;
+
+    card.leitnerBox = nextBox;
+    card.lastReviewed = Date.now();
+
+    if (!isViewingExternalSet) {
+        saveSets(allSets);
+    }
+
+    if (currentCardIndex < cards.length - 1) {
+        currentCardIndex++;
+    } else {
+        currentCardIndex = 0;
+        showToast(isKnown ? 'Kolo dokončeno – vracím na začátek.' : 'Slovíčko vráceno do 1. přihrádky.');
+    }
+
     renderStudyView();
 }
 
@@ -1397,7 +1447,12 @@ function openStudyMode(setId) {
 
 function openExternalStudyMode(externalSet) {
     currentSet = JSON.parse(JSON.stringify(externalSet));
-    currentSet.cards = (currentSet.cards || []).map(c => ({ ...c, starred: !!c.starred }));
+    currentSet.cards = (currentSet.cards || []).map(c => ({
+        ...c,
+        starred: !!c.starred,
+        leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
+        lastReviewed: Number(c.lastReviewed) || 0
+    }));
     isViewingExternalSet = true;
 
     currentCardIndex = 0;
@@ -1555,13 +1610,14 @@ function renderListMode(cards) {
         } else {
             const maskTerm = displayOption === 'hide-term' ? 'is-masked' : '';
             const maskTranslation = displayOption === 'hide-translation' ? 'is-masked' : '';
+            const boxNum = getCardBox(card);
 
             el.innerHTML = `
                 <div class="word-list-top ${isHebrew ? '' : 'ltr-align'}">
                     <div class="word-list-term ${isHebrew ? 'rtl-text' : ''} ${maskTerm}">${escapeHtml(card.term)}</div>
                 </div>
                 <div class="word-list-bottom">
-                    <div class="word-list-translation ${maskTranslation}">${escapeHtml(card.translation)}</div>
+                    <div class="word-list-translation ${maskTranslation}"><span class="leitner-badge-inline">${boxNum}/${LEITNER_MAX_BOX}</span>${escapeHtml(card.translation)}</div>
                     <button type="button" class="star-btn ${card.starred ? 'is-starred' : ''}" aria-label="Označit hvězdičkou">
                         <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     </button>
@@ -1711,6 +1767,10 @@ function renderCurrentCard(cards) {
     document.getElementById('study-progress').textContent =
         formatStudyMeta(`${currentCardIndex + 1} / ${cards.length}`);
 
+    if (cardLeitnerBadgeEl) {
+        cardLeitnerBadgeEl.textContent = `Přihrádka ${getCardBox(card)}/${LEITNER_MAX_BOX}`;
+    }
+
     flashcardEl.classList.remove('is-flipped');
     cardTermEl.textContent = card.term;
     cardTermEl.classList.toggle('rtl-text', isHebrew);
@@ -1788,6 +1848,16 @@ btnCardStar.addEventListener('click', (e) => {
     e.stopPropagation();
     const cards = getActiveCards();
     if (cards[currentCardIndex]) toggleCardStar(cards[currentCardIndex]);
+});
+
+document.getElementById('btn-leitner-hard').addEventListener('click', (e) => {
+    e.stopPropagation();
+    applyLeitnerResult(false);
+});
+
+document.getElementById('btn-leitner-easy').addEventListener('click', (e) => {
+    e.stopPropagation();
+    applyLeitnerResult(true);
 });
 
 btnTypingStar.addEventListener('click', () => {
