@@ -22,9 +22,10 @@ if (typeof firebase !== 'undefined') {
     try { firebase.analytics(); } catch {}
 }
 
-// === 1. DATOVÁ VRSTVA ===
+// === 1. DATOVÁ VRSTVA (UČEBNICE -> SLOŽKY -> SADY) ===
 const STORAGE_KEY = 'limud_sets_v1';
 const FOLDERS_STORAGE_KEY = 'limud_folders_v1';
+const TEXTBOOKS_STORAGE_KEY = 'limud_textbooks_v1';
 const GUEST_DISMISSED_KEY = 'limud_guest_mode_v1';
 const LEITNER_MAX_BOX = 4;
 
@@ -37,6 +38,8 @@ const DEFAULT_SETS = [
         title: 'Lekce 1 – Základy (ukázka)',
         author: 'Já',
         lang: 'he',
+        textbookId: '',
+        lessonLabel: '',
         folderIds: [],
         lastStudied: Date.now(),
         cards: [
@@ -48,6 +51,29 @@ const DEFAULT_SETS = [
     }
 ];
 
+function normalizeTextbooksArray(textbooks) {
+    if (!Array.isArray(textbooks)) return [];
+    return textbooks
+        .filter(tb => tb && tb.id && tb.title)
+        .map(tb => ({
+            id: String(tb.id),
+            title: String(tb.title),
+            lastOpened: Number(tb.lastOpened) || Date.now()
+        }));
+}
+
+function normalizeFoldersArray(folders) {
+    if (!Array.isArray(folders)) return [];
+    return folders
+        .filter(f => f && f.id && f.name)
+        .map(f => ({
+            id: String(f.id),
+            name: String(f.name),
+            textbookId: f.textbookId ? String(f.textbookId) : '',
+            lastOpened: Number(f.lastOpened) || Date.now()
+        }));
+}
+
 function normalizeSetsArray(sets) {
     if (!Array.isArray(sets)) return [];
     return sets.map(set => {
@@ -58,6 +84,8 @@ function normalizeSetsArray(sets) {
         if (!set.author) {
             set.author = currentUserName;
         }
+        set.textbookId = set.textbookId ? String(set.textbookId) : '';
+        set.lessonLabel = set.lessonLabel ? String(set.lessonLabel) : '';
         set.cards = (set.cards || []).map(card => ({
             ...card,
             starred: !!card.starred,
@@ -82,7 +110,19 @@ function loadSets() {
 }
 
 function loadFolders() {
-    try { return JSON.parse(localStorage.getItem(FOLDERS_STORAGE_KEY)) || []; } catch { return []; }
+    try {
+        return normalizeFoldersArray(JSON.parse(localStorage.getItem(FOLDERS_STORAGE_KEY)) || []);
+    } catch {
+        return [];
+    }
+}
+
+function loadTextbooks() {
+    try {
+        return normalizeTextbooksArray(JSON.parse(localStorage.getItem(TEXTBOOKS_STORAGE_KEY)) || []);
+    } catch {
+        return [];
+    }
 }
 
 function scheduleCloudSync() {
@@ -99,6 +139,7 @@ function scheduleCloudSync() {
             photoURL: currentUserPhoto || '',
             sets: allSets,
             folders: allFolders,
+            textbooks: allTextbooks,
             updatedAt: Date.now()
         }, { merge: true }).catch(err => {
             console.error('Chyba synchronizace:', err);
@@ -116,11 +157,18 @@ function saveFolders(folders) {
     scheduleCloudSync();
 }
 
+function saveTextbooks(textbooks) {
+    localStorage.setItem(TEXTBOOKS_STORAGE_KEY, JSON.stringify(textbooks));
+    scheduleCloudSync();
+}
+
 let allSets = loadSets();
 let allFolders = loadFolders();
+let allTextbooks = loadTextbooks();
 
 let currentSet = null;
 let isViewingExternalSet = false;
+let currentTextbook = null;
 let currentFolder = null;
 let currentPublicProfile = null;
 let returnViewFromStudy = 'view-prehled';
@@ -153,6 +201,11 @@ function escapeHtml(str) {
         '"': '&quot;',
         "'": '&#39;'
     }[m]));
+}
+
+function getTextbookById(tbId) {
+    if (!tbId) return null;
+    return allTextbooks.find(tb => tb.id === tbId) || null;
 }
 
 function renderAvatarElement(containerEl, name, photoDataUrl) {
@@ -596,9 +649,11 @@ document.getElementById('btn-delete-account').addEventListener('click', async ()
         await currentUser.delete();
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(FOLDERS_STORAGE_KEY);
+        localStorage.removeItem(TEXTBOOKS_STORAGE_KEY);
         sessionStorage.removeItem(GUEST_DISMISSED_KEY);
         allSets = [];
         allFolders = [];
+        allTextbooks = [];
         profileModal.classList.add('hidden');
         openAuthScreen('welcome');
         showToast('Profil byl odstraněn.');
@@ -763,10 +818,12 @@ function updateProfileUI(user) {
 }
 
 function refreshActiveViewAfterSync() {
+    populateCreateSelectors();
     const activeView = document.querySelector('.view.active');
     if (!activeView) return;
     if (activeView.id === 'view-prehled') renderRecent(document.getElementById('search-home').value);
     else if (activeView.id === 'view-knihovna') renderLibrary(document.getElementById('search-library').value);
+    else if (activeView.id === 'view-detail-ucebnice' && currentTextbook) openTextbookDetail(currentTextbook.id);
     else if (activeView.id === 'view-detail-slozky' && currentFolder) openFolderDetail(currentFolder.id);
     else if (activeView.id === 'view-uceni' && currentSet && !isEditMode && !isViewingExternalSet) {
         const updated = allSets.find(s => s.id === currentSet.id);
@@ -827,9 +884,11 @@ if (auth) {
                     if (data.displayName) currentUserName = data.displayName;
                     if (typeof data.photoURL === 'string') currentUserPhoto = data.photoURL;
                     allSets = normalizeSetsArray(data.sets || []);
-                    allFolders = Array.isArray(data.folders) ? data.folders : [];
+                    allFolders = normalizeFoldersArray(data.folders || []);
+                    allTextbooks = normalizeTextbooksArray(data.textbooks || []);
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
                     localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(allFolders));
+                    localStorage.setItem(TEXTBOOKS_STORAGE_KEY, JSON.stringify(allTextbooks));
                     updateProfileUI(user);
                     refreshActiveViewAfterSync();
 
@@ -848,6 +907,7 @@ if (auth) {
                         photoURL: currentUserPhoto || '',
                         sets: allSets,
                         folders: allFolders,
+                        textbooks: allTextbooks,
                         updatedAt: Date.now()
                     }).catch(err => console.error('Chyba prvního nahrání:', err));
                 }
@@ -870,15 +930,25 @@ const bottomNav = document.getElementById('bottom-nav');
 function showView(viewId) {
     views.forEach(v => v.classList.toggle('active', v.id === viewId));
     navItems.forEach(nav => nav.classList.toggle('active', nav.dataset.target === viewId));
-    const hideBottomNav = (viewId === 'view-uceni' || viewId === 'view-detail-slozky' || viewId === 'view-public-user');
+    const hideBottomNav = (
+        viewId === 'view-uceni' ||
+        viewId === 'view-detail-slozky' ||
+        viewId === 'view-detail-ucebnice' ||
+        viewId === 'view-public-user'
+    );
     bottomNav.style.display = hideBottomNav ? 'none' : 'flex';
 
     if (viewId === 'view-prehled') renderRecent(document.getElementById('search-home').value);
-    if (viewId === 'view-knihovna') renderLibrary(document.getElementById('search-library').value);
+    if (viewId === 'view-vytvorit') populateCreateSelectors();
+    if (viewId === 'view-knihovna') {
+        updateLibraryCreateButtons();
+        renderLibrary(document.getElementById('search-library').value);
+    }
 }
 
 navItems.forEach(item => {
     item.addEventListener('click', () => {
+        currentTextbook = null;
         currentFolder = null;
         currentPublicProfile = null;
         showView(item.dataset.target);
@@ -886,16 +956,25 @@ navItems.forEach(item => {
 });
 
 const subTabs = document.querySelectorAll('.sub-tab');
+function updateLibraryCreateButtons() {
+    const activeTabEl = document.querySelector('.sub-tab.active');
+    const activeSub = activeTabEl ? activeTabEl.dataset.subtab : 'ucebnice';
+    const btnNewTb = document.getElementById('btn-new-textbook-lib');
+    const btnNewFolder = document.getElementById('btn-new-folder-lib');
+    if (btnNewTb) btnNewTb.classList.toggle('hidden', activeSub !== 'ucebnice');
+    if (btnNewFolder) btnNewFolder.classList.toggle('hidden', activeSub !== 'slozky');
+}
+
 subTabs.forEach(tab => {
     tab.addEventListener('click', () => {
         subTabs.forEach(t => t.classList.remove('active'));
         tab.classList.add('active');
-        document.getElementById('btn-new-folder-lib').classList.toggle('hidden', tab.dataset.subtab !== 'slozky');
+        updateLibraryCreateButtons();
         renderLibrary(document.getElementById('search-library').value);
     });
 });
 
-// === 3. VYKRESLOVÁNÍ SAD A SLOŽEK + VYHLEDÁVÁNÍ ===
+// === 3. VYKRESLOVÁNÍ UČEBNIC, SLOŽEK A SAD + VYHLEDÁVÁNÍ ===
 function normalizeForSearch(text) {
     if (!text) return '';
     return text
@@ -908,6 +987,9 @@ function normalizeForSearch(text) {
 function setMatchesQuery(set, normalizedQuery) {
     if (!normalizedQuery) return true;
     if (normalizeForSearch(set.title).includes(normalizedQuery)) return true;
+    if (normalizeForSearch(set.lessonLabel).includes(normalizedQuery)) return true;
+    const tb = getTextbookById(set.textbookId);
+    if (tb && normalizeForSearch(tb.title).includes(normalizedQuery)) return true;
     return set.cards.some(c =>
         normalizeForSearch(c.term).includes(normalizedQuery) ||
         normalizeForSearch(c.translation).includes(normalizedQuery) ||
@@ -915,9 +997,42 @@ function setMatchesQuery(set, normalizedQuery) {
     );
 }
 
+function createTextbookCardElement(tb) {
+    const setsCount = allSets.filter(s => s.textbookId === tb.id).length;
+    const foldersCount = allFolders.filter(f => f.textbookId === tb.id).length;
+    const parts = [`${setsCount} sad`];
+    if (foldersCount > 0) parts.push(`${foldersCount} složek`);
+
+    const card = document.createElement('div');
+    card.className = 'set-card';
+    card.innerHTML = `
+        <div class="set-card-left">
+            <div class="textbook-icon-box">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+            </div>
+            <div class="set-card-info">
+                <h3>${escapeHtml(tb.title)}</h3>
+                <div class="set-card-meta"><span>${parts.join(' • ')}</span></div>
+            </div>
+        </div>
+        <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
+    `;
+    card.addEventListener('click', () => openTextbookDetail(tb.id));
+    return card;
+}
+
 function createSetCardElement(set, sourceView = 'view-prehled') {
     const card = document.createElement('div');
     card.className = 'set-card';
+    const tb = getTextbookById(set.textbookId);
+
+    let tagsHtml = '';
+    if (tb) {
+        const label = set.lessonLabel
+            ? `${tb.title} • ${set.lessonLabel}`
+            : tb.title;
+        tagsHtml += `<span class="set-tag-pill">${escapeHtml(label)}</span>`;
+    }
 
     card.innerHTML = `
         <div class="set-card-left">
@@ -929,6 +1044,7 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
             <div class="set-card-info">
                 <h3>${escapeHtml(set.title)}</h3>
                 <div class="set-card-meta">
+                    ${tagsHtml}
                     <span>${set.cards.length} slovíček</span>
                 </div>
             </div>
@@ -946,6 +1062,7 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
                 saveSets(allSets);
                 showToast('Sada smazána.');
                 if (sourceView === 'view-detail-slozky' && currentFolder) openFolderDetail(currentFolder.id);
+                else if (sourceView === 'view-detail-ucebnice' && currentTextbook) openTextbookDetail(currentTextbook.id);
                 else { renderRecent(); renderLibrary(); }
             }
             return;
@@ -957,8 +1074,11 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
     return card;
 }
 
-function createFolderCardElement(folder) {
+function createFolderCardElement(folder, sourceView = 'view-knihovna') {
     const count = allSets.filter(s => s.folderIds.includes(folder.id)).length;
+    const tb = getTextbookById(folder.textbookId);
+    const tagHtml = tb ? `<span class="set-tag-pill">${escapeHtml(tb.title)}</span>` : '';
+
     const card = document.createElement('div');
     card.className = 'set-card';
     card.innerHTML = `
@@ -968,12 +1088,12 @@ function createFolderCardElement(folder) {
             </div>
             <div class="set-card-info">
                 <h3>${escapeHtml(folder.name)}</h3>
-                <div class="set-card-meta"><span>${count} sad</span></div>
+                <div class="set-card-meta">${tagHtml}<span>${count} sad</span></div>
             </div>
         </div>
         <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
     `;
-    card.addEventListener('click', () => openFolderDetail(folder.id));
+    card.addEventListener('click', () => openFolderDetail(folder.id, sourceView));
     return card;
 }
 
@@ -982,6 +1102,9 @@ function renderRecent(filter = '') {
     container.innerHTML = '';
 
     const query = normalizeForSearch(filter);
+    const matchedTextbooks = query
+        ? allTextbooks.filter(tb => normalizeForSearch(tb.title).includes(query))
+        : [];
     const matchedFolders = query
         ? allFolders.filter(f => normalizeForSearch(f.name).includes(query))
         : [];
@@ -989,12 +1112,13 @@ function renderRecent(filter = '') {
         .filter(s => setMatchesQuery(s, query))
         .sort((a, b) => (b.lastStudied || 0) - (a.lastStudied || 0));
 
-    if (matchedFolders.length === 0 && matchedSets.length === 0) {
+    if (matchedTextbooks.length === 0 && matchedFolders.length === 0 && matchedSets.length === 0) {
         container.innerHTML = '<div class="empty-state">Žádné sady k zobrazení.</div>';
         return;
     }
 
-    matchedFolders.forEach(folder => container.appendChild(createFolderCardElement(folder)));
+    matchedTextbooks.forEach(tb => container.appendChild(createTextbookCardElement(tb)));
+    matchedFolders.forEach(folder => container.appendChild(createFolderCardElement(folder, 'view-prehled')));
     matchedSets.forEach(set => container.appendChild(createSetCardElement(set, 'view-prehled')));
 }
 
@@ -1004,13 +1128,23 @@ function renderLibrary(filter = '') {
     const query = normalizeForSearch(filter);
     container.innerHTML = '';
 
+    if (activeTab === 'ucebnice') {
+        const filteredTextbooks = allTextbooks.filter(tb => normalizeForSearch(tb.title).includes(query));
+        if (filteredTextbooks.length === 0) {
+            container.innerHTML = '<div class="empty-state centered">Zatím nemáš žádné učebnice. Vytvoř si první tlačítkem nahoře.</div>';
+            return;
+        }
+        filteredTextbooks.forEach(tb => container.appendChild(createTextbookCardElement(tb)));
+        return;
+    }
+
     if (activeTab === 'slozky') {
         const filteredFolders = allFolders.filter(f => normalizeForSearch(f.name).includes(query));
         if (filteredFolders.length === 0) {
             container.innerHTML = '<div class="empty-state centered">Zatím nemáš žádné složky. Vytvoř si první tlačítkem nahoře.</div>';
             return;
         }
-        filteredFolders.forEach(folder => container.appendChild(createFolderCardElement(folder)));
+        filteredFolders.forEach(folder => container.appendChild(createFolderCardElement(folder, 'view-knihovna')));
         return;
     }
 
@@ -1025,19 +1159,106 @@ function renderLibrary(filter = '') {
 document.getElementById('search-home').addEventListener('input', (e) => renderRecent(e.target.value));
 document.getElementById('search-library').addEventListener('input', (e) => renderLibrary(e.target.value));
 
+document.getElementById('btn-new-textbook-lib').addEventListener('click', () => {
+    const title = prompt('Název nové učebnice (např. Začátečník):');
+    if (!title || !title.trim()) return;
+    allTextbooks.unshift({ id: 'tb-' + Date.now(), title: title.trim(), lastOpened: Date.now() });
+    saveTextbooks(allTextbooks);
+    renderLibrary();
+    showToast('Učebnice vytvořena.');
+});
+
 document.getElementById('btn-new-folder-lib').addEventListener('click', () => {
     const name = prompt('Název nové složky:');
     if (!name || !name.trim()) return;
-    allFolders.unshift({ id: 'folder-' + Date.now(), name: name.trim(), lastOpened: Date.now() });
+    allFolders.unshift({ id: 'folder-' + Date.now(), name: name.trim(), textbookId: '', lastOpened: Date.now() });
     saveFolders(allFolders);
     renderLibrary();
     showToast('Složka vytvořena.');
 });
 
+// === 3A. DETAIL UČEBNICE ===
+function openTextbookDetail(textbookId) {
+    currentTextbook = allTextbooks.find(tb => tb.id === textbookId);
+    if (!currentTextbook) return;
+
+    currentTextbook.lastOpened = Date.now();
+    saveTextbooks(allTextbooks);
+
+    const setsInTb = allSets
+        .filter(s => s.textbookId === currentTextbook.id)
+        .sort((a, b) => (a.lessonLabel || a.title).localeCompare((b.lessonLabel || b.title), 'cs', { numeric: true }));
+    const foldersInTb = allFolders.filter(f => f.textbookId === currentTextbook.id);
+
+    document.getElementById('textbook-detail-title').textContent = currentTextbook.title;
+    document.getElementById('textbook-detail-meta').textContent =
+        `${setsInTb.length} lekcí / sad • ${foldersInTb.length} složek`;
+
+    const setsContainer = document.getElementById('textbook-sets-list');
+    setsContainer.innerHTML = '';
+    if (setsInTb.length === 0) {
+        setsContainer.innerHTML = '<div class="empty-state">Zatím tu nejsou žádné sady. Přiřaď je při vytváření nebo v detailu sady.</div>';
+    } else {
+        setsInTb.forEach(set => setsContainer.appendChild(createSetCardElement(set, 'view-detail-ucebnice')));
+    }
+
+    const foldersContainer = document.getElementById('textbook-folders-list');
+    foldersContainer.innerHTML = '';
+    if (foldersInTb.length === 0) {
+        foldersContainer.innerHTML = '<div class="empty-state">Žádné složky přiřazené k této učebnici.</div>';
+    } else {
+        foldersInTb.forEach(f => foldersContainer.appendChild(createFolderCardElement(f, 'view-detail-ucebnice')));
+    }
+
+    showView('view-detail-ucebnice');
+}
+
+document.getElementById('btn-textbook-back').addEventListener('click', () => {
+    currentTextbook = null;
+    showView('view-knihovna');
+});
+
+document.getElementById('btn-textbook-rename').addEventListener('click', () => {
+    if (!currentTextbook) return;
+    const newTitle = prompt('Nový název učebnice:', currentTextbook.title);
+    if (!newTitle || !newTitle.trim()) return;
+    currentTextbook.title = newTitle.trim();
+    saveTextbooks(allTextbooks);
+    document.getElementById('textbook-detail-title').textContent = currentTextbook.title;
+    showToast('Učebnice přejmenována.');
+});
+
+document.getElementById('btn-textbook-delete').addEventListener('click', () => {
+    if (!currentTextbook) return;
+    if (!confirm(`Opravdu smazat učebnici "${currentTextbook.title}"? Sady a složky zůstanou zachované.`)) return;
+
+    allSets.forEach(s => {
+        if (s.textbookId === currentTextbook.id) {
+            s.textbookId = '';
+            s.lessonLabel = '';
+        }
+    });
+    allFolders.forEach(f => {
+        if (f.textbookId === currentTextbook.id) {
+            f.textbookId = '';
+        }
+    });
+    allTextbooks = allTextbooks.filter(tb => tb.id !== currentTextbook.id);
+    saveSets(allSets);
+    saveFolders(allFolders);
+    saveTextbooks(allTextbooks);
+    currentTextbook = null;
+    showToast('Učebnice smazána.');
+    showView('view-knihovna');
+});
+
 // === 3B. DETAIL SLOŽKY ===
-function openFolderDetail(folderId) {
+let returnViewFromFolder = 'view-knihovna';
+
+function openFolderDetail(folderId, backView = 'view-knihovna') {
     currentFolder = allFolders.find(f => f.id === folderId);
     if (!currentFolder) return;
+    returnViewFromFolder = backView;
 
     currentFolder.lastOpened = Date.now();
     saveFolders(allFolders);
@@ -1059,7 +1280,11 @@ function openFolderDetail(folderId) {
 
 document.getElementById('btn-folder-back').addEventListener('click', () => {
     currentFolder = null;
-    showView('view-knihovna');
+    if (returnViewFromFolder === 'view-detail-ucebnice' && currentTextbook) {
+        openTextbookDetail(currentTextbook.id);
+    } else {
+        showView('view-knihovna');
+    }
 });
 
 document.getElementById('btn-folder-rename').addEventListener('click', () => {
@@ -1122,16 +1347,86 @@ document.getElementById('btn-save-folder-sets').addEventListener('click', () => 
     });
     saveSets(allSets);
     folderSetsModal.classList.add('hidden');
-    openFolderDetail(currentFolder.id);
+    openFolderDetail(currentFolder.id, returnViewFromFolder);
     showToast('Složka aktualizována.');
 });
 
-// === 4. HROMADNÝ IMPORT, PROMPT PRO AI A RUČNÍ PŘIDÁVÁNÍ ===
+// === 4. VYTVOŘIT SADU: UČEBNICE, SLOŽKA, IMPORT A RUČNÍ PŘIDÁVÁNÍ ===
 const setLangSelect = document.getElementById('set-lang');
+const setTextbookSelect = document.getElementById('set-textbook-select');
+const createLessonRow = document.getElementById('create-lesson-row');
+const setLessonInput = document.getElementById('set-lesson-input');
+const setFolderSelect = document.getElementById('set-folder-select');
+
 const manualTermInput = document.getElementById('manual-term');
 const manualTranslationInput = document.getElementById('manual-translation');
 const bulkInput = document.getElementById('bulk-import-input');
 const importFeedback = document.getElementById('import-feedback');
+
+function populateCreateSelectors() {
+    if (setTextbookSelect) {
+        const prevTb = setTextbookSelect.value;
+        setTextbookSelect.innerHTML = '<option value="">Bez učebnice</option>';
+        allTextbooks.forEach(tb => {
+            const opt = document.createElement('option');
+            opt.value = tb.id;
+            opt.textContent = tb.title;
+            setTextbookSelect.appendChild(opt);
+        });
+        if (allTextbooks.some(tb => tb.id === prevTb)) {
+            setTextbookSelect.value = prevTb;
+        }
+        if (createLessonRow) {
+            createLessonRow.classList.toggle('hidden', !setTextbookSelect.value);
+        }
+    }
+
+    if (setFolderSelect) {
+        const prevFolder = setFolderSelect.value;
+        setFolderSelect.innerHTML = '<option value="">Bez složky</option>';
+        allFolders.forEach(folder => {
+            const opt = document.createElement('option');
+            opt.value = folder.id;
+            opt.textContent = folder.name;
+            setFolderSelect.appendChild(opt);
+        });
+        if (allFolders.some(f => f.id === prevFolder)) {
+            setFolderSelect.value = prevFolder;
+        }
+    }
+}
+
+if (setTextbookSelect) {
+    setTextbookSelect.addEventListener('change', () => {
+        if (createLessonRow) {
+            createLessonRow.classList.toggle('hidden', !setTextbookSelect.value);
+        }
+    });
+}
+
+document.getElementById('btn-quick-new-textbook').addEventListener('click', () => {
+    const title = prompt('Název nové učebnice (např. Začátečník):');
+    if (!title || !title.trim()) return;
+    const newTb = { id: 'tb-' + Date.now(), title: title.trim(), lastOpened: Date.now() };
+    allTextbooks.unshift(newTb);
+    saveTextbooks(allTextbooks);
+    populateCreateSelectors();
+    setTextbookSelect.value = newTb.id;
+    createLessonRow.classList.remove('hidden');
+    showToast('Učebnice vytvořena.');
+});
+
+document.getElementById('btn-quick-new-folder').addEventListener('click', () => {
+    const name = prompt('Název nové složky:');
+    if (!name || !name.trim()) return;
+    const linkedTbId = setTextbookSelect ? setTextbookSelect.value : '';
+    const newFolder = { id: 'folder-' + Date.now(), name: name.trim(), textbookId: linkedTbId, lastOpened: Date.now() };
+    allFolders.unshift(newFolder);
+    saveFolders(allFolders);
+    populateCreateSelectors();
+    setFolderSelect.value = newFolder.id;
+    showToast('Složka vytvořena.');
+});
 
 setLangSelect.addEventListener('change', () => {
     manualTermInput.classList.toggle('rtl-input', setLangSelect.value === 'he');
@@ -1290,12 +1585,26 @@ document.getElementById('btn-save-set').addEventListener('click', () => {
         return;
     }
 
+    const selectedTextbookId = setTextbookSelect ? setTextbookSelect.value : '';
+    const lessonLabel = selectedTextbookId && setLessonInput ? setLessonInput.value.trim() : '';
+    const selectedFolderId = setFolderSelect ? setFolderSelect.value : '';
+
+    if (selectedFolderId && selectedTextbookId) {
+        const targetFolder = allFolders.find(f => f.id === selectedFolderId);
+        if (targetFolder && !targetFolder.textbookId) {
+            targetFolder.textbookId = selectedTextbookId;
+            saveFolders(allFolders);
+        }
+    }
+
     const newSet = {
         id: 'set-' + Date.now(),
         title,
         author: currentUserName,
         lang: setLangSelect.value,
-        folderIds: [],
+        textbookId: selectedTextbookId,
+        lessonLabel,
+        folderIds: selectedFolderId ? [selectedFolderId] : [],
         lastStudied: Date.now(),
         cards: draftCards.map(c => ({
             ...c,
@@ -1308,6 +1617,7 @@ document.getElementById('btn-save-set').addEventListener('click', () => {
     saveSets(allSets);
 
     titleInput.value = '';
+    if (setLessonInput) setLessonInput.value = '';
     draftCards = [];
     importFeedback.textContent = '';
     renderDraftList();
@@ -1370,10 +1680,14 @@ function getActiveCards() {
 
 function formatStudyMeta(detailText) {
     const author = (currentSet && currentSet.author) ? currentSet.author : currentUserName;
+    const tb = currentSet ? getTextbookById(currentSet.textbookId) : null;
+    const tbPart = tb
+        ? ` • ${tb.title}${currentSet.lessonLabel ? ' (' + currentSet.lessonLabel + ')' : ''}`
+        : '';
     const mastered = getMasteredCount(currentSet);
     const total = (currentSet && Array.isArray(currentSet.cards)) ? currentSet.cards.length : 0;
     const masteredPart = total > 0 ? ` • Zvládnuto: ${mastered}/${total}` : '';
-    return `Autor: ${author} • ${detailText}${masteredPart}`;
+    return `Autor: ${author}${tbPart} • ${detailText}${masteredPart}`;
 }
 
 function updateStarredCount() {
@@ -1447,6 +1761,8 @@ function openStudyMode(setId) {
 
 function openExternalStudyMode(externalSet) {
     currentSet = JSON.parse(JSON.stringify(externalSet));
+    currentSet.textbookId = '';
+    currentSet.lessonLabel = '';
     currentSet.cards = (currentSet.cards || []).map(c => ({
         ...c,
         starred: !!c.starred,
@@ -1473,6 +1789,8 @@ function adoptExternalSetToLibrary(openFolderPicker = false) {
     if (!currentSet) return null;
     const adopted = JSON.parse(JSON.stringify(currentSet));
     adopted.id = 'set-' + Date.now();
+    adopted.textbookId = '';
+    adopted.lessonLabel = '';
     adopted.folderIds = [];
     adopted.lastStudied = Date.now();
     adopted.author = currentSet.author || 'Sdílené';
@@ -1486,8 +1804,7 @@ function adoptExternalSetToLibrary(openFolderPicker = false) {
     showToast('Sada uložena do tvé knihovny.');
 
     if (openFolderPicker) {
-        renderFolderAssignList();
-        folderAssignModal.classList.remove('hidden');
+        openAssignModal();
     }
     return adopted;
 }
@@ -1654,7 +1971,48 @@ function deleteCard(index) {
     renderStudyView();
 }
 
+// === MODÁLNÍ OKNO: ZAŘAZENÍ SADY DO UČEBNICE A SLOŽEK ===
 const folderAssignModal = document.getElementById('folder-assign-modal');
+const assignTextbookSelect = document.getElementById('assign-textbook-select');
+const assignLessonRow = document.getElementById('assign-lesson-row');
+const assignLessonInput = document.getElementById('assign-lesson-input');
+
+function renderAssignTextbookSelector() {
+    if (!assignTextbookSelect) return;
+    assignTextbookSelect.innerHTML = '<option value="">Bez učebnice</option>';
+    allTextbooks.forEach(tb => {
+        const opt = document.createElement('option');
+        opt.value = tb.id;
+        opt.textContent = tb.title;
+        assignTextbookSelect.appendChild(opt);
+    });
+    assignTextbookSelect.value = (currentSet && currentSet.textbookId) ? currentSet.textbookId : '';
+    if (assignLessonInput) {
+        assignLessonInput.value = (currentSet && currentSet.lessonLabel) ? currentSet.lessonLabel : '';
+    }
+    if (assignLessonRow) {
+        assignLessonRow.classList.toggle('hidden', !assignTextbookSelect.value);
+    }
+}
+
+if (assignTextbookSelect) {
+    assignTextbookSelect.addEventListener('change', () => {
+        if (assignLessonRow) {
+            assignLessonRow.classList.toggle('hidden', !assignTextbookSelect.value);
+        }
+    });
+}
+
+document.getElementById('btn-assign-new-textbook').addEventListener('click', () => {
+    const title = prompt('Název nové učebnice (např. Začátečník):');
+    if (!title || !title.trim()) return;
+    const newTb = { id: 'tb-' + Date.now(), title: title.trim(), lastOpened: Date.now() };
+    allTextbooks.unshift(newTb);
+    saveTextbooks(allTextbooks);
+    if (currentSet) currentSet.textbookId = newTb.id;
+    renderAssignTextbookSelector();
+    showToast('Učebnice vytvořena.');
+});
 
 function renderFolderAssignList() {
     const list = document.getElementById('folder-assign-list');
@@ -1674,21 +2032,27 @@ function renderFolderAssignList() {
     });
 }
 
+function openAssignModal() {
+    renderAssignTextbookSelector();
+    renderFolderAssignList();
+    folderAssignModal.classList.remove('hidden');
+}
+
 document.getElementById('btn-set-assign-folder').addEventListener('click', () => {
     if (!currentSet) return;
     if (isViewingExternalSet) {
         adoptExternalSetToLibrary(true);
         return;
     }
-    renderFolderAssignList();
-    folderAssignModal.classList.remove('hidden');
+    openAssignModal();
 });
 
 document.getElementById('btn-create-folder-modal').addEventListener('click', () => {
     const input = document.getElementById('input-new-folder-modal');
     const name = input.value.trim();
     if (!name) return;
-    const newFolder = { id: 'folder-' + Date.now(), name, lastOpened: Date.now() };
+    const linkedTbId = assignTextbookSelect ? assignTextbookSelect.value : '';
+    const newFolder = { id: 'folder-' + Date.now(), name, textbookId: linkedTbId, lastOpened: Date.now() };
     allFolders.unshift(newFolder);
     saveFolders(allFolders);
     if (!Array.isArray(currentSet.folderIds)) currentSet.folderIds = [];
@@ -1703,10 +2067,24 @@ document.getElementById('btn-create-folder-modal').addEventListener('click', () 
 document.getElementById('btn-close-folder-assign').addEventListener('click', () => folderAssignModal.classList.add('hidden'));
 document.getElementById('btn-save-folder-assign').addEventListener('click', () => {
     if (currentSet) {
+        const selectedTbId = assignTextbookSelect ? assignTextbookSelect.value : '';
+        currentSet.textbookId = selectedTbId;
+        currentSet.lessonLabel = selectedTbId && assignLessonInput ? assignLessonInput.value.trim() : '';
+
         const checkedBoxes = document.querySelectorAll('#folder-assign-list input[type="checkbox"]:checked');
         currentSet.folderIds = Array.from(checkedBoxes).map(cb => cb.value);
+
+        if (selectedTbId && currentSet.folderIds.length > 0) {
+            currentSet.folderIds.forEach(fid => {
+                const f = allFolders.find(item => item.id === fid);
+                if (f && !f.textbookId) f.textbookId = selectedTbId;
+            });
+            saveFolders(allFolders);
+        }
+
         saveSets(allSets);
-        showToast('Složky uloženy.');
+        renderStudyView();
+        showToast('Zařazení sady uloženo.');
     }
     folderAssignModal.classList.add('hidden');
 });
@@ -1979,7 +2357,9 @@ document.getElementById('btn-next-card').addEventListener('click', () => {
 
 document.getElementById('btn-study-back').addEventListener('click', () => {
     if (returnViewFromStudy === 'view-detail-slozky' && currentFolder) {
-        openFolderDetail(currentFolder.id);
+        openFolderDetail(currentFolder.id, returnViewFromFolder);
+    } else if (returnViewFromStudy === 'view-detail-ucebnice' && currentTextbook) {
+        openTextbookDetail(currentTextbook.id);
     } else if (returnViewFromStudy === 'view-public-user' && currentPublicProfile) {
         openPublicUserProfile(currentPublicProfile);
     } else {
@@ -1989,5 +2369,7 @@ document.getElementById('btn-study-back').addEventListener('click', () => {
 
 // === START APLIKACE ===
 buildHebrewKeyboard();
+populateCreateSelectors();
+updateLibraryCreateButtons();
 renderRecent();
 checkSharedSetInUrl();
