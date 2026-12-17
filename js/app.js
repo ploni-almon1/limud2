@@ -3652,18 +3652,6 @@ function renderAssignTextbookList() {
     });
     assignTbList.appendChild(createBtn);
 
-    // 2. Bez učebnice
-    const noneBtn = document.createElement('button');
-    noneBtn.type = 'button';
-    noneBtn.className = `modern-picker-item${!assignDraftTextbookId ? ' is-selected' : ''}`;
-    noneBtn.innerHTML = `<span>Bez učebnice</span>`;
-    noneBtn.addEventListener('click', () => {
-        assignDraftTextbookId = '';
-        updateAssignLabels();
-        renderAssignTextbookList();
-    });
-    assignTbList.appendChild(noneBtn);
-
     // 3. Existující učebnice
     allTextbooks.forEach(tb => {
         const item = document.createElement('button');
