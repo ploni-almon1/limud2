@@ -3120,13 +3120,13 @@ let pendingPickKind = null;
 function refreshFilteredModalUi() {
     if (btnFmodalFolder) {
         btnFmodalFolder.classList.toggle('is-selected', !!fmodalFolderId);
-        btnFmodalFolder.textContent = fmodalFolderId ? 'Složka ✓' : 'Složka';
+        btnFmodalFolder.textContent = fmodalFolderId ? 'Složka' : 'Složka';
     }
     if (btnFmodalTextbook) {
         btnFmodalTextbook.classList.toggle('is-selected', !!fmodalTextbookId);
-        btnFmodalTextbook.textContent = fmodalTextbookId ? 'Učebnice ✓' : 'Učebnice';
+        btnFmodalTextbook.textContent = fmodalTextbookId ? 'Učebnice' : 'Učebnice';
     }
-    if (!fmodalSelectedSummary) return;
+    if (!fmodalSelectedSummary) return
 
     const parts = [];
     if (fmodalFolderId) {
