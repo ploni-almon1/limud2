@@ -458,6 +458,14 @@
                             <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                             <span>Zařadit do učebnice / složky</span>
                         </button>
+                        <button type="button" id="btn-set-toggle-source" class="dropdown-item">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                            <span>Zobrazit zdroj sady</span>
+                        </button>
+                        <button type="button" id="btn-set-toggle-pos" class="dropdown-item">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <span>Skrýt slovní druhy</span>
+                        </button>
                         <button type="button" id="btn-set-export" class="dropdown-item">
                             <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                             <span>Exportovat do schránky</span>
@@ -570,6 +578,10 @@
                 <button type="button" id="btn-prev-card" class="btn-secondary control-btn">Předchozí</button>
                 <button type="button" id="btn-next-card" class="btn-primary control-btn">Další</button>
             </div>
+
+            <div id="hub-save-selection-bar" class="hub-save-bar hidden">
+                <button type="button" id="btn-hub-save-as-set" class="btn-secondary full-width">Uložit výběr jako novou sadu</button>
+            </div>
         </section>
 
     </main>
@@ -590,21 +602,21 @@
                             <path d="M12 2 2 7l10 5 10-5-10-5Zm0 12.5L4.3 10.6 2 11.8l10 5 10-5-2.3-1.2-7.7 3.9Zm0 4.5-7.7-3.9L2 16.3l10 5 10-5-2.3-1.2L12 19Z"/>
                         </svg>
                     </span>
-                    <span>Sada</span>
+                    <span>SADA</span>
                 </button>
 
                 <button type="button" id="btn-sheet-new-folder" class="create-sheet-option">
                     <span class="folder-icon-box">
                         <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                     </span>
-                    <span>Složka</span>
+                    <span>SLOŽKA</span>
                 </button>
 
                 <button type="button" id="btn-sheet-new-textbook" class="create-sheet-option">
                     <span class="textbook-icon-box">
                         <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                     </span>
-                    <span>Učebnice</span>
+                    <span>UČEBNICE</span>
                 </button>
             </div>
         </div>
@@ -678,6 +690,50 @@
             <span>Učení</span>
         </button>
     </nav>
+
+    <!-- MODÁLNÍ OKNO PRO ULOŽENÍ VÝBĚRU / FILTRU JAKO NOVÉ SADY -->
+    <div id="save-filtered-set-modal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>Uložit jako novou sadu</h3>
+                <button type="button" id="btn-close-filtered-save" class="close-btn" aria-label="Zavřít">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+                <input type="text" id="filtered-set-title" class="quizlet-meta-input" placeholder="Název sady">
+            </div>
+            <div class="form-group" style="margin-bottom: 14px;">
+                <input type="text" id="filtered-set-desc" class="quizlet-meta-input is-optional" placeholder="Popis (nepovinné)...">
+            </div>
+
+            <div class="target-bubbles-row" style="margin-bottom: 10px;">
+                <button type="button" id="btn-fmodal-folder" class="target-bubble-btn">Složka</button>
+                <button type="button" id="btn-fmodal-textbook" class="target-bubble-btn">Učebnice</button>
+            </div>
+            <div id="fmodal-selected-summary" class="field-sublabel" style="margin-bottom: 14px;">Bez zařazení do složky nebo učebnice</div>
+
+            <button type="button" id="btn-confirm-filtered-save" class="btn-primary full-width">Uložit</button>
+        </div>
+    </div>
+
+    <!-- POMOCNÉ MODÁLNÍ OKNO PRO VÝBĚR SLOŽKY NEBO UČEBNICE -->
+    <div id="pick-entity-modal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="pick-entity-title">Vybrat</h3>
+                <button type="button" id="btn-close-pick-entity" class="close-btn" aria-label="Zavřít">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div id="pick-entity-list" class="modal-choice-list"></div>
+            <div class="edit-profile-two-btns" style="margin-top: 14px;">
+                <button type="button" id="btn-cancel-pick-entity" class="btn-secondary">Zrušit</button>
+                <button type="button" id="btn-confirm-pick-entity" class="btn-primary">Potvrdit</button>
+            </div>
+        </div>
+    </div>
 
     <!-- MODÁLNÍ OKNO PRO ZAŘAZENÍ SADY DO UČEBNICE / SLOŽEK -->
     <div id="folder-assign-modal" class="modal hidden">

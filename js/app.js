@@ -94,8 +94,8 @@ function resolveBinyanByText(raw) {
     return '';
 }
 
-function getCardDisplayTag(card) {
-    if (!card) return '';
+function getCardDisplayTag(card, hidePos = false) {
+    if (!card || hidePos) return '';
     const pos = card.pos || '';
     const binyan = card.binyan || '';
 
@@ -188,10 +188,6 @@ const DEFAULT_SETS = [
     }
 ];
 
-function detectLangFromText(sampleText) {
-    return isRtlText(sampleText) ? 'rtl' : 'other';
-}
-
 function detectSetLang(setObj) {
     if (!setObj) return 'other';
     const cards = Array.isArray(setObj.cards) ? setObj.cards : [];
@@ -244,6 +240,8 @@ function normalizeSetsArray(sets) {
                 ...card,
                 pos,
                 binyan,
+                sourceSetId: card.sourceSetId ? String(card.sourceSetId) : '',
+                sourceSetTitle: card.sourceSetTitle ? String(card.sourceSetTitle) : '',
                 starred: !!card.starred,
                 leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1)),
                 lastReviewed: Number(card.lastReviewed) || 0
@@ -337,6 +335,8 @@ let currentStudyMode = 'list';
 let filterStarredOnly = false;
 let displayOption = 'both';
 let sortOption = 'original';
+let showCardSource = false;
+let hideCardPos = false;
 let isEditMode = false;
 let draftCards = [];
 let editingDraftIndex = null;
@@ -1319,6 +1319,8 @@ function getHubScopeCardsPool() {
                 context: c.context || '',
                 pos: c.pos || (c.binyan ? 'verb' : ''),
                 binyan: c.binyan || '',
+                sourceSetId: c.sourceSetId || setObj.id,
+                sourceSetTitle: c.sourceSetTitle || setObj.title || '',
                 starred: !!c.starred,
                 leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
                 lastReviewed: Number(c.lastReviewed) || 0
@@ -1493,16 +1495,25 @@ function renderStudyHub() {
 }
 
 /* ---------- VYSKAKOVACÍ SHEET PRO ROZSAH ---------- */
+function setPickerConfirmVisualState(confirmed) {
+    const btnConfirm = document.getElementById('btn-hub-picker-confirm');
+    if (!btnConfirm) return;
+    btnConfirm.classList.toggle('is-confirmed', !!confirmed);
+    btnConfirm.classList.toggle('is-active-click', !!confirmed);
+}
+
 function openHubPicker(config) {
     hubState.picker = config;
     const backdrop = document.getElementById('hub-picker-sheet-backdrop');
     if (!backdrop) return;
+    setPickerConfirmVisualState(false);
     backdrop.classList.remove('hidden');
     renderHubPicker();
 }
 
 function closeHubPicker() {
     hubState.picker = null;
+    setPickerConfirmVisualState(false);
     const backdrop = document.getElementById('hub-picker-sheet-backdrop');
     if (backdrop) backdrop.classList.add('hidden');
 }
@@ -1644,6 +1655,8 @@ function renderHubPicker() {
 function confirmHubPicker() {
     const picker = hubState.picker;
     if (!picker) return;
+
+    setPickerConfirmVisualState(true);
 
     if (picker.type === 'textbooks') {
         const chosenTbIds = Array.from(picker.draftSet);
@@ -2297,7 +2310,7 @@ function renderManualSlots() {
     manualSlots.forEach((slot, idx) => {
         const isRtl = isRtlText(slot.term);
         const isPickerOpen = openPosPickerIndex === idx;
-        const currentTag = getCardDisplayTag(slot);
+        const currentTag = getCardDisplayTag(slot, false);
         const isVerb = slot.pos === 'verb' || !!slot.binyan;
 
         const posChipsHtml = POS_OPTIONS.map(p => {
@@ -2748,7 +2761,7 @@ function renderDraftList() {
     draftCards.forEach((card, index) => {
         const item = document.createElement('div');
         const isRtl = isRtlText(card.term);
-        const tagText = getCardDisplayTag(card);
+        const tagText = getCardDisplayTag(card, false);
 
         if (editingDraftIndex === index) {
             item.className = 'draft-item is-editing';
@@ -2918,6 +2931,7 @@ const modeBtns = document.querySelectorAll('.mode-btn');
 const editModeBar = document.getElementById('edit-mode-bar');
 const editSetTitleInput = document.getElementById('edit-set-title-input');
 const externalSetBanner = document.getElementById('external-set-banner');
+const hubSaveSelectionBar = document.getElementById('hub-save-selection-bar');
 
 const filterAllBtn = document.getElementById('filter-all');
 const filterStarredBtn = document.getElementById('filter-starred');
@@ -3022,6 +3036,24 @@ function applyLeitnerResult(isKnown) {
     renderStudyView();
 }
 
+function syncMenuDisplayLabels() {
+    const srcBtn = document.getElementById('btn-set-toggle-source');
+    if (srcBtn) {
+        srcBtn.querySelector('span').textContent = showCardSource
+            ? 'Skrýt zdroj sady'
+            : 'Zobrazit zdroj sady';
+        srcBtn.classList.toggle('active', showCardSource);
+    }
+
+    const posBtn = document.getElementById('btn-set-toggle-pos');
+    if (posBtn) {
+        posBtn.querySelector('span').textContent = hideCardPos
+            ? 'Zobrazit slovní druhy'
+            : 'Skrýt slovní druhy';
+        posBtn.classList.toggle('active', hideCardPos);
+    }
+}
+
 function updateSetMenuForContext() {
     const canEditSet = !isViewingExternalSet && !isHubFilteredSession;
     document.getElementById('btn-set-edit-mode').classList.toggle('hidden', !canEditSet);
@@ -3037,8 +3069,13 @@ function updateSetMenuForContext() {
         }
     }
 
+    if (hubSaveSelectionBar) {
+        hubSaveSelectionBar.classList.toggle('hidden', !isHubFilteredSession);
+    }
+
     const showExternalBanner = isViewingExternalSet && !isHubFilteredSession;
     externalSetBanner.classList.toggle('hidden', !showExternalBanner);
+    syncMenuDisplayLabels();
 }
 
 function openStudyMode(setId) {
@@ -3047,6 +3084,8 @@ function openStudyMode(setId) {
 
     isViewingExternalSet = false;
     isHubFilteredSession = false;
+    showCardSource = false;
+    hideCardPos = false;
     currentSet.lastStudied = Date.now();
     saveSets(allSets);
 
@@ -3073,12 +3112,16 @@ function openExternalStudyMode(externalSet, options = {}) {
         ...c,
         pos: c.pos || (c.binyan ? 'verb' : ''),
         binyan: c.binyan || '',
+        sourceSetId: c.sourceSetId || '',
+        sourceSetTitle: c.sourceSetTitle || '',
         starred: !!c.starred,
         leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
         lastReviewed: Number(c.lastReviewed) || 0
     }));
     isViewingExternalSet = true;
     isHubFilteredSession = !!options.isHubSession;
+    showCardSource = false;
+    hideCardPos = false;
 
     currentCardIndex = 0;
     filterStarredOnly = false;
@@ -3092,6 +3135,29 @@ function openExternalStudyMode(externalSet, options = {}) {
     updateStarredCount();
     showView('view-uceni');
     setStudyMode('list');
+}
+
+document.getElementById('btn-set-toggle-source')?.addEventListener('click', () => {
+    showCardSource = !showCardSource;
+    syncMenuDisplayLabels();
+    renderStudyView();
+});
+
+document.getElementById('btn-set-toggle-pos')?.addEventListener('click', () => {
+    hideCardPos = !hideCardPos;
+    syncMenuDisplayLabels();
+    renderStudyView();
+});
+
+function navigateToSourceSet(sourceSetId) {
+    if (!sourceSetId) return;
+    const targetSet = allSets.find(s => String(s.id) === String(sourceSetId));
+    if (!targetSet) {
+        showToast('Zdrojová sada již nebyla nalezena.');
+        return;
+    }
+    returnViewFromStudy = 'view-knihovna';
+    openStudyMode(targetSet.id);
 }
 
 // === OKNO PRO ULOŽENÍ VÝBĚRU / FILTRU JAKO NOVÉ SADY ===
@@ -3179,10 +3245,10 @@ function openPickEntityModal(kind) {
 function closePickEntityModal(cancelled = false) {
     if (cancelled && pendingPickKind) {
         if (pendingPickKind === 'folder' && !fmodalFolderId) {
-            if (btnFmodalFolder) btnFmodalFolder.classList.remove('is-selected');
+            btnFmodalFolder?.classList.remove('is-selected');
         }
         if (pendingPickKind === 'textbook' && !fmodalTextbookId) {
-            if (btnFmodalTextbook) btnFmodalTextbook.classList.remove('is-selected');
+            btnFmodalTextbook?.classList.remove('is-selected');
         }
     }
     pendingPickKind = null;
@@ -3277,6 +3343,8 @@ function saveFilteredCardsAsNewSet(title, description, folderId = '', textbookId
             ...c,
             pos: c.pos || (c.binyan ? 'verb' : ''),
             binyan: c.binyan || '',
+            sourceSetId: c.sourceSetId || '',
+            sourceSetTitle: c.sourceSetTitle || '',
             starred: !!c.starred,
             leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
             lastReviewed: Number(c.lastReviewed) || 0
@@ -3301,6 +3369,7 @@ function closeFilteredSaveModal() {
     if (filteredSaveModal) filteredSaveModal.classList.add('hidden');
 }
 
+document.getElementById('btn-hub-save-as-set')?.addEventListener('click', openFilteredSaveModal);
 document.getElementById('btn-close-filtered-save')?.addEventListener('click', closeFilteredSaveModal);
 document.getElementById('btn-confirm-filtered-save')?.addEventListener('click', () => {
     if (!currentSet) return;
@@ -3417,6 +3486,16 @@ function renderStudyView() {
     }
 }
 
+function renderSourceTagHtml(card) {
+    if (!showCardSource) return '';
+    const title = card.sourceSetTitle || (currentSet ? currentSet.title : '');
+    if (!title) return '';
+    if (card.sourceSetId) {
+        return `<button type="button" class="source-link-tag" data-source-set-id="${escapeHtml(card.sourceSetId)}">${escapeHtml(title)}</button>`;
+    }
+    return `<span class="source-link-tag">${escapeHtml(title)}</span>`;
+}
+
 function renderListMode(cards) {
     const container = document.getElementById('mode-list');
     if (!container) return;
@@ -3426,7 +3505,7 @@ function renderListMode(cards) {
         const el = document.createElement('div');
         el.className = 'word-list-card';
         const isRtl = isRtlText(card.term);
-        const tagText = getCardDisplayTag(card);
+        const tagText = getCardDisplayTag(card, hideCardPos);
 
         if (isEditMode && !isViewingExternalSet && !isHubFilteredSession) {
             const origIdx = currentSet.cards.indexOf(card);
@@ -3456,8 +3535,8 @@ function renderListMode(cards) {
             const maskTranslation = displayOption === 'hide-translation' ? 'is-masked' : '';
             const boxNum = getCardBox(card);
             const tagHtml = tagText ? `<span class="pos-tag">${escapeHtml(tagText)}</span>` : '';
+            const sourceHtml = renderSourceTagHtml(card);
 
-            // U RTL pojmů: pojem vpravo nahoře (nad hvězdičkou), překlad vlevo dole
             const topRowClass = isRtl ? 'word-list-top rtl-top-row' : 'word-list-top ltr-align';
             const termClass = `word-list-term ${isRtl ? 'rtl-text rtl-term-right' : ''} ${maskTerm}`;
             const transClass = `word-list-translation ${isRtl ? 'rtl-translation-left' : ''} ${maskTranslation}`;
@@ -3468,7 +3547,10 @@ function renderListMode(cards) {
                     ${tagHtml}
                 </div>
                 <div class="word-list-bottom">
-                    <div class="${transClass}"><span class="leitner-badge-inline">${boxNum}/${LEITNER_MAX_BOX}</span>${escapeHtml(card.translation)}</div>
+                    <div>
+                        <div class="${transClass}"><span class="leitner-badge-inline">${boxNum}/${LEITNER_MAX_BOX}</span>${escapeHtml(card.translation)}</div>
+                        ${sourceHtml}
+                    </div>
                     <button type="button" class="star-btn ${card.starred ? 'is-starred' : ''}" aria-label="Označit hvězdičkou">
                         <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     </button>
@@ -3477,6 +3559,13 @@ function renderListMode(cards) {
 
             el.querySelectorAll('.is-masked').forEach(maskedEl => {
                 maskedEl.addEventListener('click', () => maskedEl.classList.toggle('is-revealed'));
+            });
+
+            el.querySelectorAll('.source-link-tag[data-source-set-id]').forEach(linkBtn => {
+                linkBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    navigateToSourceSet(linkBtn.dataset.sourceSetId);
+                });
             });
 
             el.querySelector('.star-btn').addEventListener('click', (e) => {
@@ -3654,7 +3743,7 @@ document.getElementById('btn-set-delete').addEventListener('click', () => {
 function renderCurrentCard(cards) {
     const card = cards[currentCardIndex];
     const isRtl = isRtlText(card.term);
-    const tagText = getCardDisplayTag(card);
+    const tagText = getCardDisplayTag(card, hideCardPos);
 
     document.getElementById('study-progress').textContent =
         formatStudyMeta(`${currentCardIndex + 1} / ${cards.length}`);
