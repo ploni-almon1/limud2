@@ -370,10 +370,10 @@
             <div id="public-user-sets-list" class="set-list"></div>
         </section>
 
-        <!-- OBRAZOVKA 4: UČENÍ – VÝBĚR REŽIMU A ROZSAHU -->
+        <!-- OBRAZOVKA 4: UČENÍ – ROZSAH A FILTR SLOVNÍCH DRUHŮ / KMENŮ -->
         <section id="view-uceni-hub" class="view">
             <h1 class="page-title">Učení</h1>
-            <p class="subtitle">Vyber režim a rozsah</p>
+            <p class="subtitle">Vyber rozsah a upřesni slovní druhy nebo slovesné kmeny</p>
 
             <div class="editor-card">
                 <div class="editor-card-title">Režim</div>
@@ -383,62 +383,55 @@
                 </div>
             </div>
 
+            <!-- KARTA 1: ROZSAH (3 BUBLINY) -->
             <div class="editor-card">
                 <div class="editor-card-title">Rozsah</div>
 
-                <div class="hub-scope-tabs hub-scope-tabs-four" role="tablist" aria-label="Rozsah učení">
-                    <button type="button" class="hub-scope-tab active" data-scope="textbook">Učebnice</button>
-                    <button type="button" class="hub-scope-tab" data-scope="folder">Složka</button>
-                    <button type="button" class="hub-scope-tab" data-scope="set">Sada</button>
-                    <button type="button" class="hub-scope-tab" data-scope="pos">Slovní druhy</button>
+                <div class="hub-scope-bubbles" role="group" aria-label="Rozsah učení">
+                    <button type="button" id="btn-hub-bubble-textbook" class="hub-scope-bubble" data-hub-bubble="textbook" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                        <span>Učebnice</span>
+                        <span id="hub-badge-textbook" class="hub-bubble-badge hidden">0</span>
+                    </button>
+
+                    <button type="button" id="btn-hub-bubble-folder" class="hub-scope-bubble" data-hub-bubble="folder" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                        <span>Složka</span>
+                        <span id="hub-badge-folder" class="hub-bubble-badge hidden">0</span>
+                    </button>
+
+                    <button type="button" id="btn-hub-bubble-set" class="hub-scope-bubble" data-hub-bubble="set" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Zm0 12.5L4.3 10.6 2 11.8l10 5 10-5-2.3-1.2-7.7 3.9Zm0 4.5-7.7-3.9L2 16.3l10 5 10-5-2.3-1.2L12 19Z"/></svg>
+                        <span>Sada</span>
+                        <span id="hub-badge-set" class="hub-bubble-badge hidden">0</span>
+                    </button>
                 </div>
 
-                <div id="hub-panel-textbook" class="form-group">
-                    <label for="hub-textbook-select" class="field-sublabel">Učebnice</label>
-                    <select id="hub-textbook-select">
-                        <option value="">-- Vyber učebnici --</option>
-                    </select>
+                <div id="hub-selected-scope-chips" class="hub-selected-chips"></div>
+                <div id="hub-selection-summary" class="hub-summary">Vybráno: 0 sad / lekcí • 0 slovíček</div>
+            </div>
 
-                    <div id="hub-lessons-box" class="hub-lessons-box hidden">
-                        <div class="hub-lessons-toolbar">
-                            <span class="field-sublabel">Lekce / sady:</span>
-                            <div class="hub-lessons-quick">
-                                <button type="button" id="btn-hub-select-all" class="text-btn" style="color: var(--primary); font-weight: 600;">Vybrat vše</button>
-                                <button type="button" id="btn-hub-clear-all" class="text-btn">Zrušit výběr</button>
-                            </div>
-                        </div>
-                        <div id="hub-lessons-list" class="modal-choice-list" style="margin-top: 8px; margin-bottom: 0;"></div>
+            <!-- KARTA 2: SLOVNÍ DRUHY A SLOVESNÉ KMENY -->
+            <div class="editor-card">
+                <div class="editor-card-header">
+                    <span class="editor-card-title" style="margin-bottom: 0;">Slovní druhy</span>
+                    <div class="hub-lessons-quick">
+                        <button type="button" id="btn-pos-select-all" class="text-btn" style="color: var(--primary); font-weight: 600;">Vybrat vše</button>
+                        <button type="button" id="btn-pos-clear-all" class="text-btn">Zrušit výběr</button>
                     </div>
                 </div>
+                <div id="hub-pos-list" class="hub-filter-pills"></div>
 
-                <div id="hub-panel-folder" class="form-group hidden">
-                    <label for="hub-folder-select" class="field-sublabel">Složka</label>
-                    <select id="hub-folder-select">
-                        <option value="">-- Vyber složku --</option>
-                    </select>
+                <div id="hub-verb-stems-section" class="hub-stems-section hidden">
+                    <div class="editor-card-header" style="margin-top: 14px;">
+                        <span class="field-sublabel" style="margin-bottom: 0; font-weight: 600;">Slovesné kmeny</span>
+                        <div class="hub-lessons-quick">
+                            <button type="button" id="btn-stem-select-all" class="text-btn" style="color: var(--primary); font-weight: 600;">Vybrat vše</button>
+                            <button type="button" id="btn-stem-clear-all" class="text-btn">Zrušit výběr</button>
+                        </div>
+                    </div>
+                    <div id="hub-verb-stems-list" class="hub-filter-pills"></div>
                 </div>
-
-                <div id="hub-panel-set" class="form-group hidden">
-                    <label for="hub-set-select" class="field-sublabel">Sada</label>
-                    <select id="hub-set-select">
-                        <option value="">-- Vyber sadu --</option>
-                    </select>
-                </div>
-
-                <div id="hub-panel-pos" class="form-group hidden">
-                    <label for="hub-pos-select" class="field-sublabel">Slovní druh nebo binjan</label>
-                    <select id="hub-pos-select">
-                        <option value="">-- Vyber slovní druh --</option>
-                    </select>
-
-                    <label for="hub-pos-source" class="field-sublabel" style="margin-top: 10px;">Zdroj slovíček</label>
-                    <select id="hub-pos-source">
-                        <option value="all">Všechny sady</option>
-                        <option value="textbook">Vybrané lekce z učebnice</option>
-                    </select>
-                </div>
-
-                <div id="hub-selection-summary" class="hub-summary">Vybráno: 0 sad / lekcí • 0 slovíček</div>
             </div>
 
             <button type="button" id="btn-hub-start" class="btn-primary full-width">Spustit učení</button>
@@ -597,21 +590,21 @@
                             <path d="M12 2 2 7l10 5 10-5-10-5Zm0 12.5L4.3 10.6 2 11.8l10 5 10-5-2.3-1.2-7.7 3.9Zm0 4.5-7.7-3.9L2 16.3l10 5 10-5-2.3-1.2L12 19Z"/>
                         </svg>
                     </span>
-                    <span>SADA</span>
+                    <span>Sada</span>
                 </button>
 
                 <button type="button" id="btn-sheet-new-folder" class="create-sheet-option">
                     <span class="folder-icon-box">
                         <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                     </span>
-                    <span>SLOŽKA</span>
+                    <span>Složka</span>
                 </button>
 
                 <button type="button" id="btn-sheet-new-textbook" class="create-sheet-option">
                     <span class="textbook-icon-box">
                         <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                     </span>
-                    <span>UČEBNICE</span>
+                    <span>Učebnice</span>
                 </button>
             </div>
         </div>
@@ -635,6 +628,31 @@
                 </div>
                 <input type="text" id="entity-sheet-input" class="entity-sheet-input" placeholder="Název učebnice">
             </div>
+        </div>
+    </div>
+
+    <!-- SPODNÍ VYSKAKOVACÍ SHEET PRO VÝBĚR ROZSAHU V UČENÍ -->
+    <div id="hub-picker-sheet-backdrop" class="create-sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hub-picker-sheet-title">
+        <div class="entity-sheet-panel hub-picker-sheet-panel">
+            <div class="entity-sheet-header">
+                <button type="button" id="btn-hub-picker-cancel" class="icon-btn" aria-label="Zavřít">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+                <div class="hub-picker-title-wrap">
+                    <span id="hub-picker-sheet-title" class="entity-sheet-heading">Výběr</span>
+                    <span id="hub-picker-sheet-step" class="hub-picker-step hidden"></span>
+                </div>
+                <button type="button" id="btn-hub-picker-confirm" class="entity-sheet-check-btn" aria-label="Potvrdit výběr">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+            </div>
+
+            <div class="hub-picker-toolbar">
+                <button type="button" id="btn-hub-picker-toggle-all" class="btn-secondary btn-sm">Vybrat vše</button>
+                <span id="hub-picker-count-label" class="field-sublabel">Vybráno: 0</span>
+            </div>
+
+            <div id="hub-picker-sheet-list" class="modal-choice-list hub-picker-list"></div>
         </div>
     </div>
 
@@ -813,7 +831,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
     <!-- APLIKAČNÍ SKRIPTY -->
-    <script src="js/hebrew-tools.js"></script>
+    <script src="js/hebrew.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
