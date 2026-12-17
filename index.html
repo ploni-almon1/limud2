@@ -175,10 +175,10 @@
                 <button type="button" id="btn-cancel-edit-set" class="btn-secondary btn-sm hidden">Zrušit úpravu</button>
             </div>
 
-            <!-- Přepínač MANUÁLNĚ / IMPORT -->
-            <div class="creator-mode-switch" role="tablist" aria-label="Režim zadávání slovíček">
-                <button type="button" id="tab-mode-manual" class="creator-mode-tab active" data-creator-tab="manual">Manuálně</button>
-                <button type="button" id="tab-mode-import" class="creator-mode-tab" data-creator-tab="import">Import</button>
+            <!-- Kulatý přepínač MANUÁLNĚ / IMPORT (stejný styl jako Seznam / Kartičky) -->
+            <div class="mode-switcher creator-mode-switch" role="tablist" aria-label="Režim zadávání slovíček">
+                <button type="button" id="tab-mode-manual" class="mode-btn creator-mode-tab active" data-creator-tab="manual">Manuálně</button>
+                <button type="button" id="tab-mode-import" class="mode-btn creator-mode-tab" data-creator-tab="import">Import</button>
             </div>
 
             <!-- 1. KARTA: NÁZEV SADY + POPIS + BUBLINY UČEBNICE / SLOŽKA -->
@@ -276,10 +276,10 @@
                 </div>
             </div>
 
-            <div class="sub-tabs">
-                <button type="button" class="sub-tab active" data-subtab="ucebnice">Učebnice</button>
-                <button type="button" class="sub-tab" data-subtab="slozky">Složky</button>
-                <button type="button" class="sub-tab" data-subtab="sady">Sady</button>
+            <div class="mode-switcher sub-tabs">
+                <button type="button" class="mode-btn sub-tab active" data-subtab="ucebnice">Učebnice</button>
+                <button type="button" class="mode-btn sub-tab" data-subtab="slozky">Složky</button>
+                <button type="button" class="mode-btn sub-tab" data-subtab="sady">Sady</button>
             </div>
 
             <div class="search-box full-width" style="margin-bottom: 18px;">
@@ -377,14 +377,6 @@
             <h1 class="page-title">Učení</h1>
             <p class="subtitle">Vyber rozsah a upřesni slovní druhy nebo slovesné kmeny</p>
 
-            <div class="editor-card">
-                <div class="editor-card-title">Režim</div>
-                <div class="hub-mode-grid hub-mode-grid-two" role="group" aria-label="Režim učení">
-                    <button type="button" class="hub-mode-btn active" data-hub-mode="flashcards">Kartičky</button>
-                    <button type="button" class="hub-mode-btn" data-hub-mode="list">Seznam</button>
-                </div>
-            </div>
-
             <!-- KARTA 1: ROZSAH (3 BUBLINY) -->
             <div class="editor-card">
                 <div class="editor-card-title">Rozsah</div>
@@ -403,7 +395,7 @@
                     </button>
 
                     <button type="button" id="btn-hub-bubble-set" class="hub-scope-bubble" data-hub-bubble="set" aria-pressed="false">
-                        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="16" rx="2"/><path d="M14 6.5l3.2.8a2 2 0 0 1 1.4 2.4l-2.6 9.8"/><path d="M17.2 7.3l2.6.8a2 2 0 0 1 1.4 2.4l-2.2 8.2"/></svg>
+                        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="12" height="16" rx="2.5" transform="rotate(-7 9 12)"/><path d="M15 5.2l3.8.8a2.5 2.5 0 0 1 1.9 3l-2.4 9.6a2.5 2.5 0 0 1-2.5 1.9"/><path d="M19.3 7.5l1.6.4a2.5 2.5 0 0 1 1.8 3l-1.9 7.6a2.5 2.5 0 0 1-2.4 1.9"/></svg>
                         <span>Sada</span>
                         <span id="hub-badge-set" class="hub-bubble-badge hidden">0</span>
                     </button>
@@ -600,7 +592,7 @@
             <div class="create-sheet-list">
                 <button type="button" id="btn-sheet-new-set" class="create-sheet-option">
                     <span class="set-icon-box">
-                        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="16" rx="2"/><path d="M14 6.5l3.2.8a2 2 0 0 1 1.4 2.4l-2.6 9.8"/><path d="M17.2 7.3l2.6.8a2 2 0 0 1 1.4 2.4l-2.2 8.2"/></svg>
+                        <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="12" height="16" rx="2.5" transform="rotate(-7 9 12)"/><path d="M15 5.2l3.8.8a2.5 2.5 0 0 1 1.9 3l-2.4 9.6a2.5 2.5 0 0 1-2.5 1.9"/><path d="M19.3 7.5l1.6.4a2.5 2.5 0 0 1 1.8 3l-1.9 7.6a2.5 2.5 0 0 1-2.4 1.9"/></svg>
                     </span>
                     <span>SADA</span>
                 </button>
