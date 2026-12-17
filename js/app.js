@@ -164,9 +164,7 @@ function isRtlText(sampleText) {
     return RTL_SCRIPT_REGEX.test(String(sampleText));
 }
 
-// Sjednocené obrysové (outline) ikony – vějíř 3 kartiček dle náčrtu
 const SET_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><path d="M12.65 7.65a2 2 0 0 1 2.629-1.046l5.51 2.374a2 2 0 0 1 1.046 2.628l-3.957 9.184a2 2 0 0 1-2.628 1.046l-5.51-2.374a2 2 0 0 1-1.046-2.628z"/><path d="M18 7.777V4a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v10a2 2 0 0 0 1.137 1.805"/><path d="m8 4.389-4.364.809a2 2 0 0 0-1.602 2.33l1.822 9.833a2 2 0 0 0 2.331 1.602l2.542-.47"/></svg>`;
-
 const FOLDER_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`;
 const TEXTBOOK_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`;
 
@@ -1010,7 +1008,7 @@ async function checkSharedSetInUrl() {
         closeAuthGate();
         openExternalStudyMode(sharedSet, { isHubSession: false });
 
-        window.history.replaceState({}, document.title, window.location.pathname);
+        window.history.replaceState({ viewId: 'view-uceni' }, document.title, window.location.pathname);
     } catch (err) {
         console.error('Chyba načítání sdílené sady:', err);
         showToast('Nepodařilo se načíst sdílenou sadu.');
@@ -1217,7 +1215,10 @@ if (entitySheetBackdrop) {
     });
 }
 
+let isNavigatingBack = false;
+
 function showView(viewId) {
+    const prevView = document.querySelector('.view.active')?.id || 'view-prehled';
     closeCreateSheet();
     views.forEach(v => v.classList.toggle('active', v.id === viewId));
     syncNavHighlight();
@@ -1237,7 +1238,43 @@ function showView(viewId) {
         renderLibrary(document.getElementById('search-library').value);
     }
     if (viewId === 'view-uceni-hub') renderStudyHub();
+
+    if (!isNavigatingBack && prevView !== viewId) {
+        try {
+            window.history.pushState({ viewId }, '', `#${viewId}`);
+        } catch {}
+    }
 }
+
+window.addEventListener('popstate', (event) => {
+    const stateView = event.state && event.state.viewId ? event.state.viewId : 'view-prehled';
+    isNavigatingBack = true;
+
+    const activeView = document.querySelector('.view.active')?.id;
+    if (activeView === 'view-uceni') {
+        isHubFilteredSession = false;
+        if (returnViewFromStudy === 'view-detail-slozky' && currentFolder) {
+            openFolderDetail(currentFolder.id, returnViewFromFolder);
+        } else if (returnViewFromStudy === 'view-detail-ucebnice' && currentTextbook) {
+            openTextbookDetail(currentTextbook.id);
+        } else if (returnViewFromStudy === 'view-public-user' && currentPublicProfile) {
+            openPublicUserProfile(currentPublicProfile);
+        } else {
+            showView(returnViewFromStudy || 'view-prehled');
+        }
+    } else if (activeView === 'view-detail-slozky' || activeView === 'view-detail-ucebnice') {
+        currentFolder = null;
+        currentTextbook = null;
+        showView('view-knihovna');
+    } else if (activeView === 'view-public-user') {
+        currentPublicProfile = null;
+        showView('view-prehled');
+    } else {
+        showView(stateView);
+    }
+
+    isNavigatingBack = false;
+});
 
 navItems.forEach(item => {
     item.addEventListener('click', () => {
@@ -1909,7 +1946,12 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
         const label = set.lessonLabel
             ? `${tb.title} • ${set.lessonLabel}`
             : tb.title;
-        tagsHtml += `<span class="set-tag-pill">${escapeHtml(label)}</span>`;
+        tagsHtml += `<span class="set-tag-pill is-textbook">${escapeHtml(label)}</span>`;
+    } else if (Array.isArray(set.folderIds) && set.folderIds.length > 0) {
+        const firstFolder = allFolders.find(f => String(f.id) === String(set.folderIds[0]));
+        if (firstFolder) {
+            tagsHtml += `<span class="set-tag-pill is-folder">${escapeHtml(firstFolder.name)}</span>`;
+        }
     }
 
     card.innerHTML = `
@@ -1923,24 +1965,10 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
                 </div>
             </div>
         </div>
-        <button class="icon-btn delete-btn" title="Smazat sadu" aria-label="Smazat sadu">
-            <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-        </button>
+        <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
     `;
 
-    card.addEventListener('click', (e) => {
-        if (e.target.closest('.delete-btn')) {
-            e.stopPropagation();
-            if (confirm(`Opravdu chceš smazat sadu "${set.title}"?`)) {
-                allSets = allSets.filter(s => s.id !== set.id);
-                saveSets(allSets);
-                showToast('Sada smazána.');
-                if (sourceView === 'view-detail-slozky' && currentFolder) openFolderDetail(currentFolder.id);
-                else if (sourceView === 'view-detail-ucebnice' && currentTextbook) openTextbookDetail(currentTextbook.id);
-                else { renderRecent(); renderLibrary(); }
-            }
-            return;
-        }
+    card.addEventListener('click', () => {
         returnViewFromStudy = sourceView;
         openStudyMode(set.id);
     });
@@ -2207,7 +2235,6 @@ const setFolderSelect = document.getElementById('set-folder-select');
 const creatorTabs = document.querySelectorAll('.creator-mode-tab');
 const panelCreatorManual = document.getElementById('panel-creator-manual');
 const panelCreatorImport = document.getElementById('panel-creator-import');
-const draftWordsListEl = document.getElementById('draft-words-list');
 const draftPreviewCardEl = document.getElementById('draft-preview-card');
 const manualCardsContainer = document.getElementById('manual-cards-container');
 const btnAddManualSlot = document.getElementById('btn-add-manual-slot');
@@ -2900,11 +2927,6 @@ function getCardBox(card) {
     return val >= 1 && val <= LEITNER_MAX_BOX ? val : 1;
 }
 
-function getMasteredCount(set) {
-    if (!set || !Array.isArray(set.cards)) return 0;
-    return set.cards.filter(c => getCardBox(c) === LEITNER_MAX_BOX).length;
-}
-
 function getActiveCards() {
     if (!currentSet) return [];
     let list = filterStarredOnly
@@ -2917,16 +2939,46 @@ function getActiveCards() {
     return list;
 }
 
+function getSetContainerLabel(set) {
+    if (!set) return '';
+    const tb = getTextbookById(set.textbookId);
+    if (tb) {
+        return set.lessonLabel ? `${tb.title} (${set.lessonLabel})` : tb.title;
+    }
+    if (Array.isArray(set.folderIds) && set.folderIds.length > 0) {
+        const folderNames = set.folderIds
+            .map(id => {
+                const f = allFolders.find(item => String(item.id) === String(id));
+                return f ? f.name : '';
+            })
+            .filter(Boolean);
+        if (folderNames.length > 0) return folderNames.join(', ');
+    }
+    return '';
+}
+
 function formatStudyMeta(detailText) {
     const author = (currentSet && currentSet.author) ? currentSet.author : currentUserName;
-    const tb = currentSet ? getTextbookById(currentSet.textbookId) : null;
-    const tbPart = tb
-        ? ` • ${tb.title}${currentSet.lessonLabel ? ' (' + currentSet.lessonLabel + ')' : ''}`
+    const isOwnSet = !isViewingExternalSet && (!currentSet || !currentSet.author || currentSet.author === currentUserName);
+    const photo = isOwnSet ? currentUserPhoto : '';
+    const initial = (author || 'U').charAt(0).toUpperCase();
+
+    const avatarHtml = photo
+        ? `<span class="study-meta-avatar"><img src="${photo}" alt="${escapeHtml(author)}"></span>`
+        : `<span class="study-meta-avatar">${escapeHtml(initial)}</span>`;
+
+    const containerName = getSetContainerLabel(currentSet);
+    const containerHtml = containerName
+        ? `<span class="study-meta-part">${escapeHtml(containerName)}</span>`
         : '';
-    const mastered = getMasteredCount(currentSet);
-    const total = (currentSet && Array.isArray(currentSet.cards)) ? currentSet.cards.length : 0;
-    const masteredPart = total > 0 ? ` • Zvládnuto: ${mastered}/${total}` : '';
-    return `Autor: ${author}${tbPart} • ${detailText}${masteredPart}`;
+
+    return `
+        <span class="study-meta-row">
+            <span class="study-meta-author">${avatarHtml}<span>${escapeHtml(author)}</span></span>
+            <span class="study-meta-part">${escapeHtml(detailText)}</span>
+            ${containerHtml}
+        </span>
+    `;
 }
 
 function renderSetHeaderDetails() {
@@ -3134,11 +3186,11 @@ let pendingPickKind = null;
 function refreshFilteredModalUi() {
     if (btnFmodalFolder) {
         btnFmodalFolder.classList.toggle('is-selected', !!fmodalFolderId);
-        btnFmodalFolder.textContent = fmodalFolderId ? 'Složka' : 'Složka';
+        btnFmodalFolder.textContent = 'Složka';
     }
     if (btnFmodalTextbook) {
         btnFmodalTextbook.classList.toggle('is-selected', !!fmodalTextbookId);
-        btnFmodalTextbook.textContent = fmodalTextbookId ? 'Učebnice' : 'Učebnice';
+        btnFmodalTextbook.textContent = 'Učebnice';
     }
     if (!fmodalSelectedSummary) return;
 
@@ -3377,7 +3429,7 @@ function renderStudyView() {
     studyEmptyStarredEl.classList.add('hidden');
 
     if (cards.length === 0) {
-        document.getElementById('study-progress').textContent = formatStudyMeta('0 slovíček');
+        document.getElementById('study-progress').innerHTML = formatStudyMeta('0 slovíček');
         studyEmptyStarredEl.classList.remove('hidden');
         return;
     }
@@ -3386,7 +3438,7 @@ function renderStudyView() {
 
     if (currentStudyMode === 'list') {
         modeListEl.classList.remove('hidden');
-        document.getElementById('study-progress').textContent = formatStudyMeta(`${cards.length} slovíček`);
+        document.getElementById('study-progress').innerHTML = formatStudyMeta(`${cards.length} slovíček`);
         renderListMode(cards);
     } else {
         modeFlashcardsEl.classList.remove('hidden');
@@ -3635,7 +3687,7 @@ function renderCurrentCard(cards) {
     const isRtl = isRtlText(card.term);
     const tagText = getCardDisplayTag(card, hideCardPos);
 
-    document.getElementById('study-progress').textContent =
+    document.getElementById('study-progress').innerHTML =
         formatStudyMeta(`${currentCardIndex + 1} / ${cards.length}`);
 
     if (cardLeitnerBadgeEl) {
@@ -3763,6 +3815,10 @@ document.getElementById('btn-study-back').addEventListener('click', () => {
 });
 
 // === START APLIKACE ===
+try {
+    window.history.replaceState({ viewId: 'view-prehled' }, '', '#view-prehled');
+} catch {}
+
 populateCreateSelectors();
 renderStudyHub();
 updateLibraryCreateButtons();
