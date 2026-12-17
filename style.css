@@ -2648,7 +2648,7 @@ body {
 .profile-avatar-lg,
 .user-result-avatar {
     border-radius: 50%;
-    border: 2px solid var(--primary, #3A24DC);
+    border: 5px solid var(--primary, #3A24DC);
     overflow: hidden;
     box-sizing: border-box;
 }
