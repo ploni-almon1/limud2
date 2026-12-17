@@ -1,3744 +1,2597 @@
-// === 0. FIREBASE KONFIGURACE ===
-const firebaseConfig = {
-    apiKey: "AIzaSyDRsqPiUTTyZBlEYOwtDrCCdZQhqmG9_l4",
-    authDomain: "limud-ef5f4.firebaseapp.com",
-    projectId: "limud-ef5f4",
-    storageBucket: "limud-ef5f4.firebasestorage.app",
-    messagingSenderId: "510427739786",
-    appId: "1:510427739786:web:ab79200fa1ff9294a41f73",
-    measurementId: "G-7S7H1HREZW"
-};
-
-let auth = null;
-let db = null;
-let currentUser = null;
-let unsubscribeUserDoc = null;
-let cloudSyncTimer = null;
-
-if (typeof firebase !== 'undefined') {
-    firebase.initializeApp(firebaseConfig);
-    auth = firebase.auth();
-    db = firebase.firestore();
-    try { firebase.analytics(); } catch {}
-}
-
-// === 0B. SLOVNÍ DRUHY A HEBREJSKÉ BINJANY ===
-const POS_OPTIONS = [
-    { key: 'noun', label: 'Podstatné jméno', abbr: 'podst. jm.' },
-    { key: 'verb', label: 'Sloveso', abbr: 'sloveso' },
-    { key: 'adj', label: 'Přídavné jméno', abbr: 'příd. jm.' },
-    { key: 'pron', label: 'Zájmeno', abbr: 'záj.' },
-    { key: 'num', label: 'Číslovka', abbr: 'čísl.' },
-    { key: 'adv', label: 'Příslovce', abbr: 'přísl.' },
-    { key: 'prep', label: 'Předložka', abbr: 'předl.' },
-    { key: 'conj', label: 'Spojka', abbr: 'spoj.' },
-    { key: 'part', label: 'Částice', abbr: 'část.' },
-    { key: 'interj', label: 'Citoslovce', abbr: 'citosl.' }
-];
-
-const BINYAN_OPTIONS = [
-    { key: 'paal', label: "Pa'al (Kal) – פָּעַל", tag: "Pa'al" },
-    { key: 'piel', label: "Pi'el – פִּעֵל", tag: "Pi'el" },
-    { key: 'hitpael', label: "Hitpa'el – הִתְפַּעֵל", tag: "Hitpa'el" },
-    { key: 'hifil', label: "Hif'il – הִפְעִיל", tag: "Hif'il" },
-    { key: 'nifal', label: "Nif'al – נִפְעַל", tag: "Nif'al" },
-    { key: 'pual', label: "Pu'al – פֻּעַל", tag: "Pu'al" },
-    { key: 'hufal', label: "Huf'al – הֻפְעַל", tag: "Huf'al" }
-];
-
-function getPosOption(key) {
-    return POS_OPTIONS.find(p => p.key === key) || null;
-}
-
-function getBinyanOption(key) {
-    return BINYAN_OPTIONS.find(b => b.key === key) || null;
-}
-
-function resolvePosByText(raw) {
-    if (!raw) return '';
-    const q = String(raw).trim().toLowerCase().replace(/[.]/g, '');
-    if (!q) return '';
-    const map = {
-        'podst jm': 'noun', 'podstatne jmeno': 'noun', 'podstatné jméno': 'noun', 'noun': 'noun', 'n': 'noun', 'שׁם עצם': 'noun', 'שם עצם': 'noun',
-        'sloveso': 'verb', 'verb': 'verb', 'v': 'verb', 'פועל': 'verb', 'פֹּעַל': 'verb',
-        'prid jm': 'adj', 'příd jm': 'adj', 'pridavne jmeno': 'adj', 'přídavné jméno': 'adj', 'adj': 'adj', 'תואר': 'adj', 'תֹּאַר': 'adj',
-        'zajmeno': 'pron', 'zájmeno': 'pron', 'zaj': 'pron', 'záj': 'pron', 'pron': 'pron', 'כינוי': 'pron',
-        'cislovka': 'num', 'číslovka': 'num', 'cisl': 'num', 'čísl': 'num', 'num': 'num', 'מספר': 'num',
-        'prislovce': 'adv', 'příslovce': 'adv', 'prisl': 'adv', 'přísl': 'adv', 'adv': 'adv', 'תואר הפועל': 'adv',
-        'predlozka': 'prep', 'předložka': 'prep', 'predl': 'prep', 'předl': 'prep', 'prep': 'prep', 'מילת יחס': 'prep',
-        'spojka': 'conj', 'spoj': 'conj', 'conj': 'conj', 'מילת חיבור': 'conj',
-        'castice': 'part', 'částice': 'part', 'cast': 'part', 'část': 'part', 'part': 'part',
-        'citoslovce': 'interj', 'citosl': 'interj', 'interj': 'interj', 'מילת קריאה': 'interj'
-    };
-    const norm = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return map[q] || map[norm] || '';
-}
-
-function resolveBinyanByText(raw) {
-    if (!raw) return '';
-    const q = String(raw).trim().toLowerCase().replace(/[’'׳]/g, "'");
-    if (!q) return '';
-    const map = {
-        "pa'al": 'paal', 'paal': 'paal', 'kal': 'paal', 'qal': 'paal', 'פעל': 'paal', 'פָּעַל': 'paal',
-        "pi'el": 'piel', 'piel': 'piel', 'פיעל': 'piel', 'פִּעֵל': 'piel',
-        "hitpa'el": 'hitpael', 'hitpael': 'hitpael', 'התפעל': 'hitpael', 'הִתְפַּעֵל': 'hitpael',
-        "hif'il": 'hifil', 'hifil': 'hifil', 'hiphil': 'hifil', 'הפעיל': 'hifil', 'הִפְעִיל': 'hifil',
-        "nif'al": 'nifal', 'nifal': 'nifal', 'niphal': 'nifal', 'נפעל': 'nifal', 'נִפְעַל': 'nifal',
-        "pu'al": 'pual', 'pual': 'pual', 'פועל (סביל)': 'pual', 'פֻּעַל': 'pual',
-        "huf'al": 'hufal', 'hufal': 'hufal', 'hofal': 'hufal', 'הופעל': 'hufal', 'הֻפְעַל': 'hufal'
-    };
-    if (map[q]) return map[q];
-    for (const [k, v] of Object.entries(map)) {
-        if (q.includes(k) && k.length >= 4) return v;
-    }
-    return '';
-}
-
-function getCardDisplayTag(card, hidePos = false) {
-    if (!card || hidePos) return '';
-    const pos = card.pos || '';
-    const binyan = card.binyan || '';
-
-    if (pos === 'verb') {
-        if (binyan) {
-            const bOpt = getBinyanOption(binyan);
-            return bOpt ? bOpt.tag : binyan;
-        }
-        const pOpt = getPosOption('verb');
-        return pOpt ? pOpt.abbr : 'sloveso';
-    }
+:root {
+    --bg-app: #EEF2F9;
+    --bg-card: #FFFFFF;
+    --bg-subtle: #F4F7FC;
+    --text-main: #181C32;
+    --text-muted: #6E768A;
+    --primary: #3A24DC;
+    --primary-hover: #2E1BB8;
+    --primary-soft: rgba(58, 36, 220, 0.1);
+    --star-active: #F5A623;
+    --danger: #DC2626;
+    --border: #E2E8F0;
+    --shadow-card: 0 4px 16px rgba(24, 28, 50, 0.05);
+    --shadow-nav: 0 -6px 24px rgba(24, 28, 50, 0.08);
+    --radius-card: 20px;
+    --radius-pill: 999px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    line-height: 1.5;
+    min-height: 100vh;
+    padding-bottom: 96px;
+}
+
+/* Jednotná velikost (19px) a tloušťka tahů všech obrysových ikon v aplikaci */
+.icon {
+    width: 19px;
+    height: 19px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.icon-lg {
+    width: 36px;
+    height: 36px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* === UVÍTACÍ A PŘIHLASOVACÍ OBRAZOVKY (FULLSCREEN OVERLAY) === */
+.auth-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    background: #F4F6FA;
+    overflow-y: auto;
+}
+
+.auth-welcome-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 64px 24px 36px;
+    background: linear-gradient(180deg, #ECE9FC 0%, #F4F5FA 48%, #FFFFFF 100%);
+    text-align: center;
+}
+
+.auth-welcome-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: auto;
+    margin-bottom: auto;
+}
+
+.auth-welcome-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 22px;
+    background: var(--primary);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 28px rgba(58, 36, 220, 0.25);
+    margin-bottom: 20px;
+}
+
+.auth-welcome-title {
+    font-size: 34px;
+    font-weight: 800;
+    color: #111827;
+    letter-spacing: -0.6px;
+    margin-bottom: 10px;
+}
+
+.auth-welcome-subtitle {
+    font-size: 16px;
+    color: #6B7280;
+    line-height: 1.5;
+    max-width: 280px;
+}
+
+.auth-welcome-bottom {
+    width: 100%;
+    max-width: 390px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    margin-top: 32px;
+}
+
+.auth-welcome-btn {
+    width: 100%;
+    padding: 16px 22px;
+    border-radius: 16px;
+    border: none;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(58, 36, 220, 0.22);
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.auth-welcome-btn:hover {
+    background: var(--primary-hover);
+}
+
+.auth-welcome-btn:active {
+    transform: scale(0.99);
+}
+
+.auth-welcome-login-line {
+    font-size: 14px;
+    color: #6B7280;
+}
+
+.auth-welcome-link {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+}
+
+.auth-welcome-guest {
+    background: none;
+    border: none;
+    color: #9CA3AF;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 4px 8px;
+    margin-top: 2px;
+}
+
+.auth-welcome-guest:hover {
+    color: #6B7280;
+}
+
+/* Přihlášení a Registrace */
+.auth-form-screen {
+    min-height: 100vh;
+    background: #F4F6FA;
+    padding: 24px 20px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.auth-form-container {
+    width: 100%;
+    max-width: 420px;
+}
+
+.auth-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: #4B5563;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 0;
+    margin-bottom: 18px;
+}
+
+.auth-screen-heading {
+    font-size: 28px;
+    font-weight: 800;
+    color: #111827;
+    letter-spacing: -0.4px;
+    margin-bottom: 4px;
+}
+
+.auth-screen-sub {
+    font-size: 14px;
+    color: #6B7280;
+    margin-bottom: 22px;
+}
+
+.auth-card {
+    background: #FFFFFF;
+    border-radius: 24px;
+    padding: 24px 20px;
+    box-shadow: 0 8px 28px rgba(17, 24, 39, 0.06);
+}
+
+.auth-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.auth-field {
+    position: relative;
+}
+
+.auth-field-input {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid #E5E7EB;
+    background: #F9FAFB;
+    color: #111827;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.auth-field-input.has-eye {
+    padding-right: 46px;
+}
+
+.auth-field-input:focus {
+    background: #FFFFFF;
+    border-color: var(--primary);
+}
+
+.auth-eye-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: #9CA3AF;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+}
+
+.auth-eye-btn:hover {
+    color: #4B5563;
+}
+
+.auth-forgot-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -4px;
+}
+
+.auth-forgot-link {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+}
+
+.auth-terms-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12.5px;
+    color: #6B7280;
+    line-height: 1.45;
+    cursor: pointer;
+}
+
+.auth-terms-checkbox {
+    width: 17px;
+    height: 17px;
+    margin-top: 1px;
+    accent-color: var(--primary);
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.auth-terms-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+    text-align: left;
+}
+
+.auth-primary-btn {
+    width: 100%;
+    padding: 15px 20px;
+    border-radius: 14px;
+    border: none;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 2px;
+    transition: background 0.15s ease;
+}
+
+.auth-primary-btn:hover {
+    background: var(--primary-hover);
+}
+
+.auth-or-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    color: #9CA3AF;
+    font-size: 13px;
+}
+
+.auth-or-divider::before,
+.auth-or-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #E5E7EB;
+}
+
+.auth-google-btn {
+    width: 100%;
+    padding: 13px 16px;
+    border-radius: 14px;
+    border: 1px solid #E5E7EB;
+    background: #FFFFFF;
+    color: #111827;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background 0.15s ease;
+}
+
+.auth-google-btn:hover {
+    background: #F9FAFB;
+}
+
+.google-g-icon {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+}
+
+.auth-card-footer {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 13.5px;
+    color: #6B7280;
+}
+
+.auth-bold-link {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+}
+
+.auth-error {
+    background: #FEF2F2;
+    color: #DC2626;
+    border: 1px solid #FECACA;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 13px;
+}
+
+/* === HLAVNÍ OBSAH === */
+.app-content {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 24px 18px 28px;
+}
+
+.view {
+    display: none;
+}
+
+.view.active {
+    display: block;
+}
+
+/* Horní lišta na Přehledu */
+.top-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.search-box {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-card);
+    border-radius: var(--radius-pill);
+    padding: 12px 18px;
+    box-shadow: var(--shadow-card);
+    border: 1px solid transparent;
+}
+
+.search-box:focus-within {
+    border-color: var(--primary);
+}
+
+.search-box .icon {
+    color: var(--text-muted);
+}
+
+.search-box input {
+    border: none;
+    background: transparent;
+    width: 100%;
+    font-size: 15px;
+    color: var(--text-main);
+    outline: none;
+}
+
+.search-box input::placeholder {
+    color: var(--text-muted);
+}
+
+.profile-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    flex-shrink: 0;
+    overflow: hidden;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-btn.is-logged-in {
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.profile-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Nadpisy */
+.page-title {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: 15px;
+    margin-bottom: 20px;
+}
+
+/* Seznam sad, složek a učebnic */
+.set-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.set-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-card);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.set-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(24, 28, 50, 0.08);
+}
+
+.set-card-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    flex: 1;
+}
+
+.set-icon-box,
+.folder-icon-box,
+.textbook-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.set-icon-box {
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+.folder-icon-box {
+    background: rgba(245, 166, 35, 0.14);
+    color: #D98200;
+}
+
+.textbook-icon-box {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.set-card-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.set-card-info h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.set-card-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.set-tag-pill {
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+}
+
+.icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text-main);
+}
+
+.icon-btn.delete-btn:hover {
+    background: rgba(220, 38, 38, 0.08);
+    color: var(--danger);
+}
+
+.empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 36px 16px;
+    font-size: 15px;
+}
+
+/* === KULATÝ PŘEPÍNAČ (MODE SWITCHER) – VŽDY V JEDNÉ ŘADĚ === */
+.mode-switcher {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    background: var(--bg-card);
+    padding: 5px;
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-card);
+    margin-bottom: 18px;
+}
+
+.mode-switcher.sub-tabs {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.mode-btn {
+    border: none;
+    background: transparent;
+    padding: 10px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mode-btn.active {
+    background: var(--primary);
+    color: #FFFFFF;
+}
+
+/* === TVORBA SADY (MANUÁLNĚ / IMPORT, BUBLINY, OČÍSLOVANÉ KARTIČKY) === */
+.editor-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.editor-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-card);
+    padding: 20px 18px;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 18px;
+}
+
+.editor-card-minimal {
+    padding: 18px;
+}
+
+.quizlet-meta-input {
+    width: 100%;
+    border: none;
+    border-bottom: 2px solid var(--border);
+    border-radius: 0;
+    padding: 8px 2px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-main);
+    background: transparent;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.quizlet-meta-input:focus {
+    border-bottom-color: var(--primary);
+}
+
+.quizlet-meta-input.is-optional {
+    font-size: 14.5px;
+    font-weight: 400;
+    color: var(--text-muted);
+    border-bottom-width: 1.5px;
+}
+
+.quizlet-meta-input.is-optional:focus {
+    color: var(--text-main);
+    border-bottom-color: var(--primary);
+}
+
+.target-bubbles-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.target-bubble-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 15px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.target-bubble-btn:hover {
+    border-color: var(--primary);
+}
+
+.target-bubble-btn.is-active,
+.target-bubble-btn.is-selected {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFFFFF;
+}
+
+.bubble-subpanel {
+    background: var(--bg-subtle);
+    border-radius: 14px;
+    padding: 14px;
+}
+
+.creator-cards-stack {
+    margin-bottom: 18px;
+}
+
+.creator-cards-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.manual-slot-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-card);
+    padding: 16px;
+    box-shadow: var(--shadow-card);
+    border: 1px solid transparent;
+}
+
+.manual-slot-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.manual-slot-num {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text-muted);
+    background: var(--bg-subtle);
+    min-width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 7px;
+}
+
+.manual-slot-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pos-picker-trigger {
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.pos-picker-trigger:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.pos-picker-trigger.has-value {
+    background: var(--primary-soft);
+    border-color: transparent;
+    color: var(--primary);
+}
+
+.pos-picker-panel {
+    background: var(--bg-subtle);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 14px;
+}
+
+.pos-checkbox-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+}
+
+.pos-chip-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+.pos-chip-option input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.binyan-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+}
+
+.binyan-row label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.binyan-select {
+    flex: 1;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 13px;
+    outline: none;
+}
+
+.pos-tag {
+    display: inline-flex;
+    align-items: center;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    flex-shrink: 0;
+}
+
+.pos-tag-card {
+    margin-top: 10px;
+}
+
+.manual-slot-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.manual-slot-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.manual-slot-field label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--text-muted);
+}
+
+.manual-slot-input {
+    width: 100%;
+    border: none;
+    border-bottom: 2px solid var(--border);
+    border-radius: 0;
+    padding: 7px 2px;
+    font-size: 15px;
+    color: var(--text-main);
+    background: transparent;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.manual-slot-input:focus {
+    border-bottom-color: var(--primary);
+}
+
+.rtl-input {
+    direction: rtl;
+    text-align: right;
+    font-size: 18px;
+}
+
+.editor-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.editor-card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 14px;
+}
+
+.field-sublabel {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.inline-create-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.inline-create-row select {
+    flex: 1;
+}
+
+.form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 15px;
+    color: var(--text-main);
+    outline: none;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: var(--primary);
+    background: var(--bg-card);
+}
+
+.copy-prompt-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-subtle);
+    color: var(--primary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.copy-prompt-btn:hover {
+    background: var(--primary-soft);
+}
+
+.bulk-textarea {
+    width: 100%;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    padding: 12px 14px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text-main);
+    resize: vertical;
+    outline: none;
+}
+
+.bulk-textarea:focus {
+    border-color: var(--primary);
+    background: var(--bg-card);
+}
+
+.import-feedback {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--primary);
+    font-weight: 500;
+    min-height: 18px;
+}
+
+.draft-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.draft-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--bg-subtle);
+    padding: 12px 14px;
+    border-radius: 14px;
+    cursor: pointer;
+    border: 1px solid transparent;
+}
+
+.draft-item:hover {
+    border-color: var(--border);
+}
+
+.draft-item.is-editing {
+    display: block;
+    background: var(--bg-card);
+    border-color: var(--primary);
+    cursor: default;
+}
+
+.draft-edit-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.draft-edit-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 14.5px;
+    color: var(--text-main);
+    outline: none;
+}
+
+.draft-edit-input:focus {
+    border-color: var(--primary);
+    background: var(--bg-card);
+}
+
+.draft-edit-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.draft-item-text {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    flex: 1;
+}
+
+.draft-term-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.draft-term {
+    font-weight: 600;
+    font-size: 15px;
+}
+
+.draft-translation {
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+.draft-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.text-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.text-btn:hover {
+    color: var(--danger);
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: #FFFFFF;
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 14px 22px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(58, 36, 220, 0.25);
+}
+
+.btn-primary:hover {
+    background: var(--primary-hover);
+}
+
+.btn-secondary {
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.btn-secondary:hover {
+    background: #E9EEF7;
+}
+
+.btn-sm {
+    padding: 8px 14px;
+    font-size: 13px;
+}
+
+.full-width {
+    width: 100%;
+}
+
+/* === KNIHOVNA === */
+.library-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.sub-tabs {
+    margin-bottom: 18px;
+}
+
+/* === ČTVRTÁ ZÁLOŽKA: UČENÍ HUB === */
+.hub-scope-bubbles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.hub-scope-bubble {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 14px 8px;
+    border-radius: 16px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.hub-scope-bubble .icon {
+    color: var(--primary);
+}
+
+.hub-scope-bubble.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFFFFF;
+}
+
+.hub-scope-bubble.active .icon {
+    color: #FFFFFF;
+}
+
+.hub-bubble-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: #181C32;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+}
+
+.hub-selected-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.hub-chip {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+}
+
+.hub-lessons-quick {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.hub-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.hub-filter-pill {
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    border-radius: var(--radius-pill);
+    padding: 7px 13px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.hub-filter-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFFFFF;
+}
+
+.hub-summary {
+    margin-top: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.hub-save-bar {
+    margin-top: 20px;
+}
+
+/* Vyskakovací sheet pro rozsah */
+.hub-picker-sheet-panel {
+    max-height: 78vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.hub-picker-title-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.hub-picker-step {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.hub-picker-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 20px 10px;
+    border-bottom: 1px solid var(--border);
+}
+
+.hub-picker-list {
+    padding: 10px 20px 20px;
+    overflow-y: auto;
+    max-height: none;
+    flex: 1;
+}
+
+.hub-choice-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: var(--bg-subtle);
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+
+.hub-choice-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+    flex-shrink: 0;
+    cursor: pointer;
+}
 
-    if (binyan) {
-        const bOpt = getBinyanOption(binyan);
-        return bOpt ? bOpt.tag : binyan;
-    }
+.hub-choice-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
 
-    if (pos) {
-        const pOpt = getPosOption(pos);
-        return pOpt ? pOpt.abbr : pos;
-    }
+.hub-choice-title {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text-main);
+}
 
-    return '';
+.hub-choice-sub {
+    font-size: 12px;
+    color: var(--text-muted);
 }
 
-function formatCardMetaForExport(card) {
-    const parts = [];
-    if (card.pos) {
-        const pOpt = getPosOption(card.pos);
-        parts.push(pOpt ? pOpt.abbr : card.pos);
-    }
-    if (card.binyan) {
-        const bOpt = getBinyanOption(card.binyan);
-        parts.push(bOpt ? bOpt.tag : card.binyan);
-    }
-    return parts.join(' | ');
-}
-
-function formatCardsForExport(cards) {
-    if (!Array.isArray(cards)) return '';
-    return cards
-        .map(card => {
-            const term = String(card.term || '').trim();
-            const translation = String(card.translation || '').trim();
-            if (!term && !translation) return '';
-            const meta = formatCardMetaForExport(card);
-            return meta
-                ? `${term} - ${translation} | ${meta}`
-                : `${term} - ${translation}`;
-        })
-        .filter(Boolean)
-        .join('\n');
-}
-
-// === 1. DATOVÁ VRSTVA (UČEBNICE -> SLOŽKY / SADY) ===
-const STORAGE_KEY = 'limud_sets_v1';
-const FOLDERS_STORAGE_KEY = 'limud_folders_v1';
-const TEXTBOOKS_STORAGE_KEY = 'limud_textbooks_v1';
-const GUEST_DISMISSED_KEY = 'limud_guest_mode_v1';
-const LEITNER_MAX_BOX = 4;
-
-const RTL_SCRIPT_REGEX = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
-
-function isRtlText(sampleText) {
-    if (!sampleText) return false;
-    return RTL_SCRIPT_REGEX.test(String(sampleText));
-}
-
-// Sjednocené obrysové ikony (19px, stroke-width 1.75) – vějíř 3 kartiček dle vzoru
-const SET_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="12" height="16" rx="2.5" transform="rotate(-7 9 12)"/><path d="M15 5.2l3.8.8a2.5 2.5 0 0 1 1.9 3l-2.4 9.6a2.5 2.5 0 0 1-2.5 1.9"/><path d="M19.3 7.5l1.6.4a2.5 2.5 0 0 1 1.8 3l-1.9 7.6a2.5 2.5 0 0 1-2.4 1.9"/></svg>`;
-const FOLDER_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`;
-const TEXTBOOK_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`;
-
-let currentUserName = 'Já';
-let currentUserPhoto = '';
-
-const DEFAULT_SETS = [
-    {
-        id: 'demo-he-1',
-        title: 'Lekce 1 – Základy (ukázka)',
-        description: '',
-        author: 'Já',
-        lang: 'he',
-        textbookId: '',
-        lessonLabel: '',
-        folderIds: [],
-        lastStudied: Date.now(),
-        cards: [
-            { term: 'שָׁלוֹם', translation: 'ahoj / mír', context: 'שָׁלוֹם, מָה שְׁלוֹמְךָ?', pos: 'noun', binyan: '', starred: false, leitnerBox: 1, lastReviewed: 0 },
-            { term: 'תּוֹדָה', translation: 'děkuji', context: 'תּוֹדָה רַבָּה!', pos: 'noun', binyan: '', starred: false, leitnerBox: 1, lastReviewed: 0 },
-            { term: 'בּוֹקֶר טוֹב', translation: 'dobré ráno', context: 'בּוֹקֶר טוֹב לְכֻלָּם.', pos: 'noun', binyan: '', starred: false, leitnerBox: 1, lastReviewed: 0 },
-            { term: 'סֵפֶר', translation: 'kniha', context: 'זֶה סֵפֶר טוֹב.', pos: 'noun', binyan: '', starred: false, leitnerBox: 1, lastReviewed: 0 }
-        ]
-    }
-];
-
-function detectSetLang(setObj) {
-    if (!setObj) return 'other';
-    const cards = Array.isArray(setObj.cards) ? setObj.cards : [];
-    const rtlCount = cards.filter(c => isRtlText(c.term || '')).length;
-    if (rtlCount > 0) return 'rtl';
-    if ((setObj.lang === 'he' || setObj.lang === 'rtl') && cards.length === 0) return 'rtl';
-    return 'other';
-}
-
-function normalizeTextbooksArray(textbooks) {
-    if (!Array.isArray(textbooks)) return [];
-    return textbooks
-        .filter(tb => tb && tb.id && tb.title)
-        .map(tb => ({
-            id: String(tb.id),
-            title: String(tb.title),
-            lastOpened: Number(tb.lastOpened) || Date.now()
-        }));
-}
-
-function normalizeFoldersArray(folders) {
-    if (!Array.isArray(folders)) return [];
-    return folders
-        .filter(f => f && f.id && f.name)
-        .map(f => ({
-            id: String(f.id),
-            name: String(f.name),
-            lastOpened: Number(f.lastOpened) || Date.now()
-        }));
-}
-
-function normalizeSetsArray(sets) {
-    if (!Array.isArray(sets)) return [];
-    return sets.map(set => {
-        if (!Array.isArray(set.folderIds)) {
-            set.folderIds = set.folderId ? [set.folderId] : [];
-            delete set.folderId;
-        }
-        if (!set.author) {
-            set.author = currentUserName;
-        }
-        set.description = set.description ? String(set.description) : '';
-        set.textbookId = set.textbookId ? String(set.textbookId) : '';
-        set.lessonLabel = set.lessonLabel ? String(set.lessonLabel) : '';
-        set.cards = (set.cards || []).map(card => {
-            const binyan = card.binyan ? String(card.binyan) : '';
-            let pos = card.pos ? String(card.pos) : '';
-            if (!pos && binyan) pos = 'verb';
-            return {
-                ...card,
-                pos,
-                binyan,
-                sourceSetId: card.sourceSetId ? String(card.sourceSetId) : '',
-                sourceSetTitle: card.sourceSetTitle ? String(card.sourceSetTitle) : '',
-                starred: !!card.starred,
-                leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1)),
-                lastReviewed: Number(card.lastReviewed) || 0
-            };
-        });
-        set.lang = detectSetLang(set);
-        return set;
-    });
-}
-
-function loadSets() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SETS));
-        return DEFAULT_SETS;
-    }
-    try {
-        return normalizeSetsArray(JSON.parse(raw));
-    } catch {
-        return DEFAULT_SETS;
-    }
+/* Kolečko s fajfkou – výchozí bílé, při změně / výběru modré */
+.entity-sheet-check-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: #FFFFFF;
+    color: var(--text-main);
+    box-shadow: 0 2px 10px rgba(24, 28, 50, 0.1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-function loadFolders() {
-    try {
-        return normalizeFoldersArray(JSON.parse(localStorage.getItem(FOLDERS_STORAGE_KEY)) || []);
-    } catch {
-        return [];
-    }
+.entity-sheet-check-btn:hover {
+    background: var(--bg-subtle);
 }
 
-function loadTextbooks() {
-    try {
-        return normalizeTextbooksArray(JSON.parse(localStorage.getItem(TEXTBOOKS_STORAGE_KEY)) || []);
-    } catch {
-        return [];
-    }
+.entity-sheet-check-btn.is-ready,
+.entity-sheet-check-btn.is-confirmed,
+.entity-sheet-check-btn.is-active-click {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFFFFF;
 }
 
-function scheduleCloudSync() {
-    if (!currentUser || !db || !navigator.onLine) return;
-    clearTimeout(cloudSyncTimer);
-    cloudSyncTimer = setTimeout(() => {
-        const displayName = currentUserName && currentUserName !== 'Já'
-            ? currentUserName
-            : (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Uživatel'));
-        db.collection('users').doc(currentUser.uid).set({
-            uid: currentUser.uid,
-            displayName,
-            email: currentUser.email || '',
-            photoURL: currentUserPhoto || '',
-            sets: allSets,
-            folders: allFolders,
-            textbooks: allTextbooks,
-            updatedAt: Date.now()
-        }, { merge: true }).catch(err => {
-            console.error('Chyba synchronizace:', err);
-        });
-    }, 400);
-}
-
-function saveSets(sets) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sets));
-    scheduleCloudSync();
-}
-
-function saveFolders(folders) {
-    localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(folders));
-    scheduleCloudSync();
-}
-
-function saveTextbooks(textbooks) {
-    localStorage.setItem(TEXTBOOKS_STORAGE_KEY, JSON.stringify(textbooks));
-    scheduleCloudSync();
-}
-
-let allSets = loadSets();
-let allFolders = loadFolders();
-let allTextbooks = loadTextbooks();
-
-let currentSet = null;
-let isViewingExternalSet = false;
-let isHubFilteredSession = false;
-let currentTextbook = null;
-let currentFolder = null;
-let currentPublicProfile = null;
-let returnViewFromStudy = 'view-prehled';
-
-let currentCardIndex = 0;
-let currentStudyMode = 'list';
-let filterStarredOnly = false;
-let displayOption = 'both';
-let sortOption = 'original';
-let showCardSource = false;
-let hideCardPos = false;
-let isEditMode = false;
-let draftCards = [];
-let editingDraftIndex = null;
-let editingSetId = null;
-let cachedPublicUsers = [];
-
-// === TOAST OZNÁMENÍ ===
-let toastTimer = null;
-function showToast(message) {
-    const toast = document.getElementById('toast');
-    if (!toast) return;
-    toast.textContent = message;
-    toast.classList.remove('hidden');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
-}
-
-function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-    }[m]));
-}
-
-function getTextbookById(tbId) {
-    if (!tbId) return null;
-    return allTextbooks.find(tb => tb.id === tbId) || null;
-}
-
-function renderAvatarElement(containerEl, name, photoDataUrl) {
-    if (!containerEl) return;
-    const initial = (name || 'U').charAt(0).toUpperCase();
-    if (photoDataUrl) {
-        containerEl.innerHTML = `<img src="${photoDataUrl}" alt="${escapeHtml(name || 'Profil')}">`;
-    } else {
-        containerEl.textContent = initial;
-    }
+/* === DETAIL SADY / SLOŽKY / UČEBNICE === */
+.set-detail-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
 }
 
-// === 1B. UVÍTACÍ OBRAZOVKA, PŘIHLÁŠENÍ A REGISTRACE ===
-const authGateEl = document.getElementById('auth-gate');
-const authScreenWelcome = document.getElementById('auth-screen-welcome');
-const authScreenLogin = document.getElementById('auth-screen-login');
-const authScreenRegister = document.getElementById('auth-screen-register');
-
-const loginErrorEl = document.getElementById('login-error');
-const registerErrorEl = document.getElementById('register-error');
-const profileModal = document.getElementById('profile-modal');
-const termsModal = document.getElementById('terms-modal');
-const btnOpenProfile = document.getElementById('btn-open-profile');
-
-function openAuthScreen(screenName) {
-    if (!authGateEl) return;
-    loginErrorEl.classList.add('hidden');
-    registerErrorEl.classList.add('hidden');
-    authGateEl.classList.remove('hidden');
-    authScreenWelcome.classList.toggle('hidden', screenName !== 'welcome');
-    authScreenLogin.classList.toggle('hidden', screenName !== 'login');
-    authScreenRegister.classList.toggle('hidden', screenName !== 'register');
-}
-
-function closeAuthGate() {
-    if (authGateEl) authGateEl.classList.add('hidden');
-}
-
-document.getElementById('btn-welcome-start').addEventListener('click', () => openAuthScreen('register'));
-document.getElementById('btn-welcome-login').addEventListener('click', () => openAuthScreen('login'));
-document.getElementById('btn-welcome-guest').addEventListener('click', () => {
-    sessionStorage.setItem(GUEST_DISMISSED_KEY, '1');
-    closeAuthGate();
-});
-
-document.getElementById('btn-login-back').addEventListener('click', () => openAuthScreen('welcome'));
-document.getElementById('btn-register-back').addEventListener('click', () => openAuthScreen('welcome'));
-document.getElementById('btn-go-register').addEventListener('click', () => openAuthScreen('register'));
-document.getElementById('btn-go-login').addEventListener('click', () => openAuthScreen('login'));
-
-document.getElementById('btn-open-terms').addEventListener('click', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    termsModal.classList.remove('hidden');
-});
-document.getElementById('btn-close-terms').addEventListener('click', () => termsModal.classList.add('hidden'));
-
-document.querySelectorAll('[data-toggle-pass]').forEach(btn => {
-    btn.addEventListener('click', () => {
-        const input = document.getElementById(btn.dataset.togglePass);
-        if (!input) return;
-        input.type = input.type === 'password' ? 'text' : 'password';
-    });
-});
-
-function formatFirebaseAuthError(err) {
-    if (!err || !err.code) return 'Nepodařilo se dokončit akci. Zkus to prosím znovu.';
-    switch (err.code) {
-        case 'auth/invalid-credential':
-        case 'auth/wrong-password':
-        case 'auth/user-not-found':
-            return 'Špatný e-mail nebo heslo.';
-        case 'auth/email-already-in-use':
-            return 'Tento e-mail je už zaregistrovaný.';
-        case 'auth/weak-password':
-            return 'Heslo musí mít alespoň 6 znaků.';
-        case 'auth/invalid-email':
-            return 'Zadej platnou e-mailovou adresu.';
-        case 'auth/popup-blocked':
-            return 'Prohlížeč zablokoval vyskakovací okno Google přihlášení.';
-        case 'auth/unauthorized-domain':
-            return 'Tato doména zatím není povolená ve Firebase (Authorized domains).';
-        case 'auth/operation-not-allowed':
-            return 'Přihlášení přes Google není ve Firebase zapnuté.';
-        default:
-            return 'Chyba přihlášení: ' + err.message;
-    }
+.set-detail-left {
+    min-width: 0;
+    flex: 1;
 }
 
-async function handleGoogleAuth(errorTargetEl) {
-    if (!auth) return;
-    errorTargetEl.classList.add('hidden');
-    const provider = new firebase.auth.GoogleAuthProvider();
-    try {
-        await auth.signInWithPopup(provider);
-        closeAuthGate();
-        showToast('Přihlášení přes Google úspěšné.');
-    } catch (err) {
-        if (err.code === 'auth/popup-closed-by-user') return;
-        errorTargetEl.textContent = formatFirebaseAuthError(err);
-        errorTargetEl.classList.remove('hidden');
-    }
+.detail-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0 0 8px 0;
 }
 
-document.getElementById('btn-google-login').addEventListener('click', () => handleGoogleAuth(loginErrorEl));
-document.getElementById('btn-google-register').addEventListener('click', () => handleGoogleAuth(registerErrorEl));
-
-document.getElementById('form-login').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!auth) return;
-    loginErrorEl.classList.add('hidden');
-
-    const email = document.getElementById('login-email').value.trim();
-    const password = document.getElementById('login-password').value;
-
-    try {
-        await auth.signInWithEmailAndPassword(email, password);
-        document.getElementById('form-login').reset();
-        closeAuthGate();
-        showToast('Přihlášení úspěšné.');
-    } catch (err) {
-        loginErrorEl.textContent = formatFirebaseAuthError(err);
-        loginErrorEl.classList.remove('hidden');
-    }
-});
-
-document.getElementById('btn-forgot-password').addEventListener('click', async () => {
-    if (!auth) return;
-    loginErrorEl.classList.add('hidden');
-    const email = document.getElementById('login-email').value.trim();
-    if (!email) {
-        loginErrorEl.textContent = 'Zadej nejdřív svůj e-mail do pole výše.';
-        loginErrorEl.classList.remove('hidden');
-        document.getElementById('login-email').focus();
-        return;
-    }
-    try {
-        await auth.sendPasswordResetEmail(email);
-        showToast('Odkaz pro obnovu hesla byl odeslán na e-mail.');
-    } catch (err) {
-        loginErrorEl.textContent = formatFirebaseAuthError(err);
-        loginErrorEl.classList.remove('hidden');
-    }
-});
-
-document.getElementById('form-register').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!auth) return;
-    registerErrorEl.classList.add('hidden');
-
-    const email = document.getElementById('reg-email').value.trim();
-    const password = document.getElementById('reg-password').value;
-    const confirmPass = document.getElementById('reg-password-confirm').value;
-    const agreed = document.getElementById('reg-terms-checkbox').checked;
-
-    if (password !== confirmPass) {
-        registerErrorEl.textContent = 'Hesla se neshodují.';
-        registerErrorEl.classList.remove('hidden');
-        return;
-    }
-    if (!agreed) {
-        registerErrorEl.textContent = 'Pro vytvoření účtu potvrď souhlas se zpracováním údajů a podmínkami.';
-        registerErrorEl.classList.remove('hidden');
-        return;
-    }
+.detail-back-link:hover {
+    color: var(--primary);
+}
 
-    try {
-        await auth.createUserWithEmailAndPassword(email, password);
-        document.getElementById('form-register').reset();
-        closeAuthGate();
-        showToast('Účet vytvořen a přihlášen.');
-    } catch (err) {
-        registerErrorEl.textContent = formatFirebaseAuthError(err);
-        registerErrorEl.classList.remove('hidden');
-    }
-});
-
-// === ÚPRAVA PROFILU, FOTKA A OŘEZ DO KROUŽKU ===
-const profileViewPanel = document.getElementById('profile-view-panel');
-const profileEditPanel = document.getElementById('profile-edit-panel');
-const profileModalTitle = document.getElementById('profile-modal-title');
-const editProfileNameInput = document.getElementById('edit-profile-name');
-const editProfilePhotoInput = document.getElementById('edit-profile-photo-input');
-const editProfileFileName = document.getElementById('edit-profile-file-name');
-const photoCropBox = document.getElementById('photo-crop-box');
-const cropCanvas = document.getElementById('photo-crop-canvas');
-const cropCtx = cropCanvas ? cropCanvas.getContext('2d') : null;
-const cropZoomInput = document.getElementById('photo-crop-zoom');
-
-let cropSourceImg = null;
-let cropZoom = 1;
-let cropOffsetX = 0;
-let cropOffsetY = 0;
-let isDraggingCrop = false;
-let dragStartX = 0;
-let dragStartY = 0;
-let removePhotoRequested = false;
-
-function drawCropPreview() {
-    if (!cropSourceImg || !cropCtx || !cropCanvas) return;
-    const w = cropCanvas.width;
-    const h = cropCanvas.height;
-    cropCtx.clearRect(0, 0, w, h);
-
-    const imgRatio = cropSourceImg.width / cropSourceImg.height;
-    let baseW, baseH;
-    if (imgRatio > 1) {
-        baseH = h;
-        baseW = h * imgRatio;
-    } else {
-        baseW = w;
-        baseH = w / imgRatio;
-    }
+.set-detail-title {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 6px;
+    word-break: break-word;
+}
 
-    const drawW = baseW * cropZoom;
-    const drawH = baseH * cropZoom;
-
-    const maxOffsetX = Math.max(0, (drawW - w) / 2);
-    const maxOffsetY = Math.max(0, (drawH - h) / 2);
-    cropOffsetX = Math.max(-maxOffsetX, Math.min(maxOffsetX, cropOffsetX));
-    cropOffsetY = Math.max(-maxOffsetY, Math.min(maxOffsetY, cropOffsetY));
-
-    const drawX = (w - drawW) / 2 + cropOffsetX;
-    const drawY = (h - drawH) / 2 + cropOffsetY;
-
-    cropCtx.drawImage(cropSourceImg, drawX, drawY, drawW, drawH);
-}
-
-function exportCroppedAvatarDataUrl(size = 240) {
-    if (!cropSourceImg || !cropCanvas) return currentUserPhoto || '';
-    const outCanvas = document.createElement('canvas');
-    outCanvas.width = size;
-    outCanvas.height = size;
-    const outCtx = outCanvas.getContext('2d');
-
-    const imgRatio = cropSourceImg.width / cropSourceImg.height;
-    let baseW, baseH;
-    if (imgRatio > 1) {
-        baseH = size;
-        baseW = size * imgRatio;
-    } else {
-        baseW = size;
-        baseH = size / imgRatio;
-    }
+.set-detail-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+}
 
-    const scaleFactor = size / cropCanvas.width;
-    const drawW = baseW * cropZoom;
-    const drawH = baseH * cropZoom;
-    const drawX = (size - drawW) / 2 + (cropOffsetX * scaleFactor);
-    const drawY = (size - drawH) / 2 + (cropOffsetY * scaleFactor);
+.detail-dots-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-card);
+    color: var(--text-main);
+    box-shadow: var(--shadow-card);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
 
-    outCtx.drawImage(cropSourceImg, drawX, drawY, drawW, drawH);
-    return outCanvas.toDataURL('image/jpeg', 0.85);
+.detail-dots-btn:hover {
+    background: var(--bg-subtle);
 }
 
-if (cropZoomInput) {
-    cropZoomInput.addEventListener('input', () => {
-        cropZoom = parseFloat(cropZoomInput.value) || 1;
-        drawCropPreview();
-    });
+.external-set-banner {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+    box-shadow: var(--shadow-card);
 }
 
-function startCropDrag(clientX, clientY) {
-    if (!cropSourceImg) return;
-    isDraggingCrop = true;
-    dragStartX = clientX - cropOffsetX;
-    dragStartY = clientY - cropOffsetY;
+.edit-mode-bar {
+    background: var(--bg-card);
+    border: 1.5px solid var(--primary);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--shadow-card);
 }
 
-function moveCropDrag(clientX, clientY) {
-    if (!isDraggingCrop) return;
-    cropOffsetX = clientX - dragStartX;
-    cropOffsetY = clientY - dragStartY;
-    drawCropPreview();
+.edit-mode-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--primary);
 }
 
-function endCropDrag() {
-    isDraggingCrop = false;
+.edit-title-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main);
+    outline: none;
 }
 
-if (cropCanvas) {
-    cropCanvas.addEventListener('mousedown', (e) => startCropDrag(e.clientX, e.clientY));
-    cropCanvas.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 1) {
-            startCropDrag(e.touches[0].clientX, e.touches[0].clientY);
-        }
-    }, { passive: true });
+.edit-title-input:focus {
+    border-color: var(--primary);
+    background: var(--bg-card);
 }
-window.addEventListener('mousemove', (e) => moveCropDrag(e.clientX, e.clientY));
-window.addEventListener('mouseup', endCropDrag);
-window.addEventListener('touchmove', (e) => {
-    if (isDraggingCrop && e.touches.length === 1) {
-        moveCropDrag(e.touches[0].clientX, e.touches[0].clientY);
-    }
-}, { passive: true });
-window.addEventListener('touchend', endCropDrag);
-
-const btnPickPhotoFile = document.getElementById('btn-pick-photo-file');
-if (btnPickPhotoFile && editProfilePhotoInput) {
-    btnPickPhotoFile.addEventListener('click', () => editProfilePhotoInput.click());
-    editProfilePhotoInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        if (editProfileFileName) editProfileFileName.textContent = file.name;
-        removePhotoRequested = false;
-
-        const reader = new FileReader();
-        reader.onload = () => {
-            const img = new Image();
-            img.onload = () => {
-                cropSourceImg = img;
-                cropZoom = 1;
-                cropOffsetX = 0;
-                cropOffsetY = 0;
-                if (cropZoomInput) cropZoomInput.value = '1';
-                if (photoCropBox) photoCropBox.classList.remove('hidden');
-                drawCropPreview();
-            };
-            img.src = reader.result;
-        };
-        reader.readAsDataURL(file);
-    });
-}
-
-function setProfileEditMode(editing) {
-    if (!profileViewPanel || !profileEditPanel) return;
-    profileViewPanel.classList.toggle('hidden', editing);
-    profileEditPanel.classList.toggle('hidden', !editing);
-    if (profileModalTitle) {
-        profileModalTitle.textContent = editing ? 'Upravit profil' : 'Můj profil';
-    }
 
-    if (editing && editProfileNameInput) {
-        editProfileNameInput.value = currentUserName;
-        if (editProfilePhotoInput) editProfilePhotoInput.value = '';
-        if (editProfileFileName) {
-            editProfileFileName.textContent = currentUserPhoto ? 'Aktuální fotka nastavena' : 'Soubor nevybrán';
-        }
-        removePhotoRequested = false;
-
-        if (currentUserPhoto) {
-            const img = new Image();
-            img.onload = () => {
-                cropSourceImg = img;
-                cropZoom = 1;
-                cropOffsetX = 0;
-                cropOffsetY = 0;
-                if (cropZoomInput) cropZoomInput.value = '1';
-                if (photoCropBox) photoCropBox.classList.remove('hidden');
-                drawCropPreview();
-            };
-            img.src = currentUserPhoto;
-        } else {
-            cropSourceImg = null;
-            if (photoCropBox) photoCropBox.classList.add('hidden');
-        }
-    }
+/* Panel nástrojů v učení */
+.study-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
 }
 
-document.getElementById('btn-open-edit-profile')?.addEventListener('click', () => setProfileEditMode(true));
-document.getElementById('btn-cancel-edit-profile')?.addEventListener('click', () => setProfileEditMode(false));
-document.getElementById('btn-remove-profile-photo')?.addEventListener('click', () => {
-    removePhotoRequested = true;
-    cropSourceImg = null;
-    if (editProfilePhotoInput) editProfilePhotoInput.value = '';
-    if (editProfileFileName) editProfileFileName.textContent = 'Soubor nevybrán';
-    if (photoCropBox) photoCropBox.classList.add('hidden');
-    showToast('Fotka bude po uložení odstraněna.');
-});
-document.getElementById('btn-save-edit-profile')?.addEventListener('click', async () => {
-    const newName = editProfileNameInput ? editProfileNameInput.value.trim() : '';
-    if (!newName) {
-        showToast('Zadej prosím své jméno nebo přezdívku.');
-        if (editProfileNameInput) editProfileNameInput.focus();
-        return;
-    }
+.filter-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
 
-    currentUserName = newName;
-    if (removePhotoRequested) {
-        currentUserPhoto = '';
-    } else if (cropSourceImg) {
-        currentUserPhoto = exportCroppedAvatarDataUrl(240);
-    }
+.filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 8px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+}
 
-    if (currentUser && typeof currentUser.updateProfile === 'function') {
-        try {
-            await currentUser.updateProfile({ displayName: currentUserName });
-        } catch {}
-    }
+.filter-pill.active {
+    background: var(--primary);
+    color: #FFFFFF;
+}
 
-    renderAvatarElement(btnOpenProfile, currentUserName, currentUserPhoto);
-    btnOpenProfile.title = currentUserName;
-    renderAvatarElement(document.getElementById('profile-avatar-lg'), currentUserName, currentUserPhoto);
-    document.getElementById('profile-user-name').textContent = currentUserName;
-
-    scheduleCloudSync();
-    setProfileEditMode(false);
-    showToast('Profil uložen.');
-});
-
-btnOpenProfile.addEventListener('click', () => {
-    if (currentUser) {
-        setProfileEditMode(false);
-        profileModal.classList.remove('hidden');
-        loadPublicUsersForSearch();
-    } else {
-        openAuthScreen('welcome');
-    }
-});
-document.getElementById('btn-close-profile').addEventListener('click', () => profileModal.classList.add('hidden'));
-
-document.getElementById('btn-logout').addEventListener('click', async () => {
-    if (!auth) return;
-    await auth.signOut();
-    sessionStorage.removeItem(GUEST_DISMISSED_KEY);
-    profileModal.classList.add('hidden');
-    openAuthScreen('welcome');
-    showToast('Odhlášeno.');
-});
-
-async function handleDeleteAccountFlow() {
-    if (!auth || !currentUser) return;
-    if (!confirm('Opravdu chceš nevratně odstranit celý svůj profil i všechny sady v cloudu?')) return;
-
-    const uid = currentUser.uid;
-    try {
-        if (db) {
-            await db.collection('users').doc(uid).delete();
-        }
-        await currentUser.delete();
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(FOLDERS_STORAGE_KEY);
-        localStorage.removeItem(TEXTBOOKS_STORAGE_KEY);
-        sessionStorage.removeItem(GUEST_DISMISSED_KEY);
-        allSets = [];
-        allFolders = [];
-        allTextbooks = [];
-        profileModal.classList.add('hidden');
-        openAuthScreen('welcome');
-        showToast('Profil byl odstraněn.');
-    } catch (err) {
-        if (err.code === 'auth/requires-recent-login') {
-            alert('Z bezpečnostních důvodů se prosím nejprve odhlas, znovu přihlas a poté profil odstraň.');
-        } else {
-            showToast('Nepodařilo se odstranit profil: ' + err.message);
-        }
-    }
+.toolbar-selects {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-document.getElementById('btn-delete-account').addEventListener('click', handleDeleteAccountFlow);
-document.getElementById('btn-delete-account-edit')?.addEventListener('click', handleDeleteAccountFlow);
-
-// === 1C. VYHLEDÁVÁNÍ OSTATNÍCH UŽIVATELŮ A JEJICH SAD ===
-const searchUsersInput = document.getElementById('search-users-input');
-const usersSearchResults = document.getElementById('users-search-results');
-
-async function loadPublicUsersForSearch() {
-    if (!db || !usersSearchResults || !navigator.onLine) return;
-    try {
-        const snapshot = await db.collection('users').limit(50).get();
-        cachedPublicUsers = [];
-        snapshot.forEach(doc => {
-            const data = doc.data();
-            if (currentUser && doc.id === currentUser.uid) return;
-            const name = data.displayName || (data.email ? data.email.split('@')[0] : 'Uživatel');
-            const sets = normalizeSetsArray(data.sets || []);
-            cachedPublicUsers.push({
-                uid: doc.id,
-                displayName: name,
-                email: data.email || '',
-                photoURL: data.photoURL || '',
-                sets
-            });
-        });
-        renderUsersSearchResults(searchUsersInput ? searchUsersInput.value : '');
-    } catch (err) {
-        console.error('Chyba načítání uživatelů:', err);
-        usersSearchResults.innerHTML = '<div class="empty-state" style="font-size: 13px;">Nepodařilo se načíst uživatele.</div>';
-    }
+.dropdown {
+    position: relative;
 }
 
-function renderUsersSearchResults(filter = '') {
-    if (!usersSearchResults) return;
-    const q = normalizeForSearch(filter);
-    usersSearchResults.innerHTML = '';
+.toolbar-dropdown-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+}
 
-    const list = cachedPublicUsers.filter(u =>
-        !q ||
-        normalizeForSearch(u.displayName).includes(q) ||
-        normalizeForSearch(u.email).includes(q)
-    );
+.chevron-icon {
+    color: var(--text-muted);
+}
 
-    if (list.length === 0) {
-        usersSearchResults.innerHTML = '<div class="empty-state" style="font-size: 13px; padding: 6px 0;">Žádný další uživatel nenalezen.</div>';
-        return;
-    }
+.dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 215px;
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 6px;
+    box-shadow: 0 12px 28px rgba(24, 28, 50, 0.14);
+    z-index: 40;
+}
 
-    list.forEach(userObj => {
-        const item = document.createElement('div');
-        item.className = 'user-result-item';
-        const initial = userObj.displayName.charAt(0).toUpperCase();
-        const avatarHtml = userObj.photoURL
-            ? `<img src="${userObj.photoURL}" alt="${escapeHtml(userObj.displayName)}">`
-            : escapeHtml(initial);
-        item.innerHTML = `
-            <div class="user-result-left">
-                <div class="user-result-avatar">${avatarHtml}</div>
-                <div>
-                    <div class="user-result-name">${escapeHtml(userObj.displayName)}</div>
-                    <div class="user-result-sub">${userObj.sets.length} sad slovíček</div>
-                </div>
-            </div>
-            <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
-        `;
-        item.addEventListener('click', () => {
-            profileModal.classList.add('hidden');
-            openPublicUserProfile(userObj);
-        });
-        usersSearchResults.appendChild(item);
-    });
-}
-
-if (searchUsersInput) {
-    searchUsersInput.addEventListener('input', (e) => renderUsersSearchResults(e.target.value));
-}
-
-function openPublicUserProfile(userObj) {
-    currentPublicProfile = userObj;
-    document.getElementById('public-user-title').textContent = userObj.displayName;
-    document.getElementById('public-user-meta').textContent = `${userObj.sets.length} sad slovíček`;
-
-    const container = document.getElementById('public-user-sets-list');
-    container.innerHTML = '';
-
-    if (userObj.sets.length === 0) {
-        container.innerHTML = '<div class="empty-state centered">Tento uživatel zatím nemá žádné veřejné sady.</div>';
-    } else {
-        userObj.sets.forEach(set => {
-            const setCopy = JSON.parse(JSON.stringify(set));
-            setCopy.author = userObj.displayName;
-            container.appendChild(createExternalSetCardElement(setCopy, 'view-public-user'));
-        });
-    }
+.dropdown-item {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-radius: 11px;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    color: var(--text-main);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
 
-    showView('view-public-user');
-}
-
-document.getElementById('btn-public-user-back').addEventListener('click', () => {
-    currentPublicProfile = null;
-    showView('view-prehled');
-});
-
-function createExternalSetCardElement(set, sourceView) {
-    const card = document.createElement('div');
-    card.className = 'set-card';
-    card.innerHTML = `
-        <div class="set-card-left">
-            <div class="set-icon-box">${SET_OUTLINE_ICON}</div>
-            <div class="set-card-info">
-                <h3>${escapeHtml(set.title)}</h3>
-                <div class="set-card-meta">
-                    <span>Autor: ${escapeHtml(set.author || 'Neznámý')} • ${set.cards.length} slovíček</span>
-                </div>
-            </div>
-        </div>
-        <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
-    `;
-
-    card.addEventListener('click', () => {
-        returnViewFromStudy = sourceView;
-        openExternalStudyMode(set, { isHubSession: false });
-    });
-
-    return card;
-}
-
-function updateProfileUI(user) {
-    if (user) {
-        const displayName = currentUserName && currentUserName !== 'Já'
-            ? currentUserName
-            : (user.displayName || (user.email ? user.email.split('@')[0] : 'Uživatel'));
-        currentUserName = displayName;
-
-        btnOpenProfile.classList.add('is-logged-in');
-        btnOpenProfile.title = displayName;
-        renderAvatarElement(btnOpenProfile, displayName, currentUserPhoto);
-
-        renderAvatarElement(document.getElementById('profile-avatar-lg'), displayName, currentUserPhoto);
-        document.getElementById('profile-user-name').textContent = currentUserName;
-        document.getElementById('profile-user-email').textContent = user.email || '';
-    } else {
-        currentUserName = 'Já';
-        currentUserPhoto = '';
-        btnOpenProfile.textContent = 'Profil';
-        btnOpenProfile.classList.remove('is-logged-in');
-        btnOpenProfile.title = 'Profil';
-    }
+.dropdown-item .icon {
+    color: var(--text-muted);
 }
 
-function refreshActiveViewAfterSync() {
-    populateCreateSelectors();
-    const activeView = document.querySelector('.view.active');
-    if (!activeView) return;
-    if (activeView.id === 'view-prehled') renderRecent(document.getElementById('search-home').value);
-    else if (activeView.id === 'view-knihovna') renderLibrary(document.getElementById('search-library').value);
-    else if (activeView.id === 'view-uceni-hub') renderStudyHub();
-    else if (activeView.id === 'view-detail-ucebnice' && currentTextbook) openTextbookDetail(currentTextbook.id);
-    else if (activeView.id === 'view-detail-slozky' && currentFolder) openFolderDetail(currentFolder.id);
-    else if (activeView.id === 'view-uceni' && currentSet && !isEditMode && !isViewingExternalSet) {
-        const updated = allSets.find(s => s.id === currentSet.id);
-        if (updated) {
-            currentSet = updated;
-            renderSetHeaderDetails();
-            updateStarredCount();
-            renderStudyView();
-        }
-    }
+.dropdown-item:hover {
+    background: var(--bg-subtle);
 }
 
-// === 1D. OTEVŘENÍ SDÍLENÉ SADY Z ODKAZU (?share=...) ===
-async function checkSharedSetInUrl() {
-    const params = new URLSearchParams(window.location.search);
-    const shareId = params.get('share');
-    if (!shareId || !db || !navigator.onLine) return;
-
-    try {
-        const snap = await db.collection('sharedSets').doc(shareId).get();
-        if (!snap.exists) {
-            showToast('Sdílená sada nebyla nalezena.');
-            return;
-        }
-        const sharedSet = snap.data();
-        sharedSet.cards = Array.isArray(sharedSet.cards) ? sharedSet.cards : [];
-        returnViewFromStudy = 'view-prehled';
-        closeAuthGate();
-        openExternalStudyMode(sharedSet, { isHubSession: false });
-
-        window.history.replaceState({}, document.title, window.location.pathname);
-    } catch (err) {
-        console.error('Chyba načítání sdílené sady:', err);
-        showToast('Nepodařilo se načíst sdílenou sadu.');
-    }
+.dropdown-item.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
 }
 
-if (auth) {
-    auth.onAuthStateChanged((user) => {
-        if (unsubscribeUserDoc) {
-            unsubscribeUserDoc();
-            unsubscribeUserDoc = null;
-        }
-
-        currentUser = user;
-        updateProfileUI(user);
-
-        if (user && db) {
-            closeAuthGate();
-            const docRef = db.collection('users').doc(user.uid);
-            const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Uživatel');
-
-            unsubscribeUserDoc = docRef.onSnapshot((docSnap) => {
-                if (docSnap.metadata.hasPendingWrites) return;
-
-                if (docSnap.exists) {
-                    const data = docSnap.data();
-                    if (data.displayName) currentUserName = data.displayName;
-                    if (typeof data.photoURL === 'string') currentUserPhoto = data.photoURL;
-                    allSets = normalizeSetsArray(data.sets || []);
-                    allFolders = normalizeFoldersArray(data.folders || []);
-                    allTextbooks = normalizeTextbooksArray(data.textbooks || []);
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
-                    localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(allFolders));
-                    localStorage.setItem(TEXTBOOKS_STORAGE_KEY, JSON.stringify(allTextbooks));
-                    updateProfileUI(user);
-                    refreshActiveViewAfterSync();
-
-                    if (!data.displayName) {
-                        docRef.set({ uid: user.uid, displayName: fallbackName, email: user.email || '' }, { merge: true }).catch(() => {});
-                    }
-                } else {
-                    allSets.forEach(s => {
-                        if (!s.author || s.author === 'Já') s.author = currentUserName;
-                    });
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
-                    docRef.set({
-                        uid: user.uid,
-                        displayName: fallbackName,
-                        email: user.email || '',
-                        photoURL: currentUserPhoto || '',
-                        sets: allSets,
-                        folders: allFolders,
-                        textbooks: allTextbooks,
-                        updatedAt: Date.now()
-                    }).catch(err => console.error('Chyba prvního nahrání:', err));
-                }
-            }, (err) => {
-                console.error('Chyba načítání z cloudu:', err);
-            });
-        } else if (!sessionStorage.getItem(GUEST_DISMISSED_KEY) && !new URLSearchParams(window.location.search).get('share')) {
-            openAuthScreen('welcome');
-        }
-    });
-} else if (!sessionStorage.getItem(GUEST_DISMISSED_KEY)) {
-    openAuthScreen('welcome');
-}
-
-// === 2. NAVIGACE MEZI OBRAZOVKAMI A ROZBALOVACÍ SHEET '+' ===
-const navItems = document.querySelectorAll('.nav-item[data-target]');
-const views = document.querySelectorAll('.view');
-const bottomNav = document.getElementById('bottom-nav');
-
-const createSheetBackdrop = document.getElementById('create-sheet-backdrop');
-const btnNavCreateSheet = document.getElementById('btn-nav-create-sheet');
-
-const entitySheetBackdrop = document.getElementById('entity-create-sheet-backdrop');
-const entitySheetHeading = document.getElementById('entity-sheet-heading');
-const entitySheetIcon = document.getElementById('entity-sheet-icon');
-const entitySheetInput = document.getElementById('entity-sheet-input');
-let entitySheetKind = 'textbook';
-
-function syncEntitySheetCheckState() {
-    const btnConfirm = document.getElementById('btn-entity-sheet-confirm');
-    if (!btnConfirm || !entitySheetInput) return;
-    const hasName = entitySheetInput.value.trim().length > 0;
-    btnConfirm.classList.toggle('is-ready', hasName);
-    btnConfirm.classList.toggle('is-confirmed', hasName);
-}
-
-if (entitySheetInput) {
-    entitySheetInput.addEventListener('input', syncEntitySheetCheckState);
-}
-
-function syncNavHighlight() {
-    const sheetOpen = createSheetBackdrop && !createSheetBackdrop.classList.contains('hidden');
-    const activeView = document.querySelector('.view.active');
-    const activeViewId = activeView ? activeView.id : 'view-prehled';
-
-    if (sheetOpen) {
-        navItems.forEach(nav => nav.classList.remove('active'));
-        if (btnNavCreateSheet) btnNavCreateSheet.classList.add('active');
-    } else {
-        navItems.forEach(nav => nav.classList.toggle('active', nav.dataset.target === activeViewId));
-        if (btnNavCreateSheet) btnNavCreateSheet.classList.toggle('active', activeViewId === 'view-vytvorit');
-    }
+.dropdown-item.active .icon {
+    color: var(--primary);
 }
 
-function openCreateSheet() {
-    if (!createSheetBackdrop) return;
-    createSheetBackdrop.classList.remove('hidden');
-    syncNavHighlight();
+.dropdown-item.danger {
+    color: var(--danger);
 }
 
-function closeCreateSheet() {
-    if (!createSheetBackdrop) return;
-    createSheetBackdrop.classList.add('hidden');
-    syncNavHighlight();
+.dropdown-item.danger .icon {
+    color: var(--danger);
 }
 
-function openEntityCreateSheet(kind) {
-    entitySheetKind = kind === 'folder' ? 'folder' : 'textbook';
-    closeCreateSheet();
-    if (!entitySheetBackdrop) return;
+/* Režim SEZNAM */
+.study-word-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
 
-    if (entitySheetKind === 'folder') {
-        entitySheetHeading.textContent = 'Nová složka';
-        entitySheetInput.placeholder = 'Název složky';
-        entitySheetIcon.innerHTML = FOLDER_OUTLINE_ICON;
-    } else {
-        entitySheetHeading.textContent = 'Nová učebnice';
-        entitySheetInput.placeholder = 'Název učebnice';
-        entitySheetIcon.innerHTML = TEXTBOOK_OUTLINE_ICON;
-    }
+.word-list-card {
+    background: var(--bg-card);
+    border-radius: 18px;
+    padding: 15px 16px;
+    box-shadow: var(--shadow-card);
+}
 
-    entitySheetInput.value = '';
-    syncEntitySheetCheckState();
-    entitySheetBackdrop.classList.remove('hidden');
-    setTimeout(() => entitySheetInput.focus(), 30);
+.word-list-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
 }
 
-function closeEntityCreateSheet() {
-    if (!entitySheetBackdrop) return;
-    entitySheetBackdrop.classList.add('hidden');
+.word-list-top.rtl-top-row {
+    flex-direction: row-reverse;
 }
 
-function confirmEntityCreateSheet() {
-    const val = entitySheetInput ? entitySheetInput.value.trim() : '';
-    if (!val) {
-        showToast(entitySheetKind === 'folder' ? 'Zadej název složky.' : 'Zadej název učebnice.');
-        if (entitySheetInput) entitySheetInput.focus();
-        return;
-    }
+.word-list-term {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+}
 
-    if (entitySheetKind === 'folder') {
-        allFolders.unshift({ id: 'folder-' + Date.now(), name: val, lastOpened: Date.now() });
-        saveFolders(allFolders);
-        closeEntityCreateSheet();
-        showToast('Složka vytvořena.');
-    } else {
-        allTextbooks.unshift({ id: 'tb-' + Date.now(), title: val, lastOpened: Date.now() });
-        saveTextbooks(allTextbooks);
-        closeEntityCreateSheet();
-        showToast('Učebnice vytvořena.');
-    }
+.word-list-term.rtl-text.rtl-term-right {
+    font-size: 22px;
+    text-align: right;
+    width: 100%;
+}
 
-    populateCreateSelectors();
-    const activeView = document.querySelector('.view.active');
-    if (activeView && activeView.id === 'view-knihovna') {
-        renderLibrary(document.getElementById('search-library').value);
-    } else if (activeView && activeView.id === 'view-uceni-hub') {
-        renderStudyHub();
-    }
+.word-list-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
 }
 
-if (btnNavCreateSheet) {
-    btnNavCreateSheet.addEventListener('click', () => {
-        const isOpen = createSheetBackdrop && !createSheetBackdrop.classList.contains('hidden');
-        if (isOpen) closeCreateSheet();
-        else openCreateSheet();
-    });
-}
-
-document.getElementById('btn-close-create-sheet').addEventListener('click', closeCreateSheet);
-if (createSheetBackdrop) {
-    createSheetBackdrop.addEventListener('click', (e) => {
-        if (e.target === createSheetBackdrop) closeCreateSheet();
-    });
-}
-
-document.getElementById('btn-sheet-new-set').addEventListener('click', () => {
-    closeCreateSheet();
-    startNewSetCreator();
-    showView('view-vytvorit');
-});
-
-document.getElementById('btn-sheet-new-folder').addEventListener('click', () => {
-    openEntityCreateSheet('folder');
-});
-
-document.getElementById('btn-sheet-new-textbook').addEventListener('click', () => {
-    openEntityCreateSheet('textbook');
-});
-
-document.getElementById('btn-entity-sheet-cancel').addEventListener('click', closeEntityCreateSheet);
-document.getElementById('btn-entity-sheet-confirm').addEventListener('click', confirmEntityCreateSheet);
-if (entitySheetInput) {
-    entitySheetInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            confirmEntityCreateSheet();
-        }
-    });
-}
-if (entitySheetBackdrop) {
-    entitySheetBackdrop.addEventListener('click', (e) => {
-        if (e.target === entitySheetBackdrop) closeEntityCreateSheet();
-    });
-}
-
-function showView(viewId) {
-    closeCreateSheet();
-    views.forEach(v => v.classList.toggle('active', v.id === viewId));
-    syncNavHighlight();
-
-    const hideBottomNav = (
-        viewId === 'view-uceni' ||
-        viewId === 'view-detail-slozky' ||
-        viewId === 'view-detail-ucebnice' ||
-        viewId === 'view-public-user'
-    );
-    bottomNav.style.display = hideBottomNav ? 'none' : 'flex';
-
-    if (viewId === 'view-prehled') renderRecent(document.getElementById('search-home').value);
-    if (viewId === 'view-vytvorit') populateCreateSelectors();
-    if (viewId === 'view-knihovna') {
-        updateLibraryCreateButtons();
-        renderLibrary(document.getElementById('search-library').value);
-    }
-    if (viewId === 'view-uceni-hub') renderStudyHub();
-}
-
-navItems.forEach(item => {
-    item.addEventListener('click', () => {
-        currentTextbook = null;
-        currentFolder = null;
-        currentPublicProfile = null;
-        showView(item.dataset.target);
-    });
-});
-
-const subTabs = document.querySelectorAll('.sub-tab');
-function updateLibraryCreateButtons() {
-    const activeTabEl = document.querySelector('.sub-tab.active');
-    const activeSub = activeTabEl ? activeTabEl.dataset.subtab : 'ucebnice';
-    const btnNewTb = document.getElementById('btn-new-textbook-lib');
-    const btnNewFolder = document.getElementById('btn-new-folder-lib');
-    if (btnNewTb) btnNewTb.classList.toggle('hidden', activeSub !== 'ucebnice');
-    if (btnNewFolder) btnNewFolder.classList.toggle('hidden', activeSub !== 'slozky');
-}
-
-subTabs.forEach(tab => {
-    tab.addEventListener('click', () => {
-        subTabs.forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-        updateLibraryCreateButtons();
-        renderLibrary(document.getElementById('search-library').value);
-    });
-});
-
-// === 2B. ČTVRTÁ ZÁLOŽKA: UČENÍ HUB (BUBLINY ROZSAHU + SHEET + SLOVNÍ DRUHY / BINJANY) ===
-const hubState = {
-    selectedByTextbook: new Map(),
-    selectedByFolder: new Map(),
-    selectedStandaloneSets: new Set(),
-    selectedPosKeys: new Set(),
-    selectedBinyanKeys: new Set(),
-    picker: null
-};
-
-function getSetsForTextbookSorted(tbId) {
-    return allSets
-        .filter(s => String(s.textbookId || '') === String(tbId))
-        .sort((a, b) => (a.lessonLabel || a.title).localeCompare((b.lessonLabel || b.title), 'cs', { numeric: true }));
-}
-
-function getSetsForFolder(folderId) {
-    return allSets.filter(s => Array.isArray(s.folderIds) && s.folderIds.map(String).includes(String(folderId)));
-}
-
-function getStandaloneSets() {
-    return allSets.filter(s => {
-        const hasTextbook = Boolean(s.textbookId);
-        const hasFolder = Array.isArray(s.folderIds) && s.folderIds.length > 0;
-        return !hasTextbook && !hasFolder;
-    });
-}
-
-function getSelectedScopeSetIds() {
-    const ids = new Set();
-    hubState.selectedByTextbook.forEach(setIds => setIds.forEach(id => ids.add(String(id))));
-    hubState.selectedByFolder.forEach(setIds => setIds.forEach(id => ids.add(String(id))));
-    hubState.selectedStandaloneSets.forEach(id => ids.add(String(id)));
-    return ids;
-}
-
-function getHubScopeCardsPool() {
-    const selectedIds = getSelectedScopeSetIds();
-    const targetSets = selectedIds.size > 0
-        ? allSets.filter(s => selectedIds.has(String(s.id)))
-        : allSets;
-
-    const pool = [];
-    targetSets.forEach(setObj => {
-        (setObj.cards || []).forEach(c => {
-            pool.push({
-                term: c.term,
-                translation: c.translation,
-                context: c.context || '',
-                pos: c.pos || (c.binyan ? 'verb' : ''),
-                binyan: c.binyan || '',
-                sourceSetId: c.sourceSetId || setObj.id,
-                sourceSetTitle: c.sourceSetTitle || setObj.title || '',
-                starred: !!c.starred,
-                leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
-                lastReviewed: Number(c.lastReviewed) || 0
-            });
-        });
-    });
-    return pool;
-}
-
-function getAvailablePosEntries(pool) {
-    const counts = new Map();
-    pool.forEach(card => {
-        const key = card.pos || (card.binyan ? 'verb' : '');
-        if (!key) return;
-        counts.set(key, (counts.get(key) || 0) + 1);
-    });
-
-    return POS_OPTIONS
-        .filter(p => counts.has(p.key))
-        .map(p => ({ key: p.key, label: p.label, count: counts.get(p.key) }));
-}
-
-function getAvailableBinyanEntries(pool) {
-    const counts = new Map();
-    pool.forEach(card => {
-        if (!card.binyan) return;
-        const pos = card.pos || 'verb';
-        if (pos !== 'verb') return;
-        counts.set(card.binyan, (counts.get(card.binyan) || 0) + 1);
-    });
-
-    const entries = BINYAN_OPTIONS
-        .filter(b => counts.has(b.key))
-        .map(b => ({ key: b.key, label: b.tag, count: counts.get(b.key) }));
-
-    counts.forEach((count, key) => {
-        if (!entries.some(e => e.key === key)) {
-            entries.push({ key, label: key, count });
-        }
-    });
-
-    return entries;
-}
-
-function getHubFilteredCards() {
-    const pool = getHubScopeCardsPool();
-    return pool.filter(card => {
-        const posKey = card.pos || (card.binyan ? 'verb' : '');
-        const binyanKey = card.binyan || '';
-
-        if (hubState.selectedPosKeys.size > 0) {
-            if (!posKey || !hubState.selectedPosKeys.has(posKey)) return false;
-        }
-        if (hubState.selectedBinyanKeys.size > 0) {
-            if (!binyanKey || !hubState.selectedBinyanKeys.has(binyanKey)) return false;
-        }
-        return true;
-    });
-}
-
-function setHubBubbleBadge(btnId, badgeId, count) {
-    const btn = document.getElementById(btnId);
-    const badge = document.getElementById(badgeId);
-    if (btn) {
-        btn.classList.toggle('active', count > 0);
-        btn.setAttribute('aria-pressed', String(count > 0));
-    }
-    if (badge) {
-        badge.textContent = String(count);
-        badge.classList.toggle('hidden', count === 0);
-    }
+.word-list-translation {
+    font-size: 14.5px;
+    color: var(--text-muted);
+    text-align: left;
 }
 
-function renderStudyHub() {
-    let tbSetsCount = 0;
-    hubState.selectedByTextbook.forEach(setIds => { tbSetsCount += setIds.size; });
-
-    let folderSetsCount = 0;
-    hubState.selectedByFolder.forEach(setIds => { folderSetsCount += setIds.size; });
-
-    const standaloneCount = hubState.selectedStandaloneSets.size;
-
-    setHubBubbleBadge('btn-hub-bubble-textbook', 'hub-badge-textbook', tbSetsCount);
-    setHubBubbleBadge('btn-hub-bubble-folder', 'hub-badge-folder', folderSetsCount);
-    setHubBubbleBadge('btn-hub-bubble-set', 'hub-badge-set', standaloneCount);
-
-    const selectedSetIds = getSelectedScopeSetIds();
-    const chipsContainer = document.getElementById('hub-selected-scope-chips');
-    if (chipsContainer) {
-        chipsContainer.innerHTML = '';
-        const setMap = new Map(allSets.map(s => [String(s.id), s]));
-        selectedSetIds.forEach(setId => {
-            const s = setMap.get(String(setId));
-            if (!s) return;
-            const label = s.lessonLabel ? `${s.title} (${s.lessonLabel})` : s.title;
-            const chip = document.createElement('span');
-            chip.className = 'hub-chip';
-            chip.textContent = label;
-            chipsContainer.appendChild(chip);
-        });
-    }
+.word-list-translation.rtl-translation-left {
+    text-align: left;
+    color: var(--text-main);
+    font-weight: 500;
+}
 
-    const pool = getHubScopeCardsPool();
-    const posEntries = getAvailablePosEntries(pool);
-    const validPosKeys = new Set(posEntries.map(p => p.key));
-    Array.from(hubState.selectedPosKeys).forEach(k => {
-        if (!validPosKeys.has(k)) hubState.selectedPosKeys.delete(k);
-    });
-
-    const posListEl = document.getElementById('hub-pos-list');
-    if (posListEl) {
-        posListEl.innerHTML = '';
-        if (posEntries.length === 0) {
-            posListEl.innerHTML = '<span class="field-sublabel">Žádné slovní druhy ve zvoleném rozsahu.</span>';
-        } else {
-            posEntries.forEach(entry => {
-                const pill = document.createElement('button');
-                pill.type = 'button';
-                pill.className = `hub-filter-pill${hubState.selectedPosKeys.has(entry.key) ? ' active' : ''}`;
-                pill.textContent = `${entry.label} (${entry.count})`;
-                pill.addEventListener('click', () => {
-                    if (hubState.selectedPosKeys.has(entry.key)) hubState.selectedPosKeys.delete(entry.key);
-                    else hubState.selectedPosKeys.add(entry.key);
-                    renderStudyHub();
-                });
-                posListEl.appendChild(pill);
-            });
-        }
-    }
+.leitner-badge-inline {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border-radius: 999px;
+    padding: 1px 7px;
+    margin-right: 7px;
+    vertical-align: middle;
+}
 
-    const binyanEntries = getAvailableBinyanEntries(pool);
-    const validBinyanKeys = new Set(binyanEntries.map(b => b.key));
-    Array.from(hubState.selectedBinyanKeys).forEach(k => {
-        if (!validBinyanKeys.has(k)) hubState.selectedBinyanKeys.delete(k);
-    });
-
-    const hasVerbSelected = hubState.selectedPosKeys.has('verb');
-    const stemsSectionEl = document.getElementById('hub-verb-stems-section');
-    const stemsListEl = document.getElementById('hub-verb-stems-list');
-
-    if (stemsSectionEl && stemsListEl) {
-        const showStems = binyanEntries.length > 0 || hasVerbSelected;
-        stemsSectionEl.classList.toggle('hidden', !showStems);
-        stemsListEl.innerHTML = '';
-
-        const itemsToRender = binyanEntries.length > 0
-            ? binyanEntries
-            : BINYAN_OPTIONS.map(b => ({ key: b.key, label: b.tag, count: 0 }));
-
-        itemsToRender.forEach(entry => {
-            const pill = document.createElement('button');
-            pill.type = 'button';
-            pill.className = `hub-filter-pill${hubState.selectedBinyanKeys.has(entry.key) ? ' active' : ''}`;
-            pill.textContent = entry.count > 0 ? `${entry.label} (${entry.count})` : entry.label;
-            pill.addEventListener('click', () => {
-                if (hubState.selectedBinyanKeys.has(entry.key)) hubState.selectedBinyanKeys.delete(entry.key);
-                else hubState.selectedBinyanKeys.add(entry.key);
-                renderStudyHub();
-            });
-            stemsListEl.appendChild(pill);
-        });
-    }
+.source-link-tag {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border: none;
+    border-radius: 999px;
+    padding: 2px 9px;
+    cursor: pointer;
+}
 
-    const filteredCards = getHubFilteredCards();
-    const summaryEl = document.getElementById('hub-selection-summary');
-    if (summaryEl) {
-        const scopeLabel = selectedSetIds.size > 0
-            ? `${selectedSetIds.size} sad / lekcí`
-            : 'všechny sady';
-        summaryEl.textContent = `Vybráno: ${scopeLabel} • ${filteredCards.length} slovíček`;
-    }
+.is-masked {
+    background: var(--bg-subtle);
+    color: transparent !important;
+    border-radius: 8px;
+    padding: 2px 8px;
+    user-select: none;
+    cursor: pointer;
+    position: relative;
 }
 
-/* ---------- VYSKAKOVACÍ SHEET PRO ROZSAH ---------- */
-function setPickerConfirmVisualState(changed) {
-    const btnConfirm = document.getElementById('btn-hub-picker-confirm');
-    if (!btnConfirm) return;
-    btnConfirm.classList.toggle('is-ready', !!changed);
-    btnConfirm.classList.toggle('is-confirmed', !!changed);
+.is-masked::after {
+    content: "Kliknutím zobrazíš";
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
 }
 
-function hasPickerSelectionChanged(picker) {
-    if (!picker || !Array.isArray(picker.initialIds)) return false;
-    const currentSorted = Array.from(picker.draftSet).map(String).sort();
-    const initialSorted = picker.initialIds.map(String).sort();
-    if (currentSorted.length !== initialSorted.length) return true;
-    return currentSorted.some((val, idx) => val !== initialSorted[idx]);
+.is-masked.is-revealed {
+    background: transparent;
+    color: var(--text-main) !important;
+    padding-left: 0;
+    padding-right: 0;
 }
 
-function refreshPickerConfirmButton() {
-    setPickerConfirmVisualState(hasPickerSelectionChanged(hubState.picker));
+.is-masked.is-revealed::after {
+    display: none;
 }
 
-function openHubPicker(config) {
-    hubState.picker = {
-        ...config,
-        initialIds: Array.from(config.draftSet).map(String)
-    };
-    const backdrop = document.getElementById('hub-picker-sheet-backdrop');
-    if (!backdrop) return;
-    refreshPickerConfirmButton();
-    backdrop.classList.remove('hidden');
-    renderHubPicker();
+.inline-edit-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 15px;
+    color: var(--text-main);
+    margin-bottom: 8px;
+    outline: none;
 }
 
-function closeHubPicker() {
-    hubState.picker = null;
-    setPickerConfirmVisualState(false);
-    const backdrop = document.getElementById('hub-picker-sheet-backdrop');
-    if (backdrop) backdrop.classList.add('hidden');
+.inline-edit-input:focus {
+    border-color: var(--primary);
+    background: var(--bg-card);
 }
 
-function getHubPickerItems() {
-    const picker = hubState.picker;
-    if (!picker) return [];
+.word-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+}
 
-    if (picker.type === 'textbooks') {
-        return allTextbooks.map(tb => ({
-            id: String(tb.id),
-            title: tb.title,
-            subtitle: `${getSetsForTextbookSorted(tb.id).length} lekcí / sad`
-        }));
-    }
+/* Hvězdička */
+.star-btn {
+    background: transparent;
+    border: none;
+    color: #CBD5E1;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
 
-    if (picker.type === 'textbook-lessons') {
-        const tbId = picker.queueIds[picker.stepIndex];
-        return getSetsForTextbookSorted(tbId).map(s => ({
-            id: String(s.id),
-            title: s.lessonLabel ? `${s.lessonLabel} – ${s.title}` : s.title,
-            subtitle: `${(s.cards || []).length} slovíček`
-        }));
-    }
+.star-btn:hover {
+    background: var(--bg-subtle);
+}
 
-    if (picker.type === 'folders') {
-        return allFolders.map(f => ({
-            id: String(f.id),
-            title: f.name,
-            subtitle: `${getSetsForFolder(f.id).length} sad`
-        }));
-    }
+.star-btn.is-starred {
+    color: var(--star-active);
+}
 
-    if (picker.type === 'folder-sets') {
-        const folderId = picker.queueIds[picker.stepIndex];
-        return getSetsForFolder(folderId).map(s => ({
-            id: String(s.id),
-            title: s.title,
-            subtitle: `${(s.cards || []).length} slovíček`
-        }));
-    }
+.star-btn.is-starred svg {
+    fill: var(--star-active);
+}
 
-    if (picker.type === 'standalone-sets') {
-        return getStandaloneSets().map(s => ({
-            id: String(s.id),
-            title: s.title,
-            subtitle: `${(s.cards || []).length} slovíček`
-        }));
-    }
+/* Režim KARTIČKY */
+.flashcard-scene {
+    perspective: 1000px;
+    height: 300px;
+    margin-bottom: 16px;
+}
 
-    return [];
+.flashcard {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    cursor: pointer;
 }
 
-function syncHubPickerToolbar(items) {
-    const picker = hubState.picker;
-    if (!picker) return;
+.flashcard.is-flipped {
+    transform: rotateY(180deg);
+}
 
-    const countEl = document.getElementById('hub-picker-count-label');
-    const toggleAllBtn = document.getElementById('btn-hub-picker-toggle-all');
+.flashcard-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    background: var(--bg-card);
+    border-radius: 24px;
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
 
-    if (countEl) countEl.textContent = `Vybráno: ${picker.draftSet.size}`;
-    if (toggleAllBtn) {
-        const allIds = items.map(i => i.id);
-        const allChecked = allIds.length > 0 && allIds.every(id => picker.draftSet.has(id));
-        toggleAllBtn.textContent = allChecked ? 'Zrušit vše' : 'Vybrat vše';
-    }
-    refreshPickerConfirmButton();
-}
-
-function renderHubPicker() {
-    const picker = hubState.picker;
-    if (!picker) return;
-
-    const titleEl = document.getElementById('hub-picker-sheet-title');
-    const stepEl = document.getElementById('hub-picker-sheet-step');
-    const listEl = document.getElementById('hub-picker-sheet-list');
-    const toggleAllBtn = document.getElementById('btn-hub-picker-toggle-all');
-
-    if (picker.type === 'textbooks') {
-        titleEl.textContent = 'Vyber učebnice';
-        stepEl.classList.add('hidden');
-    } else if (picker.type === 'textbook-lessons') {
-        const tb = getTextbookById(picker.queueIds[picker.stepIndex]);
-        titleEl.textContent = tb ? tb.title : 'Lekce učebnice';
-        stepEl.textContent = `Učebnice ${picker.stepIndex + 1} z ${picker.queueIds.length}`;
-        stepEl.classList.toggle('hidden', picker.queueIds.length <= 1);
-    } else if (picker.type === 'folders') {
-        titleEl.textContent = 'Vyber složky';
-        stepEl.classList.add('hidden');
-    } else if (picker.type === 'folder-sets') {
-        const f = allFolders.find(item => String(item.id) === String(picker.queueIds[picker.stepIndex]));
-        titleEl.textContent = f ? f.name : 'Sady ve složce';
-        stepEl.textContent = `Složka ${picker.stepIndex + 1} z ${picker.queueIds.length}`;
-        stepEl.classList.toggle('hidden', picker.queueIds.length <= 1);
-    } else if (picker.type === 'standalone-sets') {
-        titleEl.textContent = 'Sady mimo složku';
-        stepEl.classList.add('hidden');
-    }
+.flashcard-back {
+    transform: rotateY(180deg);
+}
 
-    const items = getHubPickerItems();
-    listEl.innerHTML = '';
-
-    if (items.length === 0) {
-        listEl.innerHTML = '<div class="empty-state">Zde zatím nejsou žádné položky.</div>';
-    } else {
-        items.forEach(item => {
-            const checked = picker.draftSet.has(item.id);
-            const label = document.createElement('label');
-            label.className = 'hub-choice-row';
-            label.innerHTML = `
-                <input type="checkbox" value="${escapeHtml(item.id)}" ${checked ? 'checked' : ''}>
-                <span class="hub-choice-main">
-                    <span class="hub-choice-title">${escapeHtml(item.title)}</span>
-                    <span class="hub-choice-sub">${escapeHtml(item.subtitle)}</span>
-                </span>
-            `;
-            const input = label.querySelector('input[type="checkbox"]');
-            input.addEventListener('change', () => {
-                if (input.checked) picker.draftSet.add(item.id);
-                else picker.draftSet.delete(item.id);
-                syncHubPickerToolbar(items);
-            });
-            listEl.appendChild(label);
-        });
-    }
+.leitner-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
 
-    syncHubPickerToolbar(items);
-
-    if (toggleAllBtn) {
-        toggleAllBtn.onclick = () => {
-            const allIds = items.map(i => i.id);
-            const allChecked = allIds.length > 0 && allIds.every(id => picker.draftSet.has(id));
-            if (allChecked) allIds.forEach(id => picker.draftSet.delete(id));
-            else allIds.forEach(id => picker.draftSet.add(id));
-            renderHubPicker();
-        };
-    }
+.card-star-pos {
+    position: absolute;
+    top: 14px;
+    right: 14px;
 }
 
-function confirmHubPicker() {
-    const picker = hubState.picker;
-    if (!picker) return;
-
-    if (picker.type === 'textbooks') {
-        const chosenTbIds = Array.from(picker.draftSet);
-        Array.from(hubState.selectedByTextbook.keys()).forEach(existingId => {
-            if (!chosenTbIds.includes(String(existingId))) {
-                hubState.selectedByTextbook.delete(existingId);
-            }
-        });
-        if (chosenTbIds.length === 0) {
-            closeHubPicker();
-            renderStudyHub();
-            return;
-        }
-        const firstTbId = chosenTbIds[0];
-        openHubPicker({
-            type: 'textbook-lessons',
-            stepIndex: 0,
-            queueIds: chosenTbIds,
-            draftSet: new Set(hubState.selectedByTextbook.get(firstTbId) || [])
-        });
-        return;
-    }
+.card-term {
+    font-size: 28px;
+    font-weight: 700;
+}
 
-    if (picker.type === 'textbook-lessons') {
-        const currentTbId = picker.queueIds[picker.stepIndex];
-        hubState.selectedByTextbook.set(String(currentTbId), new Set(picker.draftSet));
-        const nextStep = picker.stepIndex + 1;
-        if (nextStep < picker.queueIds.length) {
-            const nextTbId = picker.queueIds[nextStep];
-            openHubPicker({
-                type: 'textbook-lessons',
-                stepIndex: nextStep,
-                queueIds: picker.queueIds,
-                draftSet: new Set(hubState.selectedByTextbook.get(nextTbId) || [])
-            });
-            return;
-        }
-        closeHubPicker();
-        renderStudyHub();
-        return;
-    }
+.card-term.rtl-text {
+    font-size: 40px;
+}
 
-    if (picker.type === 'folders') {
-        const chosenFolderIds = Array.from(picker.draftSet);
-        Array.from(hubState.selectedByFolder.keys()).forEach(existingId => {
-            if (!chosenFolderIds.includes(String(existingId))) {
-                hubState.selectedByFolder.delete(existingId);
-            }
-        });
-        if (chosenFolderIds.length === 0) {
-            closeHubPicker();
-            renderStudyHub();
-            return;
-        }
-        const firstFolderId = chosenFolderIds[0];
-        openHubPicker({
-            type: 'folder-sets',
-            stepIndex: 0,
-            queueIds: chosenFolderIds,
-            draftSet: new Set(hubState.selectedByFolder.get(firstFolderId) || [])
-        });
-        return;
-    }
+.card-translation {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 10px;
+}
 
-    if (picker.type === 'folder-sets') {
-        const currentFolderId = picker.queueIds[picker.stepIndex];
-        hubState.selectedByFolder.set(String(currentFolderId), new Set(picker.draftSet));
-        const nextStep = picker.stepIndex + 1;
-        if (nextStep < picker.queueIds.length) {
-            const nextFolderId = picker.queueIds[nextStep];
-            openHubPicker({
-                type: 'folder-sets',
-                stepIndex: nextStep,
-                queueIds: picker.queueIds,
-                draftSet: new Set(hubState.selectedByFolder.get(nextFolderId) || [])
-            });
-            return;
-        }
-        closeHubPicker();
-        renderStudyHub();
-        return;
-    }
+.card-context {
+    font-size: 15px;
+    color: var(--text-muted);
+}
 
-    if (picker.type === 'standalone-sets') {
-        hubState.selectedStandaloneSets = new Set(picker.draftSet);
-        closeHubPicker();
-        renderStudyHub();
-    }
+.card-context.rtl-text {
+    font-size: 20px;
 }
 
-function buildHubSessionTitle() {
-    const parts = [];
-    if (hubState.selectedPosKeys.size > 0) {
-        const posNames = Array.from(hubState.selectedPosKeys).map(k => {
-            const p = getPosOption(k);
-            return p ? p.label : k;
-        });
-        parts.push(posNames.join(', '));
-    }
-    if (hubState.selectedBinyanKeys.size > 0) {
-        const stemNames = Array.from(hubState.selectedBinyanKeys).map(k => {
-            const b = getBinyanOption(k);
-            return b ? b.tag : k;
-        });
-        parts.push(stemNames.join(', '));
-    }
-    const scopeIds = getSelectedScopeSetIds();
-    const scopeText = scopeIds.size > 0 ? `${scopeIds.size} sad` : 'Všechny sady';
-    return parts.length > 0 ? `${parts.join(' • ')} (${scopeText})` : `Procvičování (${scopeText})`;
-}
-
-document.getElementById('btn-hub-bubble-textbook')?.addEventListener('click', () => {
-    openHubPicker({
-        type: 'textbooks',
-        stepIndex: 0,
-        queueIds: [],
-        draftSet: new Set(hubState.selectedByTextbook.keys())
-    });
-});
-
-document.getElementById('btn-hub-bubble-folder')?.addEventListener('click', () => {
-    openHubPicker({
-        type: 'folders',
-        stepIndex: 0,
-        queueIds: [],
-        draftSet: new Set(hubState.selectedByFolder.keys())
-    });
-});
-
-document.getElementById('btn-hub-bubble-set')?.addEventListener('click', () => {
-    openHubPicker({
-        type: 'standalone-sets',
-        stepIndex: 0,
-        queueIds: [],
-        draftSet: new Set(hubState.selectedStandaloneSets)
-    });
-});
-
-document.getElementById('btn-hub-picker-cancel')?.addEventListener('click', closeHubPicker);
-document.getElementById('btn-hub-picker-confirm')?.addEventListener('click', confirmHubPicker);
-document.getElementById('hub-picker-sheet-backdrop')?.addEventListener('click', (e) => {
-    if (e.target === e.currentTarget) closeHubPicker();
-});
-
-document.getElementById('btn-pos-select-all')?.addEventListener('click', () => {
-    hubState.selectedPosKeys = new Set(getAvailablePosEntries(getHubScopeCardsPool()).map(p => p.key));
-    renderStudyHub();
-});
-
-document.getElementById('btn-pos-clear-all')?.addEventListener('click', () => {
-    hubState.selectedPosKeys.clear();
-    renderStudyHub();
-});
-
-document.getElementById('btn-stem-select-all')?.addEventListener('click', () => {
-    const available = getAvailableBinyanEntries(getHubScopeCardsPool()).map(b => b.key);
-    hubState.selectedBinyanKeys = new Set(available.length > 0 ? available : BINYAN_OPTIONS.map(b => b.key));
-    renderStudyHub();
-});
-
-document.getElementById('btn-stem-clear-all')?.addEventListener('click', () => {
-    hubState.selectedBinyanKeys.clear();
-    renderStudyHub();
-});
-
-document.getElementById('btn-hub-start')?.addEventListener('click', () => {
-    const cards = getHubFilteredCards();
-    if (cards.length === 0) {
-        showToast('Vybraným filtrům neodpovídají žádná slovíčka.');
-        return;
-    }
+.card-hint {
+    position: absolute;
+    bottom: 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
 
-    const sessionSet = {
-        id: 'hub-session-' + Date.now(),
-        title: buildHubSessionTitle(),
-        description: '',
-        author: currentUserName,
-        lang: 'other',
-        textbookId: '',
-        lessonLabel: '',
-        folderIds: [],
-        lastStudied: Date.now(),
-        cards
-    };
-    sessionSet.lang = detectSetLang(sessionSet);
-
-    returnViewFromStudy = 'view-uceni-hub';
-    openExternalStudyMode(sessionSet, { isHubSession: true });
-    setStudyMode('flashcards');
-});
-
-// === 3. VYKRESLOVÁNÍ UČEBNIC, SLOŽEK A SAD + VYHLEDÁVÁNÍ ===
-function normalizeForSearch(text) {
-    if (!text) return '';
-    return text
-        .normalize('NFD')
-        .replace(/[\u0591-\u05C7\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim();
-}
-
-function setMatchesQuery(set, normalizedQuery) {
-    if (!normalizedQuery) return true;
-    if (normalizeForSearch(set.title).includes(normalizedQuery)) return true;
-    if (normalizeForSearch(set.description).includes(normalizedQuery)) return true;
-    if (normalizeForSearch(set.lessonLabel).includes(normalizedQuery)) return true;
-    const tb = getTextbookById(set.textbookId);
-    if (tb && normalizeForSearch(tb.title).includes(normalizedQuery)) return true;
-    return set.cards.some(c =>
-        normalizeForSearch(c.term).includes(normalizedQuery) ||
-        normalizeForSearch(c.translation).includes(normalizedQuery) ||
-        normalizeForSearch(c.context).includes(normalizedQuery)
-    );
-}
-
-function createTextbookCardElement(tb) {
-    const setsCount = allSets.filter(s => s.textbookId === tb.id).length;
-
-    const card = document.createElement('div');
-    card.className = 'set-card';
-    card.innerHTML = `
-        <div class="set-card-left">
-            <div class="textbook-icon-box">${TEXTBOOK_OUTLINE_ICON}</div>
-            <div class="set-card-info">
-                <h3>${escapeHtml(tb.title)}</h3>
-                <div class="set-card-meta"><span>${setsCount} sad</span></div>
-            </div>
-        </div>
-        <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
-    `;
-    card.addEventListener('click', () => openTextbookDetail(tb.id));
-    return card;
-}
-
-function createSetCardElement(set, sourceView = 'view-prehled') {
-    const card = document.createElement('div');
-    card.className = 'set-card';
-    const tb = getTextbookById(set.textbookId);
-
-    let tagsHtml = '';
-    if (tb) {
-        const label = set.lessonLabel
-            ? `${tb.title} • ${set.lessonLabel}`
-            : tb.title;
-        tagsHtml += `<span class="set-tag-pill">${escapeHtml(label)}</span>`;
-    }
+/* Tlačítka Leitnerova systému */
+.leitner-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+}
 
-    card.innerHTML = `
-        <div class="set-card-left">
-            <div class="set-icon-box">${SET_OUTLINE_ICON}</div>
-            <div class="set-card-info">
-                <h3>${escapeHtml(set.title)}</h3>
-                <div class="set-card-meta">
-                    ${tagsHtml}
-                    <span>${set.cards.length} slovíček</span>
-                </div>
-            </div>
-        </div>
-        <button class="icon-btn delete-btn" title="Smazat sadu" aria-label="Smazat sadu">
-            <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-        </button>
-    `;
-
-    card.addEventListener('click', (e) => {
-        if (e.target.closest('.delete-btn')) {
-            e.stopPropagation();
-            if (confirm(`Opravdu chceš smazat sadu "${set.title}"?`)) {
-                allSets = allSets.filter(s => s.id !== set.id);
-                saveSets(allSets);
-                showToast('Sada smazána.');
-                if (sourceView === 'view-detail-slozky' && currentFolder) openFolderDetail(currentFolder.id);
-                else if (sourceView === 'view-detail-ucebnice' && currentTextbook) openTextbookDetail(currentTextbook.id);
-                else { renderRecent(); renderLibrary(); }
-            }
-            return;
-        }
-        returnViewFromStudy = sourceView;
-        openStudyMode(set.id);
-    });
-
-    return card;
-}
-
-function createFolderCardElement(folder, sourceView = 'view-knihovna') {
-    const count = allSets.filter(s => s.folderIds.includes(folder.id)).length;
-
-    const card = document.createElement('div');
-    card.className = 'set-card';
-    card.innerHTML = `
-        <div class="set-card-left">
-            <div class="folder-icon-box">${FOLDER_OUTLINE_ICON}</div>
-            <div class="set-card-info">
-                <h3>${escapeHtml(folder.name)}</h3>
-                <div class="set-card-meta"><span>${count} sad</span></div>
-            </div>
-        </div>
-        <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
-    `;
-    card.addEventListener('click', () => openFolderDetail(folder.id, sourceView));
-    return card;
-}
-
-function renderRecent(filter = '') {
-    const container = document.getElementById('recent-list');
-    container.innerHTML = '';
-
-    const query = normalizeForSearch(filter);
-    const matchedTextbooks = query
-        ? allTextbooks.filter(tb => normalizeForSearch(tb.title).includes(query))
-        : [];
-    const matchedFolders = query
-        ? allFolders.filter(f => normalizeForSearch(f.name).includes(query))
-        : [];
-    const matchedSets = allSets
-        .filter(s => setMatchesQuery(s, query))
-        .sort((a, b) => (b.lastStudied || 0) - (a.lastStudied || 0));
-
-    if (matchedTextbooks.length === 0 && matchedFolders.length === 0 && matchedSets.length === 0) {
-        container.innerHTML = '<div class="empty-state">Žádné sady k zobrazení.</div>';
-        return;
-    }
+.leitner-btn {
+    border: none;
+    border-radius: 16px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+}
 
-    matchedTextbooks.forEach(tb => container.appendChild(createTextbookCardElement(tb)));
-    matchedFolders.forEach(folder => container.appendChild(createFolderCardElement(folder, 'view-prehled')));
-    matchedSets.forEach(set => container.appendChild(createSetCardElement(set, 'view-prehled')));
-}
-
-function renderLibrary(filter = '') {
-    const container = document.getElementById('library-content');
-    const activeTab = document.querySelector('.sub-tab.active').dataset.subtab;
-    const query = normalizeForSearch(filter);
-    container.innerHTML = '';
-
-    if (activeTab === 'ucebnice') {
-        const filteredTextbooks = allTextbooks.filter(tb => normalizeForSearch(tb.title).includes(query));
-        if (filteredTextbooks.length === 0) {
-            container.innerHTML = '<div class="empty-state centered">Zatím nemáš žádné učebnice.</div>';
-            return;
-        }
-        filteredTextbooks.forEach(tb => container.appendChild(createTextbookCardElement(tb)));
-        return;
-    }
+.leitner-btn:active {
+    transform: scale(0.98);
+}
 
-    if (activeTab === 'slozky') {
-        const filteredFolders = allFolders.filter(f => normalizeForSearch(f.name).includes(query));
-        if (filteredFolders.length === 0) {
-            container.innerHTML = '<div class="empty-state centered">Zatím nemáš žádné složky.</div>';
-            return;
-        }
-        filteredFolders.forEach(folder => container.appendChild(createFolderCardElement(folder, 'view-knihovna')));
-        return;
-    }
+.leitner-btn-hard {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
 
-    const filteredSets = allSets.filter(s => setMatchesQuery(s, query));
-    if (filteredSets.length === 0) {
-        container.innerHTML = '<div class="empty-state centered">Tvoje knihovna sad je prázdná.</div>';
-        return;
-    }
-    filteredSets.forEach(set => container.appendChild(createSetCardElement(set, 'view-knihovna')));
+.leitner-btn-easy {
+    background: #DCFCE7;
+    color: #15803D;
 }
 
-document.getElementById('search-home').addEventListener('input', (e) => renderRecent(e.target.value));
-document.getElementById('search-library').addEventListener('input', (e) => renderLibrary(e.target.value));
+.study-controls {
+    display: flex;
+    gap: 12px;
+}
 
-document.getElementById('btn-new-textbook-lib').addEventListener('click', () => openEntityCreateSheet('textbook'));
-document.getElementById('btn-new-folder-lib').addEventListener('click', () => openEntityCreateSheet('folder'));
+.control-btn {
+    flex: 1;
+}
 
-// === 3A. DETAIL UČEBNICE ===
-function openTextbookDetail(textbookId) {
-    currentTextbook = allTextbooks.find(tb => tb.id === textbookId);
-    if (!currentTextbook) return;
+.centered {
+    text-align: center;
+}
 
-    currentTextbook.lastOpened = Date.now();
-    saveTextbooks(allTextbooks);
+/* === ROZBALOVACÍ SHEET NAD '+' (BLUR) === */
+.create-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 140;
+    background: rgba(24, 28, 50, 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 16px 16px 92px;
+}
 
-    const setsInTb = getSetsForTextbookSorted(currentTextbook.id);
+.create-sheet-panel {
+    width: 100%;
+    max-width: 520px;
+    background: rgba(255, 255, 255, 0.96);
+    border-radius: 24px;
+    padding: 16px;
+    box-shadow: 0 16px 40px rgba(24, 28, 50, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+}
 
-    document.getElementById('textbook-detail-title').textContent = currentTextbook.title;
-    document.getElementById('textbook-detail-meta').textContent = `${setsInTb.length} lekcí / sad`;
+.create-sheet-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    padding: 0 4px;
+}
 
-    const setsContainer = document.getElementById('textbook-sets-list');
-    setsContainer.innerHTML = '';
-    if (setsInTb.length === 0) {
-        setsContainer.innerHTML = '<div class="empty-state">Zatím tu nejsou žádné sady.</div>';
-    } else {
-        setsInTb.forEach(set => setsContainer.appendChild(createSetCardElement(set, 'view-detail-ucebnice')));
-    }
+.create-sheet-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
 
-    showView('view-detail-ucebnice');
-}
-
-document.getElementById('btn-textbook-back').addEventListener('click', () => {
-    currentTextbook = null;
-    showView('view-knihovna');
-});
-
-document.getElementById('btn-textbook-rename').addEventListener('click', () => {
-    if (!currentTextbook) return;
-    const newTitle = prompt('Nový název učebnice:', currentTextbook.title);
-    if (!newTitle || !newTitle.trim()) return;
-    currentTextbook.title = newTitle.trim();
-    saveTextbooks(allTextbooks);
-    document.getElementById('textbook-detail-title').textContent = currentTextbook.title;
-    showToast('Učebnice přejmenována.');
-});
-
-document.getElementById('btn-textbook-delete').addEventListener('click', () => {
-    if (!currentTextbook) return;
-    if (!confirm(`Opravdu smazat učebnici "${currentTextbook.title}"? Sady zůstanou zachované.`)) return;
-
-    allSets.forEach(s => {
-        if (s.textbookId === currentTextbook.id) {
-            s.textbookId = '';
-            s.lessonLabel = '';
-        }
-    });
-    allTextbooks = allTextbooks.filter(tb => tb.id !== currentTextbook.id);
-    saveSets(allSets);
-    saveTextbooks(allTextbooks);
-    currentTextbook = null;
-    showToast('Učebnice smazána.');
-    showView('view-knihovna');
-});
-
-// === 3B. DETAIL SLOŽKY ===
-let returnViewFromFolder = 'view-knihovna';
-
-function openFolderDetail(folderId, backView = 'view-knihovna') {
-    currentFolder = allFolders.find(f => f.id === folderId);
-    if (!currentFolder) return;
-    returnViewFromFolder = backView;
-
-    currentFolder.lastOpened = Date.now();
-    saveFolders(allFolders);
-
-    const setsInFolder = allSets.filter(s => s.folderIds.includes(currentFolder.id));
-    document.getElementById('folder-detail-title').textContent = currentFolder.name;
-    document.getElementById('folder-detail-count').textContent = `${setsInFolder.length} sad`;
-
-    const container = document.getElementById('folder-sets-list');
-    container.innerHTML = '';
-    if (setsInFolder.length === 0) {
-        container.innerHTML = '<div class="empty-state centered">Tato složka je prázdná.</div>';
-    } else {
-        setsInFolder.forEach(set => container.appendChild(createSetCardElement(set, 'view-detail-slozky')));
-    }
+.create-sheet-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
 
-    showView('view-detail-slozky');
+.create-sheet-option {
+    width: 100%;
+    border: none;
+    background: var(--bg-card);
+    color: var(--text-main);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.12s ease, background 0.15s ease;
 }
 
-document.getElementById('btn-folder-back').addEventListener('click', () => {
-    currentFolder = null;
-    if (returnViewFromFolder === 'view-detail-ucebnice' && currentTextbook) {
-        openTextbookDetail(currentTextbook.id);
-    } else {
-        showView('view-knihovna');
-    }
-});
-
-document.getElementById('btn-folder-rename').addEventListener('click', () => {
-    if (!currentFolder) return;
-    const newName = prompt('Nový název složky:', currentFolder.name);
-    if (!newName || !newName.trim()) return;
-    currentFolder.name = newName.trim();
-    saveFolders(allFolders);
-    document.getElementById('folder-detail-title').textContent = currentFolder.name;
-    showToast('Složka přejmenována.');
-});
-
-document.getElementById('btn-folder-delete').addEventListener('click', () => {
-    if (!currentFolder) return;
-    if (!confirm(`Opravdu smazat složku "${currentFolder.name}"? Sady v ní zůstanou v Knihovně.`)) return;
-
-    allSets.forEach(s => {
-        s.folderIds = s.folderIds.filter(id => id !== currentFolder.id);
-    });
-    allFolders = allFolders.filter(f => f.id !== currentFolder.id);
-    saveSets(allSets);
-    saveFolders(allFolders);
-    currentFolder = null;
-    showToast('Složka smazána.');
-    showView('view-knihovna');
-});
-
-const folderSetsModal = document.getElementById('folder-sets-modal');
-document.getElementById('btn-folder-manage-sets').addEventListener('click', () => {
-    if (!currentFolder) return;
-    const list = document.getElementById('folder-sets-choice-list');
-    list.innerHTML = '';
-
-    if (allSets.length === 0) {
-        list.innerHTML = '<div class="empty-state">Nemáš žádné sady.</div>';
-    } else {
-        allSets.forEach(set => {
-            const label = document.createElement('label');
-            label.className = 'modal-choice-item';
-            const checked = set.folderIds.includes(currentFolder.id) ? 'checked' : '';
-            label.innerHTML = `<input type="checkbox" value="${set.id}" ${checked}><span>${escapeHtml(set.title)}</span>`;
-            list.appendChild(label);
-        });
-    }
-    folderSetsModal.classList.remove('hidden');
-});
-
-document.getElementById('btn-close-folder-sets').addEventListener('click', () => folderSetsModal.classList.add('hidden'));
-document.getElementById('btn-save-folder-sets').addEventListener('click', () => {
-    if (!currentFolder) return;
-    document.querySelectorAll('#folder-sets-choice-list input[type="checkbox"]').forEach(cb => {
-        const set = allSets.find(s => s.id === cb.value);
-        if (!set) return;
-        const hasFolder = set.folderIds.includes(currentFolder.id);
-        if (cb.checked && !hasFolder) {
-            set.folderIds.push(currentFolder.id);
-        } else if (!cb.checked && hasFolder) {
-            set.folderIds = set.folderIds.filter(id => id !== currentFolder.id);
-        }
-    });
-    saveSets(allSets);
-    folderSetsModal.classList.add('hidden');
-    openFolderDetail(currentFolder.id, returnViewFromFolder);
-    showToast('Složka aktualizována.');
-});
-
-// === 4. VYTVOŘIT / UPRAVIT SADU ===
-const creatorPageTitle = document.getElementById('creator-page-title');
-const btnCancelEditSet = document.getElementById('btn-cancel-edit-set');
-
-const setTitleInput = document.getElementById('set-title');
-const setDescriptionInput = document.getElementById('set-description');
-
-const btnToggleBubbleTextbook = document.getElementById('btn-toggle-bubble-textbook');
-const btnToggleBubbleFolder = document.getElementById('btn-toggle-bubble-folder');
-const bubbleTextbookPanel = document.getElementById('bubble-textbook-panel');
-const bubbleFolderPanel = document.getElementById('bubble-folder-panel');
-
-const setTextbookSelect = document.getElementById('set-textbook-select');
-const setLessonInput = document.getElementById('set-lesson-input');
-const setFolderSelect = document.getElementById('set-folder-select');
-
-const creatorTabs = document.querySelectorAll('.creator-mode-tab');
-const panelCreatorManual = document.getElementById('panel-creator-manual');
-const panelCreatorImport = document.getElementById('panel-creator-import');
-const draftWordsListEl = document.getElementById('draft-words-list');
-const draftPreviewCardEl = document.getElementById('draft-preview-card');
-const manualCardsContainer = document.getElementById('manual-cards-container');
-const btnAddManualSlot = document.getElementById('btn-add-manual-slot');
-
-const bulkInput = document.getElementById('bulk-import-input');
-const importFeedback = document.getElementById('import-feedback');
-const btnSaveSet = document.getElementById('btn-save-set');
-
-let currentCreatorTab = 'manual';
-let isBubbleTextbookActive = false;
-let isBubbleFolderActive = false;
-let pendingEntityAutoSelect = null;
-let openPosPickerIndex = null;
-let manualSlots = [
-    { term: '', translation: '', pos: '', binyan: '' },
-    { term: '', translation: '', pos: '', binyan: '' }
-];
-
-function syncDraftCardVisibility() {
-    if (!draftPreviewCardEl) return;
-    draftPreviewCardEl.classList.toggle('hidden', currentCreatorTab === 'manual');
-}
-
-function setBubbleState(kind, active) {
-    if (kind === 'textbook') {
-        isBubbleTextbookActive = !!active;
-        if (btnToggleBubbleTextbook) {
-            btnToggleBubbleTextbook.classList.toggle('is-active', isBubbleTextbookActive);
-            btnToggleBubbleTextbook.setAttribute('aria-pressed', String(isBubbleTextbookActive));
-        }
-        if (bubbleTextbookPanel) {
-            bubbleTextbookPanel.classList.toggle('hidden', !isBubbleTextbookActive);
-        }
-        if (!isBubbleTextbookActive) {
-            if (setTextbookSelect) setTextbookSelect.value = '';
-            if (setLessonInput) setLessonInput.value = '';
-        }
-    } else if (kind === 'folder') {
-        isBubbleFolderActive = !!active;
-        if (btnToggleBubbleFolder) {
-            btnToggleBubbleFolder.classList.toggle('is-active', isBubbleFolderActive);
-            btnToggleBubbleFolder.setAttribute('aria-pressed', String(isBubbleFolderActive));
-        }
-        if (bubbleFolderPanel) {
-            bubbleFolderPanel.classList.toggle('hidden', !isBubbleFolderActive);
-        }
-        if (!isBubbleFolderActive) {
-            if (setFolderSelect) setFolderSelect.value = '';
-        }
-    }
+.create-sheet-option:hover {
+    background: var(--bg-subtle);
+    transform: translateY(-1px);
 }
 
-btnToggleBubbleTextbook?.addEventListener('click', () => setBubbleState('textbook', !isBubbleTextbookActive));
-btnToggleBubbleFolder?.addEventListener('click', () => setBubbleState('folder', !isBubbleFolderActive));
+/* Spodní dialog pro založení učebnice / složky */
+.entity-sheet-panel {
+    width: 100%;
+    max-width: 520px;
+    background: #FFFFFF;
+    border-radius: 24px;
+    padding: 16px 18px 20px;
+    box-shadow: 0 18px 42px rgba(24, 28, 50, 0.24);
+}
 
-const origConfirmEntityCreateSheet = confirmEntityCreateSheet;
-confirmEntityCreateSheet = function () {
-    const activeView = document.querySelector('.view.active');
-    const isInCreator = activeView && activeView.id === 'view-vytvorit';
-    pendingEntityAutoSelect = isInCreator ? entitySheetKind : null;
+.entity-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
 
-    const prevTextbooksLen = allTextbooks.length;
-    const prevFoldersLen = allFolders.length;
+.entity-sheet-heading {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-main);
+}
 
-    origConfirmEntityCreateSheet();
+.entity-sheet-body {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
 
-    if (pendingEntityAutoSelect === 'textbook' && allTextbooks.length > prevTextbooksLen) {
-        const newestTb = allTextbooks[0];
-        setBubbleState('textbook', true);
-        populateCreateSelectors(newestTb.id, null);
-    } else if (pendingEntityAutoSelect === 'folder' && allFolders.length > prevFoldersLen) {
-        const newestFolder = allFolders[0];
-        setBubbleState('folder', true);
-        populateCreateSelectors(null, newestFolder.id);
-    }
-    pendingEntityAutoSelect = null;
-};
-
-function renderManualSlots() {
-    if (!manualCardsContainer) return;
-    manualCardsContainer.innerHTML = '';
-
-    manualSlots.forEach((slot, idx) => {
-        const isRtl = isRtlText(slot.term);
-        const isPickerOpen = openPosPickerIndex === idx;
-        const currentTag = getCardDisplayTag(slot, false);
-        const isVerb = slot.pos === 'verb' || !!slot.binyan;
-
-        const posChipsHtml = POS_OPTIONS.map(p => {
-            const checked = slot.pos === p.key ? 'checked' : '';
-            return `
-                <label class="pos-chip-option">
-                    <input type="checkbox" name="pos-slot-${idx}" value="${p.key}" ${checked}>
-                    <span>${escapeHtml(p.label)}</span>
-                </label>
-            `;
-        }).join('');
-
-        const binyanOptsHtml = '<option value="">-- Vyber binjan --</option>' + BINYAN_OPTIONS.map(b => {
-            const sel = slot.binyan === b.key ? 'selected' : '';
-            return `<option value="${b.key}" ${sel}>${escapeHtml(b.label)}</option>`;
-        }).join('');
-
-        const cardEl = document.createElement('div');
-        cardEl.className = 'manual-slot-card';
-        cardEl.innerHTML = `
-            <div class="manual-slot-header">
-                <span class="manual-slot-num">${idx + 1}</span>
-                <div class="manual-slot-header-right">
-                    <button type="button" class="pos-picker-trigger ${currentTag ? 'has-value' : ''}" title="Slovní druh / binjan">
-                        ${currentTag ? escapeHtml(currentTag) : '+ Slovní druh'}
-                    </button>
-                    ${manualSlots.length > 1 ? `
-                        <button type="button" class="icon-btn delete-btn btn-remove-slot" title="Odebrat kartičku" aria-label="Odebrat kartičku">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                        </button>
-                    ` : ''}
-                </div>
-            </div>
-            <div class="pos-picker-panel ${isPickerOpen ? '' : 'hidden'}">
-                <div class="pos-checkbox-grid">${posChipsHtml}</div>
-                <div class="binyan-row ${isVerb ? '' : 'hidden'}">
-                    <label>Binjan:</label>
-                    <select class="binyan-select">${binyanOptsHtml}</select>
-                </div>
-            </div>
-            <div class="manual-slot-fields">
-                <div class="manual-slot-field">
-                    <label>Slovíčko</label>
-                    <input type="text" class="manual-slot-input slot-term ${isRtl ? 'rtl-input' : ''}" dir="${isRtl ? 'rtl' : 'ltr'}" value="${escapeHtml(slot.term)}" placeholder="Zadej slovo">
-                </div>
-                <div class="manual-slot-field">
-                    <label>Překlad</label>
-                    <input type="text" class="manual-slot-input slot-trans" value="${escapeHtml(slot.translation)}" placeholder="Zadej překlad">
-                </div>
-            </div>
-        `;
-
-        cardEl.querySelector('.pos-picker-trigger').addEventListener('click', () => {
-            openPosPickerIndex = (openPosPickerIndex === idx) ? null : idx;
-            renderManualSlots();
-        });
-
-        cardEl.querySelectorAll(`.pos-chip-option input[type="checkbox"]`).forEach(cb => {
-            cb.addEventListener('change', () => {
-                if (cb.checked) {
-                    slot.pos = cb.value;
-                    if (slot.pos !== 'verb') slot.binyan = '';
-                } else if (slot.pos === cb.value) {
-                    slot.pos = '';
-                    slot.binyan = '';
-                }
-                renderManualSlots();
-            });
-        });
-
-        const binyanSel = cardEl.querySelector('.binyan-select');
-        if (binyanSel) {
-            binyanSel.addEventListener('change', (e) => {
-                slot.binyan = e.target.value;
-                if (slot.binyan && !slot.pos) slot.pos = 'verb';
-                renderManualSlots();
-            });
-        }
-
-        const termInp = cardEl.querySelector('.slot-term');
-        const transInp = cardEl.querySelector('.slot-trans');
-
-        termInp.addEventListener('input', (e) => {
-            manualSlots[idx].term = e.target.value;
-            const rtl = isRtlText(e.target.value);
-            termInp.classList.toggle('rtl-input', rtl);
-            termInp.setAttribute('dir', rtl ? 'rtl' : 'ltr');
-        });
-        transInp.addEventListener('input', (e) => {
-            manualSlots[idx].translation = e.target.value;
-        });
-
-        const remBtn = cardEl.querySelector('.btn-remove-slot');
-        if (remBtn) {
-            remBtn.addEventListener('click', () => {
-                manualSlots.splice(idx, 1);
-                if (openPosPickerIndex === idx) openPosPickerIndex = null;
-                renderManualSlots();
-            });
-        }
-
-        manualCardsContainer.appendChild(cardEl);
-    });
-}
-
-btnAddManualSlot?.addEventListener('click', () => {
-    manualSlots.push({ term: '', translation: '', pos: '', binyan: '' });
-    renderManualSlots();
-});
-
-function collectFilledManualSlots() {
-    const collected = [];
-    manualSlots.forEach(slot => {
-        const t = (slot.term || '').trim();
-        const tr = (slot.translation || '').trim();
-        if (t && tr) {
-            const binyan = slot.binyan || '';
-            const pos = slot.pos || (binyan ? 'verb' : '');
-            collected.push({
-                term: t,
-                translation: tr,
-                context: '',
-                pos,
-                binyan,
-                starred: false,
-                leitnerBox: 1,
-                lastReviewed: 0
-            });
-        }
-    });
-    return collected;
-}
-
-function setCreatorInputMode(tabName) {
-    currentCreatorTab = tabName === 'import' ? 'import' : 'manual';
-    creatorTabs.forEach(t => t.classList.toggle('active', t.dataset.creatorTab === currentCreatorTab));
-    panelCreatorManual?.classList.toggle('hidden', currentCreatorTab !== 'manual');
-    panelCreatorImport?.classList.toggle('hidden', currentCreatorTab !== 'import');
-    syncDraftCardVisibility();
-    if (currentCreatorTab === 'manual') {
-        renderManualSlots();
-    } else {
-        renderDraftCards();
-    }
+.entity-sheet-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: var(--bg-subtle);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
-creatorTabs.forEach(tab => {
-    tab.addEventListener('click', () => setCreatorInputMode(tab.dataset.creatorTab));
-});
-
-function populateCreateSelectors(selectedTbId = null, selectedFolderId = null) {
-    const tbVal = selectedTbId !== null ? selectedTbId : (setTextbookSelect ? setTextbookSelect.value : '');
-    const folderVal = selectedFolderId !== null ? selectedFolderId : (setFolderSelect ? setFolderSelect.value : '');
-
-    if (setTextbookSelect) {
-        setTextbookSelect.innerHTML = '<option value="">-- Vyber učebnici --</option>';
-        allTextbooks.forEach(tb => {
-            const opt = document.createElement('option');
-            opt.value = tb.id;
-            opt.textContent = tb.title;
-            setTextbookSelect.appendChild(opt);
-        });
-        setTextbookSelect.value = tbVal || '';
-    }
+.entity-sheet-input {
+    flex: 1;
+    border: none;
+    border-bottom: 2px solid var(--primary);
+    border-radius: 0;
+    padding: 8px 4px;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text-main);
+    background: transparent;
+    outline: none;
+}
 
-    if (setFolderSelect) {
-        setFolderSelect.innerHTML = '<option value="">-- Vyber složku --</option>';
-        allFolders.forEach(f => {
-            const opt = document.createElement('option');
-            opt.value = f.id;
-            opt.textContent = f.name;
-            setFolderSelect.appendChild(opt);
-        });
-        setFolderSelect.value = folderVal || '';
-    }
+/* === SPODNÍ NAVIGACE – MODRÁ JEN AKTIVNÍ IKONKA A POPISEK (BEZ POZADÍ KOLEM) === */
+.bottom-nav {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 28px);
+    max-width: 520px;
+    height: 64px;
+    background: var(--bg-card);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-nav);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 8px;
+    z-index: 150;
 }
 
-document.getElementById('btn-quick-new-textbook').addEventListener('click', () => openEntityCreateSheet('textbook'));
-document.getElementById('btn-quick-new-folder').addEventListener('click', () => openEntityCreateSheet('folder'));
-
-function startNewSetCreator() {
-    editingSetId = null;
-    editingDraftIndex = null;
-    openPosPickerIndex = null;
-    creatorPageTitle.textContent = 'Vytvořit sadu';
-    btnCancelEditSet.classList.add('hidden');
-    btnSaveSet.textContent = 'Uložit sadu';
-
-    setTitleInput.value = '';
-    setDescriptionInput.value = '';
-    setBubbleState('textbook', false);
-    setBubbleState('folder', false);
-    if (setLessonInput) setLessonInput.value = '';
-
-    manualSlots = [
-        { term: '', translation: '', pos: '', binyan: '' },
-        { term: '', translation: '', pos: '', binyan: '' }
-    ];
-    draftCards = [];
-    bulkInput.value = '';
-    importFeedback.textContent = '';
-
-    populateCreateSelectors('', '');
-    setCreatorInputMode('manual');
-}
-
-function startEditingExistingSet(setObj) {
-    editingSetId = setObj.id;
-    editingDraftIndex = null;
-    openPosPickerIndex = null;
-    creatorPageTitle.textContent = 'Upravit sadu';
-    btnCancelEditSet.classList.remove('hidden');
-    btnSaveSet.textContent = 'Uložit změny sady';
-
-    setTitleInput.value = setObj.title || '';
-    setDescriptionInput.value = setObj.description || '';
-
-    const hasTb = Boolean(setObj.textbookId);
-    setBubbleState('textbook', hasTb);
-    const hasFolder = Array.isArray(setObj.folderIds) && setObj.folderIds.length > 0;
-    setBubbleState('folder', hasFolder);
-
-    populateCreateSelectors(setObj.textbookId || '', hasFolder ? setObj.folderIds[0] : '');
-    if (setLessonInput) setLessonInput.value = setObj.lessonLabel || '';
-
-    draftCards = (setObj.cards || []).map(c => ({
-        term: c.term || '',
-        translation: c.translation || '',
-        context: c.context || '',
-        pos: c.pos || (c.binyan ? 'verb' : ''),
-        binyan: c.binyan || '',
-        starred: !!c.starred,
-        leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
-        lastReviewed: Number(c.lastReviewed) || 0
-    }));
-
-    manualSlots = draftCards.length > 0
-        ? draftCards.map(c => ({
-            term: c.term,
-            translation: c.translation,
-            pos: c.pos || '',
-            binyan: c.binyan || ''
-        }))
-        : [
-            { term: '', translation: '', pos: '', binyan: '' },
-            { term: '', translation: '', pos: '', binyan: '' }
-        ];
-
-    bulkInput.value = formatCardsForExport(draftCards);
-    importFeedback.textContent = '';
-    setCreatorInputMode('manual');
-    showView('view-vytvorit');
-}
-
-btnCancelEditSet.addEventListener('click', () => {
-    const targetId = editingSetId;
-    startNewSetCreator();
-    if (targetId) {
-        openStudyMode(targetId);
-    } else {
-        showView('view-prehled');
-    }
-});
-
-const AI_IMPORT_PROMPT = `Zformátuj následující slovíčka přesně po jednom na řádek ve tvaru:
-cizí výraz - překlad | slovní druh | slovesný binjan (pokud jde o sloveso)
-
-Povolené slovní druhy: podst. jm., sloveso, příd. jm., záj., čísl., přísl., předl., spoj., část., citosl.
-Povolené binjany (pouze u sloves): Pa'al, Pi'el, Hitpa'el, Hif'il, Nif'al, Pu'al, Huf'al
-
-Příklad:
-שָׁלוֹם - ahoj | podst. jm.
-לִכְתֹּב - psát | sloveso | Pa'al
-לְדַבֵּר - mluvit | sloveso | Pi'el
-
-Zde jsou podklady:
-`;
-
-document.getElementById('btn-copy-prompt').addEventListener('click', async () => {
-    try {
-        await navigator.clipboard.writeText(AI_IMPORT_PROMPT);
-        showToast('Prompt pro AI zkopírován do schránky.');
-    } catch {
-        const ta = document.createElement('textarea');
-        ta.value = AI_IMPORT_PROMPT;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('Prompt pro AI zkopírován do schránky.');
-    }
-});
-
-function renderDraftCards() {
-    document.getElementById('draft-count').textContent = draftCards.length;
-    draftWordsListEl.innerHTML = '';
-
-    if (draftCards.length === 0) {
-        draftWordsListEl.innerHTML = '<div class="empty-state" style="padding: 10px 0;">Zatím tu nejsou žádná slovíčka.</div>';
-        return;
-    }
+.nav-item {
+    flex: 1;
+    height: 52px;
+    border: none;
+    background: transparent !important;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
 
-    draftCards.forEach((card, index) => {
-        const div = document.createElement('div');
-        const isEditing = editingDraftIndex === index;
-        div.className = isEditing ? 'draft-item is-editing' : 'draft-item';
-
-        if (isEditing) {
-            const posOpts = '<option value="">-- Slovní druh --</option>' + POS_OPTIONS.map(p =>
-                `<option value="${p.key}" ${card.pos === p.key ? 'selected' : ''}>${escapeHtml(p.label)}</option>`
-            ).join('');
-            const binOpts = '<option value="">-- Binjan --</option>' + BINYAN_OPTIONS.map(b =>
-                `<option value="${b.key}" ${card.binyan === b.key ? 'selected' : ''}>${escapeHtml(b.tag)}</option>`
-            ).join('');
-
-            div.innerHTML = `
-                <div class="draft-edit-fields">
-                    <input type="text" class="draft-edit-input edit-draft-term" value="${escapeHtml(card.term)}" placeholder="Slovíčko">
-                    <input type="text" class="draft-edit-input edit-draft-trans" value="${escapeHtml(card.translation)}" placeholder="Překlad">
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                        <select class="draft-edit-input edit-draft-pos">${posOpts}</select>
-                        <select class="draft-edit-input edit-draft-binyan">${binOpts}</select>
-                    </div>
-                </div>
-                <div class="draft-edit-footer">
-                    <button type="button" class="btn-secondary btn-sm btn-cancel-draft-edit">Zrušit</button>
-                    <button type="button" class="btn-primary btn-sm btn-save-draft-edit">Uložit</button>
-                </div>
-            `;
-
-            const termInp = div.querySelector('.edit-draft-term');
-            const transInp = div.querySelector('.edit-draft-trans');
-            const posSel = div.querySelector('.edit-draft-pos');
-            const binSel = div.querySelector('.edit-draft-binyan');
-
-            const commitEdit = () => {
-                const newTerm = termInp.value.trim();
-                const newTrans = transInp.value.trim();
-                if (!newTerm || !newTrans) {
-                    showToast('Vyplň slovíčko i překlad.');
-                    return;
-                }
-                const newBinyan = binSel.value;
-                const newPos = posSel.value || (newBinyan ? 'verb' : '');
-                draftCards[index].term = newTerm;
-                draftCards[index].translation = newTrans;
-                draftCards[index].pos = newPos;
-                draftCards[index].binyan = newBinyan;
-                editingDraftIndex = null;
-                renderDraftCards();
-            };
-
-            div.querySelector('.btn-save-draft-edit').addEventListener('click', commitEdit);
-            div.querySelector('.btn-cancel-draft-edit').addEventListener('click', () => {
-                editingDraftIndex = null;
-                renderDraftCards();
-            });
-            termInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commitEdit(); } });
-            transInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commitEdit(); } });
-        } else {
-            const tagText = getCardDisplayTag(card, false);
-            div.innerHTML = `
-                <div class="draft-item-text">
-                    <div class="draft-term-row">
-                        <span class="draft-term">${escapeHtml(card.term)}</span>
-                        ${tagText ? `<span class="pos-tag">${escapeHtml(tagText)}</span>` : ''}
-                    </div>
-                    <span class="draft-translation">${escapeHtml(card.translation)}</span>
-                </div>
-                <div class="draft-item-actions">
-                    <button type="button" class="icon-btn delete-btn" title="Smazat" aria-label="Smazat">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                    </button>
-                </div>
-            `;
-
-            div.querySelector('.delete-btn').addEventListener('click', (e) => {
-                e.stopPropagation();
-                draftCards.splice(index, 1);
-                if (editingDraftIndex === index) editingDraftIndex = null;
-                renderDraftCards();
-            });
-
-            div.addEventListener('click', () => {
-                editingDraftIndex = index;
-                renderDraftCards();
-                setTimeout(() => {
-                    const input = draftWordsListEl.querySelector('.edit-draft-term');
-                    if (input) input.focus();
-                }, 20);
-            });
-        }
-
-        draftWordsListEl.appendChild(div);
-    });
-}
-
-function parseImportLine(rawLine) {
-    const line = rawLine.trim();
-    if (!line) return null;
-
-    let pos = '';
-    let binyan = '';
-    let mainPart = line;
-
-    const pipeSegments = line.split('|').map(s => s.trim()).filter(Boolean);
-    if (pipeSegments.length > 1) {
-        mainPart = pipeSegments[0];
-        for (let i = 1; i < pipeSegments.length; i++) {
-            const seg = pipeSegments[i];
-            const foundBin = resolveBinyanByText(seg);
-            const foundPos = resolvePosByText(seg);
-            if (foundBin && !binyan) binyan = foundBin;
-            if (foundPos && !pos) pos = foundPos;
-        }
-    }
+.nav-item.active {
+    background: transparent !important;
+    color: var(--primary);
+}
 
-    if (!pos && !binyan) {
-        const parenMatch = mainPart.match(/\(([^)]+)\)\s*$/);
-        if (parenMatch) {
-            const inside = parenMatch[1];
-            const foundBin = resolveBinyanByText(inside);
-            const foundPos = resolvePosByText(inside);
-            if (foundBin || foundPos) {
-                if (foundBin) binyan = foundBin;
-                if (foundPos) pos = foundPos;
-                mainPart = mainPart.slice(0, parenMatch.index).trim();
-            }
-        }
-    }
+.nav-item.active .icon,
+.nav-item.active span {
+    color: var(--primary);
+}
 
-    if (binyan && !pos) pos = 'verb';
-
-    const sepMatch = mainPart.match(/^(.+?)\s+(?:-|–|—|:|=)\s+(.+)$/);
-    if (!sepMatch) return null;
-
-    const term = sepMatch[1].trim();
-    const translation = sepMatch[2].trim();
-    if (!term || !translation) return null;
-
-    return {
-        term,
-        translation,
-        context: '',
-        pos,
-        binyan,
-        starred: false,
-        leitnerBox: 1,
-        lastReviewed: 0
-    };
-}
-
-document.getElementById('btn-bulk-import').addEventListener('click', () => {
-    const rawText = bulkInput.value.trim();
-    if (!rawText) {
-        importFeedback.textContent = 'Vlož prosím text se slovíčky.';
-        return;
-    }
+/* === MODÁLNÍ OKNA === */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 28, 50, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 260;
+}
 
-    const lines = rawText.split(/\r?\n/);
-    let addedCount = 0;
-
-    lines.forEach(line => {
-        const parsed = parseImportLine(line);
-        if (parsed) {
-            draftCards.push(parsed);
-            addedCount++;
-        }
-    });
-
-    if (addedCount > 0) {
-        importFeedback.textContent = `Přidáno ${addedCount} slovíček.`;
-        bulkInput.value = '';
-        editingDraftIndex = null;
-        renderDraftCards();
-    } else {
-        importFeedback.textContent = 'Nepodařilo se rozpoznat žádné řádky (použij tvar: výraz - překlad).';
-    }
-});
-
-document.getElementById('btn-clear-draft').addEventListener('click', () => {
-    draftCards = [];
-    editingDraftIndex = null;
-    renderDraftCards();
-});
-
-btnSaveSet.addEventListener('click', () => {
-    const title = setTitleInput.value.trim();
-    const description = setDescriptionInput ? setDescriptionInput.value.trim() : '';
-
-    const selectedTextbookId = isBubbleTextbookActive && setTextbookSelect ? setTextbookSelect.value : '';
-    const lessonLabel = isBubbleTextbookActive && setLessonInput ? setLessonInput.value.trim() : '';
-    const selectedFolderId = isBubbleFolderActive && setFolderSelect ? setFolderSelect.value : '';
-
-    let finalCards = [];
-    if (currentCreatorTab === 'manual') {
-        finalCards = collectFilledManualSlots();
-    } else {
-        if (editingDraftIndex !== null) {
-            const activeItem = draftWordsListEl.querySelector('.draft-item.is-editing');
-            if (activeItem) {
-                const tVal = activeItem.querySelector('.edit-draft-term')?.value.trim() || '';
-                const trVal = activeItem.querySelector('.edit-draft-trans')?.value.trim() || '';
-                const pVal = activeItem.querySelector('.edit-draft-pos')?.value || '';
-                const bVal = activeItem.querySelector('.edit-draft-binyan')?.value || '';
-                if (tVal && trVal && draftCards[editingDraftIndex]) {
-                    draftCards[editingDraftIndex].term = tVal;
-                    draftCards[editingDraftIndex].translation = trVal;
-                    draftCards[editingDraftIndex].pos = pVal || (bVal ? 'verb' : '');
-                    draftCards[editingDraftIndex].binyan = bVal;
-                }
-            }
-            editingDraftIndex = null;
-        }
-        finalCards = [...draftCards];
-    }
+.modal-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--bg-card);
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: 0 16px 40px rgba(24, 28, 50, 0.2);
+}
 
-    if (!title) {
-        showToast('Zadej prosím název sady.');
-        setTitleInput.focus();
-        return;
-    }
-    if (finalCards.length === 0) {
-        showToast('Přidej alespoň jedno slovíčko s překladem.');
-        return;
-    }
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
 
-    if (editingSetId) {
-        const existingIdx = allSets.findIndex(s => s.id === editingSetId);
-        if (existingIdx !== -1) {
-            const existing = allSets[existingIdx];
-            const updatedFolderIds = selectedFolderId
-                ? (existing.folderIds.includes(selectedFolderId) ? existing.folderIds : [...existing.folderIds, selectedFolderId])
-                : [];
-            const updatedSet = {
-                ...existing,
-                title,
-                description,
-                textbookId: selectedTextbookId,
-                lessonLabel,
-                folderIds: updatedFolderIds,
-                cards: finalCards
-            };
-            updatedSet.lang = detectSetLang(updatedSet);
-            allSets[existingIdx] = updatedSet;
-            saveSets(allSets);
-
-            const savedId = editingSetId;
-            startNewSetCreator();
-            showToast('Změny v sadě uloženy.');
-            openStudyMode(savedId);
-            return;
-        }
-    }
+.modal-header h3 {
+    font-size: 18px;
+    font-weight: 700;
+}
 
-    const newSet = {
-        id: 'set-' + Date.now(),
-        title,
-        description,
-        author: currentUserName,
-        lang: 'other',
-        textbookId: selectedTextbookId,
-        lessonLabel,
-        folderIds: selectedFolderId ? [selectedFolderId] : [],
-        lastStudied: Date.now(),
-        cards: finalCards
-    };
-    newSet.lang = detectSetLang(newSet);
-
-    allSets.unshift(newSet);
-    saveSets(allSets);
-
-    startNewSetCreator();
-    showToast('Sada byla uložena.');
-    openStudyMode(newSet.id);
-});
-
-// === 5. AKTIVNÍ REŽIM UČENÍ (SEZNAM + KARTIČKY + LEITNERŮV SYSTÉM) ===
-const flashcardEl = document.getElementById('flashcard');
-const studyControlsEl = document.getElementById('study-controls');
-const modeListEl = document.getElementById('mode-list');
-const modeFlashcardsEl = document.getElementById('mode-flashcards');
-const emptyStarredEl = document.getElementById('study-empty-starred');
-const editModeBarEl = document.getElementById('edit-mode-bar');
-const editSetTitleInput = document.getElementById('edit-set-title-input');
-
-function renderSetHeaderDetails() {
-    if (!currentSet) return;
-    document.getElementById('study-set-title').textContent = currentSet.title;
-
-    const descEl = document.getElementById('study-set-desc');
-    if (descEl) {
-        const descText = (currentSet.description || '').trim();
-        descEl.textContent = descText;
-        descEl.classList.toggle('hidden', !descText);
-    }
+.close-btn {
+    background: var(--bg-subtle);
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-main);
+}
 
-    const saveHubBar = document.getElementById('hub-save-selection-bar');
-    if (saveHubBar) {
-        saveHubBar.classList.toggle('hidden', !isHubFilteredSession);
-    }
+.quick-folder-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.quick-folder-row input {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 14px;
+    outline: none;
 }
 
-function configureMenuForSetContext() {
-    const isExternal = isViewingExternalSet || isHubFilteredSession;
-    document.getElementById('btn-set-assign-folder').classList.toggle('hidden', isExternal);
-    document.getElementById('btn-set-edit-mode').classList.toggle('hidden', isExternal);
-    document.getElementById('btn-set-delete').classList.toggle('hidden', isExternal);
-    document.getElementById('btn-set-toggle-source').classList.toggle('hidden', !isHubFilteredSession);
+.modal-choice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    margin-bottom: 14px;
+}
 
-    const posBtn = document.getElementById('btn-set-toggle-pos');
-    if (posBtn) {
-        posBtn.querySelector('span').textContent = hideCardPos ? 'Zobrazit slovní druhy' : 'Skrýt slovní druhy';
-    }
+.modal-choice-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--bg-subtle);
+    font-size: 14.5px;
+    cursor: pointer;
 }
 
-function openStudyMode(setId) {
-    const found = allSets.find(s => s.id === setId);
-    if (!found) return;
-
-    currentSet = found;
-    isViewingExternalSet = false;
-    isHubFilteredSession = false;
-    showCardSource = false;
-    hideCardPos = false;
-    isEditMode = false;
-    editModeBarEl.classList.add('hidden');
-    document.getElementById('external-set-banner').classList.add('hidden');
-
-    currentSet.lastStudied = Date.now();
-    saveSets(allSets);
-
-    resetStudySessionState();
-    renderSetHeaderDetails();
-    configureMenuForSetContext();
-    showView('view-uceni');
-}
-
-function openExternalStudyMode(externalSetObj, options = {}) {
-    currentSet = externalSetObj;
-    isViewingExternalSet = true;
-    isHubFilteredSession = !!options.isHubSession;
-    showCardSource = isHubFilteredSession;
-    hideCardPos = false;
-    isEditMode = false;
-    editModeBarEl.classList.add('hidden');
-
-    const banner = document.getElementById('external-set-banner');
-    banner.classList.toggle('hidden', isHubFilteredSession);
-
-    resetStudySessionState();
-    renderSetHeaderDetails();
-    configureMenuForSetContext();
-    showView('view-uceni');
-}
-
-function resetStudySessionState() {
-    currentCardIndex = 0;
-    filterStarredOnly = false;
-    displayOption = 'both';
-    sortOption = 'original';
-
-    document.getElementById('filter-all').classList.add('active');
-    document.getElementById('filter-starred').classList.remove('active');
-    document.querySelectorAll('#menu-display .dropdown-item').forEach((btn, idx) => btn.classList.toggle('active', idx === 0));
-    document.querySelectorAll('#menu-sort .dropdown-item').forEach((btn, idx) => btn.classList.toggle('active', idx === 0));
-
-    updateStarredCount();
-    setStudyMode('list');
-}
-
-document.getElementById('btn-study-back').addEventListener('click', () => {
-    if (isEditMode) exitEditMode();
-    isHubFilteredSession = false;
-    const saveHubBar = document.getElementById('hub-save-selection-bar');
-    if (saveHubBar) saveHubBar.classList.add('hidden');
-    showView(returnViewFromStudy || 'view-prehled');
-});
-
-document.getElementById('btn-set-toggle-source').addEventListener('click', () => {
-    showCardSource = !showCardSource;
-    document.getElementById('btn-set-toggle-source').querySelector('span').textContent =
-        showCardSource ? 'Skrýt zdroj sady' : 'Zobrazit zdroj sady';
-    renderStudyView();
-});
-
-document.getElementById('btn-set-toggle-pos').addEventListener('click', () => {
-    hideCardPos = !hideCardPos;
-    configureMenuForSetContext();
-    renderStudyView();
-});
-
-function getProcessedCards() {
-    if (!currentSet) return [];
-    let list = currentSet.cards.map((card, originalIndex) => ({ card, originalIndex }));
-
-    if (filterStarredOnly) {
-        list = list.filter(item => item.card.starred);
-    }
+.modal-choice-item input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+}
 
-    if (sortOption === 'alpha') {
-        list.sort((a, b) => a.card.term.localeCompare(b.card.term, currentSet.lang === 'rtl' ? 'he' : 'cs'));
-    }
+/* Profil a hledání uživatelů */
+.profile-modal-card {
+    max-height: 88vh;
+    overflow-y: auto;
+}
 
-    return list;
-}
-
-function updateStarredCount() {
-    if (!currentSet) return;
-    const count = currentSet.cards.filter(c => c.starred).length;
-    document.getElementById('starred-count').textContent = count;
-}
-
-function setStudyMode(mode) {
-    currentStudyMode = mode;
-    document.querySelectorAll('.mode-switcher[data-mode], .mode-switcher .mode-btn[data-mode]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.mode === mode);
-    });
-
-    currentCardIndex = 0;
-    flashcardEl.classList.remove('is-flipped');
-    renderStudyView();
-}
-
-document.querySelectorAll('.mode-switcher .mode-btn[data-mode]').forEach(btn => {
-    btn.addEventListener('click', () => setStudyMode(btn.dataset.mode));
-});
-
-document.getElementById('filter-all').addEventListener('click', () => {
-    filterStarredOnly = false;
-    currentCardIndex = 0;
-    document.getElementById('filter-all').classList.add('active');
-    document.getElementById('filter-starred').classList.remove('active');
-    renderStudyView();
-});
-
-document.getElementById('filter-starred').addEventListener('click', () => {
-    filterStarredOnly = true;
-    currentCardIndex = 0;
-    document.getElementById('filter-starred').classList.add('active');
-    document.getElementById('filter-all').classList.remove('active');
-    renderStudyView();
-});
-
-document.querySelectorAll('#menu-display .dropdown-item').forEach(item => {
-    item.addEventListener('click', () => {
-        displayOption = item.dataset.display;
-        document.querySelectorAll('#menu-display .dropdown-item').forEach(i => i.classList.remove('active'));
-        item.classList.add('active');
-        closeAllDropdowns();
-        renderStudyView();
-    });
-});
-
-document.querySelectorAll('#menu-sort .dropdown-item').forEach(item => {
-    item.addEventListener('click', () => {
-        sortOption = item.dataset.sort;
-        currentCardIndex = 0;
-        document.querySelectorAll('#menu-sort .dropdown-item').forEach(i => i.classList.remove('active'));
-        item.classList.add('active');
-        closeAllDropdowns();
-        renderStudyView();
-    });
-});
-
-function toggleStar(originalIndex) {
-    if (!currentSet) return;
-    const card = currentSet.cards[originalIndex];
-    card.starred = !card.starred;
-
-    if (!isViewingExternalSet) {
-        saveSets(allSets);
-    }
+.profile-user-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--bg-subtle);
+    padding: 14px;
+    border-radius: 18px;
+    margin-bottom: 16px;
+}
 
-    updateStarredCount();
-    renderStudyView();
+.profile-avatar-lg {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
 }
 
-function rateCardLeitner(originalIndex, isKnown) {
-    if (!currentSet) return;
-    const card = currentSet.cards[originalIndex];
-    const currentBox = Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1));
+.profile-avatar-lg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
 
-    if (isKnown) {
-        card.leitnerBox = Math.min(LEITNER_MAX_BOX, currentBox + 1);
-    } else {
-        card.leitnerBox = 1;
-    }
-    card.lastReviewed = Date.now();
+.profile-user-name {
+    font-size: 16px;
+    font-weight: 700;
+}
 
-    if (!isViewingExternalSet) {
-        saveSets(allSets);
-    }
+.profile-user-email {
+    font-size: 13px;
+    color: var(--text-muted);
+    word-break: break-all;
+}
 
-    const items = getProcessedCards();
-    if (items.length > 0 && currentCardIndex < items.length - 1) {
-        currentCardIndex++;
-    } else {
-        currentCardIndex = 0;
-    }
-    flashcardEl.classList.remove('is-flipped');
-    renderStudyView();
-    showToast(isKnown ? `Přesunuto do přihrádky ${card.leitnerBox}/${LEITNER_MAX_BOX}` : 'Vráceno do přihrádky 1/4');
-}
-
-function renderStudyView() {
-    if (!currentSet) return;
-    const items = getProcessedCards();
-    const isRtlSet = currentSet.lang === 'rtl';
-    const progressEl = document.getElementById('study-progress');
-
-    if (items.length === 0) {
-        modeListEl.classList.add('hidden');
-        modeFlashcardsEl.classList.add('hidden');
-        studyControlsEl.classList.add('hidden');
-        emptyStarredEl.classList.remove('hidden');
-        progressEl.textContent = filterStarredOnly ? '0 označených slovíček' : '0 slovíček';
-        return;
-    }
+.profile-sync-badge {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--primary);
+}
 
-    emptyStarredEl.classList.add('hidden');
-
-    if (currentStudyMode === 'list') {
-        modeListEl.classList.remove('hidden');
-        modeFlashcardsEl.classList.add('hidden');
-        studyControlsEl.classList.add('hidden');
-        progressEl.textContent = `${items.length} slovíček`;
-        renderListMode(items, isRtlSet);
-    } else {
-        modeListEl.classList.add('hidden');
-        modeFlashcardsEl.classList.remove('hidden');
-        studyControlsEl.classList.remove('hidden');
-        if (currentCardIndex >= items.length) currentCardIndex = 0;
-        progressEl.textContent = `Kartička ${currentCardIndex + 1} / ${items.length}`;
-        renderFlashcardMode(items, isRtlSet);
-    }
+.user-search-section {
+    margin-bottom: 16px;
 }
 
-function renderListMode(items, isRtlSet) {
-    modeListEl.innerHTML = '';
-    const hideTerm = displayOption === 'hide-term';
-    const hideTrans = displayOption === 'hide-translation';
-
-    items.forEach(({ card, originalIndex }) => {
-        const row = document.createElement('div');
-        row.className = 'word-list-card';
-
-        if (isEditMode && !isViewingExternalSet) {
-            row.innerHTML = `
-                <input type="text" class="inline-edit-input edit-term-input" value="${escapeHtml(card.term)}" placeholder="Cizí výraz">
-                <input type="text" class="inline-edit-input edit-trans-input" value="${escapeHtml(card.translation)}" placeholder="Překlad">
-                <div class="word-edit-actions">
-                    <button type="button" class="icon-btn delete-btn" title="Smazat slovíčko" aria-label="Smazat slovíčko">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                    </button>
-                </div>
-            `;
-
-            row.querySelector('.edit-term-input').addEventListener('input', (e) => {
-                currentSet.cards[originalIndex].term = e.target.value;
-                currentSet.lang = detectSetLang(currentSet);
-            });
-            row.querySelector('.edit-trans-input').addEventListener('input', (e) => {
-                currentSet.cards[originalIndex].translation = e.target.value;
-            });
-            row.querySelector('.delete-btn').addEventListener('click', () => {
-                currentSet.cards.splice(originalIndex, 1);
-                saveSets(allSets);
-                updateStarredCount();
-                renderStudyView();
-                showToast('Slovíčko odstraněno.');
-            });
-        } else {
-            const termRtlClass = isRtlSet ? 'rtl-text rtl-term-right' : '';
-            const termMaskedClass = hideTerm ? 'is-masked' : '';
-            const transMaskedClass = hideTrans ? 'is-masked' : '';
-            const transRtlClass = isRtlSet ? 'rtl-translation-left' : '';
-            const starClass = card.starred ? 'star-btn is-starred' : 'star-btn';
-            const boxNum = Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1));
-            const tagText = getCardDisplayTag(card, hideCardPos);
-
-            const sourceTagHtml = (showCardSource && card.sourceSetTitle)
-                ? `<button type="button" class="source-link-tag" data-source-set-id="${escapeHtml(card.sourceSetId || '')}">Zdroj: ${escapeHtml(card.sourceSetTitle)}</button>`
-                : '';
-
-            row.innerHTML = `
-                <div class="word-list-top ${isRtlSet ? 'rtl-top-row' : ''}">
-                    <div class="word-list-term ${termRtlClass} ${termMaskedClass}" dir="${isRtlSet ? 'rtl' : 'ltr'}">${escapeHtml(card.term)}</div>
-                    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                        ${tagText ? `<span class="pos-tag">${escapeHtml(tagText)}</span>` : ''}
-                        <button type="button" class="${starClass}" title="Označit hvězdičkou" aria-label="Označit hvězdičkou">
-                            <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                        </button>
-                    </div>
-                </div>
-                <div class="word-list-bottom">
-                    <div class="word-list-translation ${transRtlClass} ${transMaskedClass}">
-                        <span class="leitner-badge-inline">P${boxNum}</span>${escapeHtml(card.translation)}
-                    </div>
-                </div>
-                ${sourceTagHtml}
-            `;
-
-            if (hideTerm) {
-                row.querySelector('.word-list-term').addEventListener('click', (e) => {
-                    e.currentTarget.classList.toggle('is-revealed');
-                });
-            }
-            if (hideTrans) {
-                row.querySelector('.word-list-translation').addEventListener('click', (e) => {
-                    e.currentTarget.classList.toggle('is-revealed');
-                });
-            }
-
-            row.querySelector('.star-btn').addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleStar(originalIndex);
-            });
-
-            const srcBtn = row.querySelector('.source-link-tag');
-            if (srcBtn) {
-                srcBtn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const srcId = srcBtn.dataset.sourceSetId;
-                    if (srcId && allSets.some(s => s.id === srcId)) {
-                        openStudyMode(srcId);
-                    } else {
-                        showToast('Původní sada je v knihovně.');
-                    }
-                });
-            }
-        }
-
-        modeListEl.appendChild(row);
-    });
-}
-
-function renderFlashcardMode(items, isRtlSet) {
-    const { card, originalIndex } = items[currentCardIndex];
-    const cardTermEl = document.getElementById('card-term');
-    const cardTransEl = document.getElementById('card-translation');
-    const cardContextEl = document.getElementById('card-context');
-    const cardStarBtn = document.getElementById('btn-card-star');
-    const leitnerBadgeEl = document.getElementById('card-leitner-badge');
-    const cardPosBadgeEl = document.getElementById('card-pos-badge');
-
-    const boxNum = Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1));
-    if (leitnerBadgeEl) {
-        leitnerBadgeEl.textContent = `Přihrádka ${boxNum}/${LEITNER_MAX_BOX}`;
-    }
+.users-search-results {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 180px;
+    overflow-y: auto;
+}
 
-    const tagText = getCardDisplayTag(card, hideCardPos);
-    if (cardPosBadgeEl) {
-        if (tagText) {
-            cardPosBadgeEl.textContent = tagText;
-            cardPosBadgeEl.classList.remove('hidden');
-        } else {
-            cardPosBadgeEl.textContent = '';
-            cardPosBadgeEl.classList.add('hidden');
-        }
-    }
+.user-result-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--bg-subtle);
+    cursor: pointer;
+}
 
-    const hideTerm = displayOption === 'hide-term';
-    const hideTrans = displayOption === 'hide-translation';
-
-    cardTermEl.textContent = hideTerm ? 'Kliknutím zobrazíš / otočíš' : card.term;
-    cardTermEl.className = isRtlSet && !hideTerm ? 'card-term rtl-text' : 'card-term';
-    cardTermEl.setAttribute('dir', isRtlSet && !hideTerm ? 'rtl' : 'ltr');
-
-    cardTransEl.textContent = hideTrans ? '(překlad skryt v nastavení)' : card.translation;
-    cardContextEl.textContent = card.context || (showCardSource && card.sourceSetTitle ? `Zdroj: ${card.sourceSetTitle}` : '');
-    cardContextEl.className = isRtlText(card.context) ? 'card-context rtl-text' : 'card-context';
-
-    cardStarBtn.className = card.starred ? 'star-btn card-star-pos is-starred' : 'star-btn card-star-pos';
-    cardStarBtn.onclick = (e) => {
-        e.stopPropagation();
-        toggleStar(originalIndex);
-    };
-
-    document.getElementById('btn-leitner-hard').onclick = (e) => {
-        e.stopPropagation();
-        rateCardLeitner(originalIndex, false);
-    };
-    document.getElementById('btn-leitner-easy').onclick = (e) => {
-        e.stopPropagation();
-        rateCardLeitner(originalIndex, true);
-    };
-}
-
-flashcardEl.addEventListener('click', () => {
-    flashcardEl.classList.toggle('is-flipped');
-});
-
-document.getElementById('btn-prev-card').addEventListener('click', () => {
-    const items = getProcessedCards();
-    if (items.length === 0) return;
-    currentCardIndex = (currentCardIndex - 1 + items.length) % items.length;
-    flashcardEl.classList.remove('is-flipped');
-    renderStudyView();
-});
-
-document.getElementById('btn-next-card').addEventListener('click', () => {
-    const items = getProcessedCards();
-    if (items.length === 0) return;
-    currentCardIndex = (currentCardIndex + 1) % items.length;
-    flashcardEl.classList.remove('is-flipped');
-    renderStudyView();
-});
-
-// === 6. ROZBALOVACÍ NABÍDKY ('...') A AKCE NAD SADOU ===
-function closeAllDropdowns() {
-    document.querySelectorAll('.dropdown-menu').forEach(menu => menu.classList.add('hidden'));
-}
-
-document.querySelectorAll('[data-dropdown]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const targetMenu = document.getElementById(btn.dataset.dropdown);
-        const isAlreadyOpen = !targetMenu.classList.contains('hidden');
-        closeAllDropdowns();
-        if (!isAlreadyOpen) targetMenu.classList.remove('hidden');
-    });
-});
-
-document.addEventListener('click', () => closeAllDropdowns());
-
-function enterEditMode() {
-    if (!currentSet || isViewingExternalSet) return;
-    isEditMode = true;
-    editSetTitleInput.value = currentSet.title;
-    editModeBarEl.classList.remove('hidden');
-    setStudyMode('list');
-}
-
-function exitEditMode() {
-    if (!currentSet) return;
-    const trimmed = editSetTitleInput.value.trim();
-    if (trimmed) {
-        currentSet.title = trimmed;
-        document.getElementById('study-set-title').textContent = currentSet.title;
-    }
-    currentSet.lang = detectSetLang(currentSet);
-    isEditMode = false;
-    editModeBarEl.classList.add('hidden');
-    saveSets(allSets);
-    renderStudyView();
-    showToast('Změny uloženy.');
-}
-
-document.getElementById('btn-set-edit-mode').addEventListener('click', enterEditMode);
-document.getElementById('btn-exit-edit-mode').addEventListener('click', exitEditMode);
-
-document.getElementById('btn-set-export').addEventListener('click', async () => {
-    if (!currentSet) return;
-    const text = formatCardsForExport(currentSet.cards);
-    try {
-        await navigator.clipboard.writeText(text);
-        showToast('Slovíčka zkopírována do schránky.');
-    } catch {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('Slovíčka zkopírována do schránky.');
-    }
-});
-
-document.getElementById('btn-set-share').addEventListener('click', async () => {
-    if (!currentSet) return;
-    if (!db || !navigator.onLine) {
-        showToast('Sdílení vyžaduje připojení k internetu.');
-        return;
-    }
+.user-result-item:hover {
+    background: #E9EEF7;
+}
 
-    try {
-        const shareId = 'share-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
-        const payload = {
-            title: currentSet.title,
-            description: currentSet.description || '',
-            author: currentSet.author || currentUserName,
-            lang: currentSet.lang || 'other',
-            cards: currentSet.cards.map(c => ({
-                term: c.term,
-                translation: c.translation,
-                context: c.context || '',
-                pos: c.pos || '',
-                binyan: c.binyan || '',
-                starred: false,
-                leitnerBox: 1,
-                lastReviewed: 0
-            })),
-            createdAt: Date.now()
-        };
-
-        await db.collection('sharedSets').doc(shareId).set(payload);
-        const shareUrl = `${window.location.origin}${window.location.pathname}?share=${encodeURIComponent(shareId)}`;
-
-        try {
-            await navigator.clipboard.writeText(shareUrl);
-            showToast('Odkaz na sadu zkopírován do schránky.');
-        } catch {
-            prompt('Zkopíruj tento odkaz pro sdílení sady:', shareUrl);
-        }
-    } catch (err) {
-        console.error('Chyba vytváření odkazu:', err);
-        showToast('Nepodařilo se vytvořit odkaz.');
-    }
-});
-
-function duplicateCurrentSetToLibrary() {
-    if (!currentSet) return null;
-    const copy = JSON.parse(JSON.stringify(currentSet));
-    copy.id = 'set-' + Date.now();
-    copy.title = isViewingExternalSet ? copy.title : `${copy.title} (kopie)`;
-    copy.author = currentUserName;
-    copy.folderIds = [];
-    copy.textbookId = '';
-    copy.lessonLabel = '';
-    copy.lastStudied = Date.now();
-    copy.lang = detectSetLang(copy);
-
-    allSets.unshift(copy);
-    saveSets(allSets);
-    return copy;
-}
-
-document.getElementById('btn-set-duplicate').addEventListener('click', () => {
-    const copy = duplicateCurrentSetToLibrary();
-    if (!copy) return;
-    showToast('Kopie sady uložena do knihovny.');
-});
-
-document.getElementById('btn-save-external-set').addEventListener('click', () => {
-    const copy = duplicateCurrentSetToLibrary();
-    if (!copy) return;
-    isViewingExternalSet = false;
-    currentSet = copy;
-    document.getElementById('external-set-banner').classList.add('hidden');
-    configureMenuForSetContext();
-    showToast('Sada uložena do tvé knihovny.');
-});
-
-document.getElementById('btn-set-delete').addEventListener('click', () => {
-    if (!currentSet || isViewingExternalSet) return;
-    if (!confirm(`Opravdu chceš smazat sadu "${currentSet.title}"?`)) return;
-
-    allSets = allSets.filter(s => s.id !== currentSet.id);
-    saveSets(allSets);
-    currentSet = null;
-    showToast('Sada smazána.');
-    showView(returnViewFromStudy || 'view-prehled');
-});
-
-// === 6B. ULOŽENÍ VÝBĚRU / FILTRU JAKO NOVÉ SADY (ČISTÉ BUBLINY BEZ FAJFEK) ===
-const saveFilteredModal = document.getElementById('save-filtered-set-modal');
-const filteredSetTitleInput = document.getElementById('filtered-set-title');
-const filteredSetDescInput = document.getElementById('filtered-set-desc');
-const btnFmodalFolder = document.getElementById('btn-fmodal-folder');
-const btnFmodalTextbook = document.getElementById('btn-fmodal-textbook');
-const fmodalSummaryEl = document.getElementById('fmodal-selected-summary');
-
-const pickEntityModal = document.getElementById('pick-entity-modal');
-const pickEntityTitleEl = document.getElementById('pick-entity-title');
-const pickEntityListEl = document.getElementById('pick-entity-list');
-let pickEntityKind = 'folder';
-let pickEntityTempIds = new Set();
-
-let fmodalSelectedFolderIds = new Set();
-let fmodalSelectedTextbookId = '';
-let fmodalSelectedLesson = '';
-
-function updateFmodalSummary() {
-    if (!fmodalSummaryEl) return;
-    const parts = [];
-    if (fmodalSelectedFolderIds.size > 0) {
-        const names = allFolders
-            .filter(f => fmodalSelectedFolderIds.has(f.id))
-            .map(f => f.name);
-        if (names.length > 0) parts.push(`Složka: ${names.join(', ')}`);
-    }
-    if (fmodalSelectedTextbookId) {
-        const tb = getTextbookById(fmodalSelectedTextbookId);
-        if (tb) {
-            parts.push(fmodalSelectedLesson ? `Učebnice: ${tb.title} (${fmodalSelectedLesson})` : `Učebnice: ${tb.title}`);
-        }
-    }
-    fmodalSummaryEl.textContent = parts.length > 0
-        ? parts.join(' • ')
-        : 'Bez zařazení do složky nebo učebnice';
-
-    btnFmodalFolder?.classList.toggle('is-selected', fmodalSelectedFolderIds.size > 0);
-    btnFmodalTextbook?.classList.toggle('is-selected', Boolean(fmodalSelectedTextbookId));
-}
-
-function openSaveFilteredSetModal() {
-    if (!currentSet) return;
-    const items = getProcessedCards();
-    if (items.length === 0) {
-        showToast('Žádná slovíčka k uložení.');
-        return;
-    }
+.user-result-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
 
-    filteredSetTitleInput.value = `${currentSet.title} (výběr)`;
-    if (filteredSetDescInput) filteredSetDescInput.value = '';
-    fmodalSelectedFolderIds = new Set();
-    fmodalSelectedTextbookId = '';
-    fmodalSelectedLesson = '';
-    updateFmodalSummary();
-
-    saveFilteredModal.classList.remove('hidden');
-}
-
-document.getElementById('btn-hub-save-as-set')?.addEventListener('click', openSaveFilteredSetModal);
-document.getElementById('btn-close-filtered-save')?.addEventListener('click', () => saveFilteredModal.classList.add('hidden'));
-
-function openPickEntityModal(kind) {
-    pickEntityKind = kind;
-    pickEntityListEl.innerHTML = '';
-
-    if (kind === 'folder') {
-        pickEntityTitleEl.textContent = 'Vyber složku';
-        pickEntityTempIds = new Set(fmodalSelectedFolderIds);
-
-        if (allFolders.length === 0) {
-            pickEntityListEl.innerHTML = '<div class="empty-state">Zatím nemáš žádné složky.</div>';
-        } else {
-            allFolders.forEach(f => {
-                const label = document.createElement('label');
-                label.className = 'modal-choice-item';
-                const checked = pickEntityTempIds.has(f.id) ? 'checked' : '';
-                label.innerHTML = `<input type="checkbox" value="${escapeHtml(f.id)}" ${checked}><span>${escapeHtml(f.name)}</span>`;
-                const cb = label.querySelector('input[type="checkbox"]');
-                cb.addEventListener('change', () => {
-                    if (cb.checked) pickEntityTempIds.add(f.id);
-                    else pickEntityTempIds.delete(f.id);
-                });
-                pickEntityListEl.appendChild(label);
-            });
-        }
-    } else {
-        pickEntityTitleEl.textContent = 'Vyber učebnici';
-        pickEntityTempIds = new Set(fmodalSelectedTextbookId ? [fmodalSelectedTextbookId] : []);
-
-        if (allTextbooks.length === 0) {
-            pickEntityListEl.innerHTML = '<div class="empty-state">Zatím nemáš žádné učebnice.</div>';
-        } else {
-            allTextbooks.forEach(tb => {
-                const label = document.createElement('label');
-                label.className = 'modal-choice-item';
-                const checked = pickEntityTempIds.has(tb.id) ? 'checked' : '';
-                label.innerHTML = `<input type="radio" name="pick-tb-radio" value="${escapeHtml(tb.id)}" ${checked}><span>${escapeHtml(tb.title)}</span>`;
-                const rb = label.querySelector('input[type="radio"]');
-                rb.addEventListener('change', () => {
-                    pickEntityTempIds = new Set([tb.id]);
-                });
-                pickEntityListEl.appendChild(label);
-            });
-        }
-    }
+.user-result-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+}
 
-    pickEntityModal.classList.remove('hidden');
-}
-
-btnFmodalFolder?.addEventListener('click', () => openPickEntityModal('folder'));
-btnFmodalTextbook?.addEventListener('click', () => openPickEntityModal('textbook'));
-
-document.getElementById('btn-close-pick-entity')?.addEventListener('click', () => pickEntityModal.classList.add('hidden'));
-document.getElementById('btn-cancel-pick-entity')?.addEventListener('click', () => pickEntityModal.classList.add('hidden'));
-
-document.getElementById('btn-confirm-pick-entity')?.addEventListener('click', () => {
-    if (pickEntityKind === 'folder') {
-        fmodalSelectedFolderIds = new Set(pickEntityTempIds);
-        pickEntityModal.classList.add('hidden');
-        updateFmodalSummary();
-    } else {
-        const chosenTbId = Array.from(pickEntityTempIds)[0] || '';
-        pickEntityModal.classList.add('hidden');
-        if (!chosenTbId) {
-            fmodalSelectedTextbookId = '';
-            fmodalSelectedLesson = '';
-            updateFmodalSummary();
-            return;
-        }
-        const lessonVal = prompt('Zadej lekci (nepovinné):', fmodalSelectedLesson || '');
-        fmodalSelectedTextbookId = chosenTbId;
-        fmodalSelectedLesson = lessonVal ? lessonVal.trim() : '';
-        updateFmodalSummary();
-    }
-});
-
-document.getElementById('btn-confirm-filtered-save').addEventListener('click', () => {
-    if (!currentSet) return;
-    const title = filteredSetTitleInput.value.trim();
-    const description = filteredSetDescInput ? filteredSetDescInput.value.trim() : '';
-    if (!title) {
-        showToast('Zadej název nové sady.');
-        filteredSetTitleInput.focus();
-        return;
-    }
+.user-result-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.user-result-name {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.user-result-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+}
 
-    const items = getProcessedCards();
-    const newCards = items.map(({ card }) => ({
-        term: card.term,
-        translation: card.translation,
-        context: card.context || '',
-        pos: card.pos || '',
-        binyan: card.binyan || '',
-        starred: !!card.starred,
-        leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1)),
-        lastReviewed: Number(card.lastReviewed) || 0
-    }));
-
-    const newSet = {
-        id: 'set-' + Date.now(),
-        title,
-        description,
-        author: currentUserName,
-        lang: 'other',
-        textbookId: fmodalSelectedTextbookId,
-        lessonLabel: fmodalSelectedLesson,
-        folderIds: Array.from(fmodalSelectedFolderIds),
-        lastStudied: Date.now(),
-        cards: newCards
-    };
-    newSet.lang = detectSetLang(newSet);
-
-    allSets.unshift(newSet);
-    saveSets(allSets);
-
-    saveFilteredModal.classList.add('hidden');
-    showToast('Nová sada uložena.');
-    openStudyMode(newSet.id);
-});
-
-// === 7. ZAŘAZENÍ SADY DO UČEBNICE A SLOŽEK ===
-const folderAssignModal = document.getElementById('folder-assign-modal');
-const assignTextbookSelect = document.getElementById('assign-textbook-select');
-const assignLessonRow = document.getElementById('assign-lesson-row');
-const assignLessonInput = document.getElementById('assign-lesson-input');
-
-function refreshAssignTextbookSelect(selectedId = '') {
-    assignTextbookSelect.innerHTML = '<option value="">Bez učebnice</option>';
-    allTextbooks.forEach(tb => {
-        const opt = document.createElement('option');
-        opt.value = tb.id;
-        opt.textContent = tb.title;
-        assignTextbookSelect.appendChild(opt);
-    });
-    assignTextbookSelect.value = selectedId || '';
-    assignLessonRow.classList.toggle('hidden', !assignTextbookSelect.value);
-}
-
-assignTextbookSelect.addEventListener('change', () => {
-    assignLessonRow.classList.toggle('hidden', !assignTextbookSelect.value);
-});
-
-document.getElementById('btn-assign-new-textbook').addEventListener('click', () => {
-    const title = prompt('Název nové učebnice:');
-    if (!title || !title.trim()) return;
-    const newTb = { id: 'tb-' + Date.now(), title: title.trim(), lastOpened: Date.now() };
-    allTextbooks.unshift(newTb);
-    saveTextbooks(allTextbooks);
-    refreshAssignTextbookSelect(newTb.id);
-    showToast('Učebnice vytvořena.');
-});
-
-function renderFolderAssignChoices() {
-    const list = document.getElementById('folder-assign-list');
-    list.innerHTML = '';
-
-    if (allFolders.length === 0) {
-        list.innerHTML = '<div class="empty-state" style="padding: 12px 0;">Zatím nemáš žádné složky. Vytvoř si nějakou výše.</div>';
-        return;
+.profile-actions-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Úprava profilu */
+.edit-profile-field {
+    margin-bottom: 14px;
+}
+
+.edit-profile-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+}
+
+.edit-profile-input {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid #D1D5DB;
+    background: #FFFFFF;
+    font-size: 15px;
+    color: #111827;
+    outline: none;
+}
+
+.edit-profile-input:focus {
+    border-color: var(--primary);
+}
+
+.file-picker-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid #D1D5DB;
+    background: #F9FAFB;
+}
+
+.file-picker-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #111827;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.file-picker-btn:hover {
+    background: #F1F5F9;
+}
+
+.file-picker-name {
+    font-size: 13px;
+    color: #6B7280;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.photo-crop-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 12px;
+}
+
+.crop-circle-preview-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+.crop-circle-canvas {
+    width: 156px;
+    height: 156px;
+    border-radius: 50%;
+    border: 3px solid var(--primary);
+    background: #E2E8F0;
+    cursor: grab;
+    touch-action: none;
+}
+
+.crop-circle-canvas:active {
+    cursor: grabbing;
+}
+
+.crop-helper-text {
+    font-size: 12px;
+    color: #64748B;
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.crop-zoom-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.crop-zoom-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.remove-photo-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid #E5E7EB;
+    background: #FFFFFF;
+    color: #374151;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 14px;
+}
+
+.remove-photo-btn:hover {
+    background: #F9FAFB;
+}
+
+.edit-profile-two-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.edit-cancel-btn {
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: 1px solid #D1D5DB;
+    background: #FFFFFF;
+    color: #111827;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.edit-cancel-btn:hover {
+    background: #F9FAFB;
+}
+
+.edit-save-btn {
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: none;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.edit-save-btn:hover {
+    background: var(--primary-hover);
+}
+
+.edit-delete-profile-btn {
+    width: 100%;
+    padding: 11px 16px;
+    border-radius: 12px;
+    border: none;
+    background: #FEE2E2;
+    color: #DC2626;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.edit-delete-profile-btn:hover {
+    background: #FECACA;
+}
+
+/* Modální okno podmínek */
+.terms-modal-card {
+    max-width: 520px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.terms-modal-title {
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 12px;
+}
+
+.terms-modal-body {
+    overflow-y: auto;
+    padding-right: 4px;
+    font-size: 13.5px;
+    color: #374151;
+    line-height: 1.55;
+    margin-bottom: 16px;
+}
+
+.terms-modal-body h3 {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #111827;
+    margin: 12px 0 4px;
+}
+
+.terms-modal-body p {
+    margin-bottom: 8px;
+}
+
+.terms-close-btn {
+    width: 100%;
+    padding: 12px 18px;
+    border-radius: 14px;
+    border: none;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Toast */
+.toast {
+    position: fixed;
+    bottom: 92px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #181C32;
+    color: #FFFFFF;
+    padding: 10px 18px;
+    border-radius: var(--radius-pill);
+    font-size: 13.5px;
+    font-weight: 500;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    z-index: 300;
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .manual-slot-fields {
+        grid-template-columns: 1fr;
+        gap: 12px;
     }
 
-    allFolders.forEach(folder => {
-        const label = document.createElement('label');
-        label.className = 'modal-choice-item';
-        const checked = currentSet.folderIds.includes(folder.id) ? 'checked' : '';
-        label.innerHTML = `<input type="checkbox" value="${folder.id}" ${checked}><span>${escapeHtml(folder.name)}</span>`;
-        list.appendChild(label);
-    });
-}
-
-document.getElementById('btn-set-assign-folder').addEventListener('click', () => {
-    if (!currentSet || isViewingExternalSet) return;
-    refreshAssignTextbookSelect(currentSet.textbookId || '');
-    assignLessonInput.value = currentSet.lessonLabel || '';
-    renderFolderAssignChoices();
-    folderAssignModal.classList.remove('hidden');
-});
-
-document.getElementById('btn-close-folder-assign').addEventListener('click', () => folderAssignModal.classList.add('hidden'));
-
-document.getElementById('btn-create-folder-modal').addEventListener('click', () => {
-    const input = document.getElementById('input-new-folder-modal');
-    const name = input.value.trim();
-    if (!name) return;
-
-    const newFolder = { id: 'folder-' + Date.now(), name, lastOpened: Date.now() };
-    allFolders.unshift(newFolder);
-    saveFolders(allFolders);
-    if (!currentSet.folderIds.includes(newFolder.id)) {
-        currentSet.folderIds.push(newFolder.id);
+    .pos-checkbox-grid {
+        grid-template-columns: 1fr;
     }
-    input.value = '';
-    renderFolderAssignChoices();
-    showToast('Složka vytvořena.');
-});
-
-document.getElementById('btn-save-folder-assign').addEventListener('click', () => {
-    if (!currentSet || isViewingExternalSet) return;
-    const selectedFolderIds = [];
-    document.querySelectorAll('#folder-assign-list input[type="checkbox"]').forEach(cb => {
-        if (cb.checked) selectedFolderIds.push(cb.value);
-    });
-
-    currentSet.folderIds = selectedFolderIds;
-    currentSet.textbookId = assignTextbookSelect.value || '';
-    currentSet.lessonLabel = currentSet.textbookId ? assignLessonInput.value.trim() : '';
-
-    saveSets(allSets);
-    folderAssignModal.classList.add('hidden');
-    showToast('Zařazení sady uloženo.');
-});
-
-// === PRVNÍ VYKRESLENÍ ===
-syncDraftCardVisibility();
-renderRecent();
-checkSharedSetInUrl();
+}
