@@ -342,6 +342,7 @@ let displayOption = 'both';
 let sortOption = 'original';
 let showCardSource = false;
 let hideCardPos = false;
+let hideLeitnerBox = false;
 let isEditMode = false;
 let draftCards = [];
 let editingDraftIndex = null;
@@ -2992,6 +2993,12 @@ function syncMenuDisplayLabels() {
         posBtn.querySelector('span').textContent = hideCardPos ? 'Zobrazit slovní druhy' : 'Skrýt slovní druhy';
         posBtn.classList.toggle('active', hideCardPos);
     }
+
+    const leitnerBtn = document.getElementById('btn-set-toggle-leitner');
+    if (leitnerBtn) {
+        leitnerBtn.querySelector('span').textContent = hideLeitnerBox ? 'Zobrazit přihrádky (1/4)' : 'Skrýt přihrádky (1/4)';
+        leitnerBtn.classList.toggle('active', hideLeitnerBox);
+    }
 }
 
 function updateSetMenuForContext() {
@@ -3026,6 +3033,7 @@ function openStudyMode(setId) {
     isHubFilteredSession = false;
     showCardSource = false;
     hideCardPos = false;
+    hideLeitnerBox = false;
     currentSet.lastStudied = Date.now();
     saveSets(allSets);
 
@@ -3062,6 +3070,7 @@ function openExternalStudyMode(externalSet, options = {}) {
     isHubFilteredSession = !!options.isHubSession;
     showCardSource = false;
     hideCardPos = false;
+    hideLeitnerBox = false;
 
     currentCardIndex = 0;
     filterStarredOnly = false;
@@ -3085,6 +3094,12 @@ document.getElementById('btn-set-toggle-source')?.addEventListener('click', () =
 
 document.getElementById('btn-set-toggle-pos')?.addEventListener('click', () => {
     hideCardPos = !hideCardPos;
+    syncMenuDisplayLabels();
+    renderStudyView();
+});
+
+document.getElementById('btn-set-toggle-leitner')?.addEventListener('click', () => {
+    hideLeitnerBox = !hideLeitnerBox;
     syncMenuDisplayLabels();
     renderStudyView();
 });
@@ -3422,6 +3437,9 @@ function renderListMode(cards) {
             const maskTerm = displayOption === 'hide-term' ? 'is-masked' : '';
             const maskTranslation = displayOption === 'hide-translation' ? 'is-masked' : '';
             const boxNum = getCardBox(card);
+            const leitnerBadgeHtml = hideLeitnerBox
+                ? ''
+                : `<span class="leitner-badge-inline">${boxNum}/${LEITNER_MAX_BOX}</span>`;
             const tagHtml = tagText ? `<span class="pos-tag">${escapeHtml(tagText)}</span>` : '';
             const sourceHtml = renderSourceTagHtml(card);
 
@@ -3436,7 +3454,7 @@ function renderListMode(cards) {
                 </div>
                 <div class="word-list-bottom">
                     <div>
-                        <div class="${transClass}"><span class="leitner-badge-inline">${boxNum}/${LEITNER_MAX_BOX}</span>${escapeHtml(card.translation)}</div>
+                        <div class="${transClass}">${leitnerBadgeHtml}${escapeHtml(card.translation)}</div>
                         ${sourceHtml}
                     </div>
                     <button type="button" class="star-btn ${card.starred ? 'is-starred' : ''}" aria-label="Označit hvězdičkou">
