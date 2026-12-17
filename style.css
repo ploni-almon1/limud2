@@ -648,7 +648,36 @@ body {
 }
 
 .mode-switcher.sub-tabs {
-    grid-template-columns: repeat(3, 1fr);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    margin-bottom: 18px;
+}
+
+.mode-switcher.sub-tabs .sub-tab {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border-radius: var(--radius-pill);
+    padding: 12px 10px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: var(--shadow-card);
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.mode-switcher.sub-tabs .sub-tab:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(24, 28, 50, 0.08);
+}
+
+.mode-switcher.sub-tabs .sub-tab.active {
+    background: var(--primary);
+    color: #FFFFFF;
+    box-shadow: 0 8px 20px rgba(58, 36, 220, 0.25);
 }
 
 .mode-btn {
