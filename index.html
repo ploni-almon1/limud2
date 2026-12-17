@@ -175,7 +175,7 @@
                 <button type="button" id="btn-cancel-edit-set" class="btn-secondary btn-sm hidden">Zrušit úpravu</button>
             </div>
 
-            <!-- Kulatý přepínač MANUÁLNĚ / IMPORT (stejný styl jako Seznam / Kartičky) -->
+            <!-- Kulatý přepínač MANUÁLNĚ / IMPORT -->
             <div class="mode-switcher creator-mode-switch" role="tablist" aria-label="Režim zadávání slovíček">
                 <button type="button" id="tab-mode-manual" class="mode-btn creator-mode-tab active" data-creator-tab="manual">Manuálně</button>
                 <button type="button" id="tab-mode-import" class="mode-btn creator-mode-tab" data-creator-tab="import">Import</button>
@@ -226,7 +226,7 @@
                 </div>
             </div>
 
-            <!-- REŽIM MANUÁLNĚ: OČÍSLOVANÉ KARTIČKY (1, 2, 3...) + SLOVNÍ DRUH / BINJAN -->
+            <!-- REŽIM MANUÁLNĚ: OČÍSLOVANÉ KARTIČKY -->
             <div id="panel-creator-manual" class="creator-cards-stack">
                 <div id="manual-cards-container" class="creator-cards-list"></div>
                 <button type="button" id="btn-add-manual-slot" class="btn-secondary full-width" style="margin-top: 12px;">
@@ -252,7 +252,7 @@
                 <div id="import-feedback" class="import-feedback"></div>
             </div>
 
-            <!-- ŘADA SLOVÍČEK (PO IMPORTU, KLIKNUTÍM UPRAVUJEŠ) -->
+            <!-- ŘADA SLOVÍČEK -->
             <div id="draft-preview-card" class="editor-card" style="margin-top: 16px;">
                 <div class="editor-card-header">
                     <span class="editor-card-title" style="margin-bottom: 0;">Slovíčka (<span id="draft-count">0</span>)</span>
@@ -394,9 +394,8 @@
                         <span id="hub-badge-folder" class="hub-bubble-badge hidden">0</span>
                     </button>
 
-                    <svg class="icon" viewBox="0 0 24 24"><path d="M12.65 7.65a2 2 0 0 1 2.629-1.046l5.51 2.374a2 2 0 0 1 1.046 2.628l-3.957 9.184a2 2 0 0 1-2.628 1.046l-5.51-2.374a2 2 0 0 1-1.046-2.628z"/><path d="M18 7.777V4a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v10a2 2 0 0 0 1.137 1.805"/><path d="m8 4.389-4.364.809a2 2 0 0 0-1.602 2.33l1.822 9.833a2 2 0 0 0 2.331 1.602l2.542-.47"/></svg>
-
-                        <svg class="icon" viewBox="0 0 24 24"><path d="M8 6h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8"/><rect x="4" y="4" width="11" height="15" rx="2"/></svg>
+                    <button type="button" id="btn-hub-bubble-set" class="hub-scope-bubble" data-hub-bubble="set" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M12.65 7.65a2 2 0 0 1 2.629-1.046l5.51 2.374a2 2 0 0 1 1.046 2.628l-3.957 9.184a2 2 0 0 1-2.628 1.046l-5.51-2.374a2 2 0 0 1-1.046-2.628z"/><path d="M18 7.777V4a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v10a2 2 0 0 0 1.137 1.805"/><path d="m8 4.389-4.364.809a2 2 0 0 0-1.602 2.33l1.822 9.833a2 2 0 0 0 2.331 1.602l2.542-.47"/></svg>
                         <span>Sada</span>
                         <span id="hub-badge-set" class="hub-bubble-badge hidden">0</span>
                     </button>
@@ -591,11 +590,9 @@
                 </button>
             </div>
             <div class="create-sheet-list">
-                <svg class="icon" viewBox="0 0 24 24"><path d="M12.65 7.65a2 2 0 0 1 2.629-1.046l5.51 2.374a2 2 0 0 1 1.046 2.628l-3.957 9.184a2 2 0 0 1-2.628 1.046l-5.51-2.374a2 2 0 0 1-1.046-2.628z"/><path d="M18 7.777V4a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v10a2 2 0 0 0 1.137 1.805"/><path d="m8 4.389-4.364.809a2 2 0 0 0-1.602 2.33l1.822 9.833a2 2 0 0 0 2.331 1.602l2.542-.47"/></svg>
-
+                <button type="button" id="btn-sheet-new-set" class="create-sheet-option">
                     <span class="set-icon-box">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="M8 6h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8"/><rect x="4" y="4" width="11" height="15" rx="2"/></svg>
-
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M12.65 7.65a2 2 0 0 1 2.629-1.046l5.51 2.374a2 2 0 0 1 1.046 2.628l-3.957 9.184a2 2 0 0 1-2.628 1.046l-5.51-2.374a2 2 0 0 1-1.046-2.628z"/><path d="M18 7.777V4a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v10a2 2 0 0 0 1.137 1.805"/><path d="m8 4.389-4.364.809a2 2 0 0 0-1.602 2.33l1.822 9.833a2 2 0 0 0 2.331 1.602l2.542-.47"/></svg>
                     </span>
                     <span>SADA</span>
                 </button>
