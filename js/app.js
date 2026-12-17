@@ -157,6 +157,14 @@ const TEXTBOOKS_STORAGE_KEY = 'limud_textbooks_v1';
 const GUEST_DISMISSED_KEY = 'limud_guest_mode_v1';
 const LEITNER_MAX_BOX = 4;
 
+// Rozpoznání libovolného písma psaného zprava doleva (hebrejština, arabština, perština, syrština, thána...)
+const RTL_SCRIPT_REGEX = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+
+function isRtlText(sampleText) {
+    if (!sampleText) return false;
+    return RTL_SCRIPT_REGEX.test(String(sampleText));
+}
+
 let currentUserName = 'Já';
 let currentUserPhoto = '';
 
@@ -181,16 +189,15 @@ const DEFAULT_SETS = [
 ];
 
 function detectLangFromText(sampleText) {
-    if (!sampleText) return 'other';
-    return /[\u0590-\u05FF]/.test(String(sampleText)) ? 'he' : 'other';
+    return isRtlText(sampleText) ? 'rtl' : 'other';
 }
 
 function detectSetLang(setObj) {
     if (!setObj) return 'other';
     const cards = Array.isArray(setObj.cards) ? setObj.cards : [];
-    const hebCount = cards.filter(c => /[\u0590-\u05FF]/.test(String(c.term || ''))).length;
-    if (hebCount > 0) return 'he';
-    if (setObj.lang === 'he' && cards.length === 0) return 'he';
+    const rtlCount = cards.filter(c => isRtlText(c.term || '')).length;
+    if (rtlCount > 0) return 'rtl';
+    if ((setObj.lang === 'he' || setObj.lang === 'rtl') && cards.length === 0) return 'rtl';
     return 'other';
 }
 
@@ -319,6 +326,7 @@ let allTextbooks = loadTextbooks();
 
 let currentSet = null;
 let isViewingExternalSet = false;
+let isHubFilteredSession = false;
 let currentTextbook = null;
 let currentFolder = null;
 let currentPublicProfile = null;
@@ -948,7 +956,7 @@ function createExternalSetCardElement(set, sourceView) {
 
     card.addEventListener('click', () => {
         returnViewFromStudy = sourceView;
-        openExternalStudyMode(set);
+        openExternalStudyMode(set, { isHubSession: false });
     });
 
     return card;
@@ -1013,7 +1021,7 @@ async function checkSharedSetInUrl() {
         sharedSet.cards = Array.isArray(sharedSet.cards) ? sharedSet.cards : [];
         returnViewFromStudy = 'view-prehled';
         closeAuthGate();
-        openExternalStudyMode(sharedSet);
+        openExternalStudyMode(sharedSet, { isHubSession: false });
 
         window.history.replaceState({}, document.title, window.location.pathname);
     } catch (err) {
@@ -1261,10 +1269,10 @@ subTabs.forEach(tab => {
 
 // === 2B. ČTVRTÁ ZÁLOŽKA: UČENÍ HUB (BUBLINY ROZSAHU + SHEET + SLOVNÍ DRUHY / BINJANY) ===
 const hubState = {
-    mode: 'flashcards', // 'flashcards' | 'list'
-    selectedByTextbook: new Map(), // textbookId -> Set<setId>
-    selectedByFolder: new Map(),   // folderId -> Set<setId>
-    selectedStandaloneSets: new Set(), // Set<setId>
+    mode: 'flashcards',
+    selectedByTextbook: new Map(),
+    selectedByFolder: new Map(),
+    selectedStandaloneSets: new Set(),
     selectedPosKeys: new Set(),
     selectedBinyanKeys: new Set(),
     picker: null
@@ -1831,7 +1839,7 @@ document.getElementById('btn-hub-start')?.addEventListener('click', () => {
     sessionSet.lang = detectSetLang(sessionSet);
 
     returnViewFromStudy = 'view-uceni-hub';
-    openExternalStudyMode(sessionSet);
+    openExternalStudyMode(sessionSet, { isHubSession: true });
     setStudyMode(hubState.mode === 'list' ? 'list' : 'flashcards');
 });
 
@@ -2287,7 +2295,7 @@ function renderManualSlots() {
     manualCardsContainer.innerHTML = '';
 
     manualSlots.forEach((slot, idx) => {
-        const isHeb = detectLangFromText(slot.term) === 'he';
+        const isRtl = isRtlText(slot.term);
         const isPickerOpen = openPosPickerIndex === idx;
         const currentTag = getCardDisplayTag(slot);
         const isVerb = slot.pos === 'verb' || !!slot.binyan;
@@ -2333,7 +2341,7 @@ function renderManualSlots() {
             <div class="manual-slot-fields">
                 <div class="manual-slot-field">
                     <label>Slovíčko</label>
-                    <input type="text" class="manual-slot-input slot-term ${isHeb ? 'rtl-input' : ''}" value="${escapeHtml(slot.term)}" placeholder="Zadej slovo">
+                    <input type="text" class="manual-slot-input slot-term ${isRtl ? 'rtl-input' : ''}" dir="${isRtl ? 'rtl' : 'ltr'}" value="${escapeHtml(slot.term)}" placeholder="Zadej slovo">
                 </div>
                 <div class="manual-slot-field">
                     <label>Překlad</label>
@@ -2375,7 +2383,9 @@ function renderManualSlots() {
 
         termInp.addEventListener('input', (e) => {
             manualSlots[idx].term = e.target.value;
-            termInp.classList.toggle('rtl-input', detectLangFromText(e.target.value) === 'he');
+            const rtl = isRtlText(e.target.value);
+            termInp.classList.toggle('rtl-input', rtl);
+            termInp.setAttribute('dir', rtl ? 'rtl' : 'ltr');
         });
         transInp.addEventListener('input', (e) => {
             manualSlots[idx].translation = e.target.value;
@@ -2737,14 +2747,14 @@ function renderDraftList() {
     container.innerHTML = '';
     draftCards.forEach((card, index) => {
         const item = document.createElement('div');
-        const isHeb = detectLangFromText(card.term) === 'he';
+        const isRtl = isRtlText(card.term);
         const tagText = getCardDisplayTag(card);
 
         if (editingDraftIndex === index) {
             item.className = 'draft-item is-editing';
             item.innerHTML = `
                 <div class="draft-edit-fields">
-                    <input type="text" class="draft-edit-input edit-draft-term ${isHeb ? 'rtl-input' : ''}" value="${escapeHtml(card.term)}" placeholder="Slovíčko">
+                    <input type="text" class="draft-edit-input edit-draft-term ${isRtl ? 'rtl-input' : ''}" dir="${isRtl ? 'rtl' : 'ltr'}" value="${escapeHtml(card.term)}" placeholder="Slovíčko">
                     <input type="text" class="draft-edit-input edit-draft-trans" value="${escapeHtml(card.translation)}" placeholder="Překlad">
                 </div>
                 <div class="draft-edit-footer">
@@ -2787,7 +2797,7 @@ function renderDraftList() {
             item.innerHTML = `
                 <div class="draft-item-text">
                     <div class="draft-term-row">
-                        <span class="draft-term ${isHeb ? 'rtl-text' : ''}">${escapeHtml(card.term)}</span>
+                        <span class="draft-term ${isRtl ? 'rtl-text' : ''}" dir="${isRtl ? 'rtl' : 'ltr'}">${escapeHtml(card.term)}</span>
                         ${tagHtml}
                     </div>
                     <span class="draft-translation">${escapeHtml(card.translation)}</span>
@@ -3013,9 +3023,22 @@ function applyLeitnerResult(isKnown) {
 }
 
 function updateSetMenuForContext() {
-    document.getElementById('btn-set-edit-mode').classList.toggle('hidden', isViewingExternalSet);
-    document.getElementById('btn-set-delete').classList.toggle('hidden', isViewingExternalSet);
-    externalSetBanner.classList.toggle('hidden', !isViewingExternalSet);
+    const canEditSet = !isViewingExternalSet && !isHubFilteredSession;
+    document.getElementById('btn-set-edit-mode').classList.toggle('hidden', !canEditSet);
+    document.getElementById('btn-set-delete').classList.toggle('hidden', !canEditSet);
+
+    const assignBtn = document.getElementById('btn-set-assign-folder');
+    if (assignBtn) {
+        const span = assignBtn.querySelector('span');
+        if (span) {
+            span.textContent = isHubFilteredSession
+                ? 'Uložit výběr jako novou sadu'
+                : 'Zařadit do učebnice / složky';
+        }
+    }
+
+    const showExternalBanner = isViewingExternalSet && !isHubFilteredSession;
+    externalSetBanner.classList.toggle('hidden', !showExternalBanner);
 }
 
 function openStudyMode(setId) {
@@ -3023,6 +3046,7 @@ function openStudyMode(setId) {
     if (!currentSet) return;
 
     isViewingExternalSet = false;
+    isHubFilteredSession = false;
     currentSet.lastStudied = Date.now();
     saveSets(allSets);
 
@@ -3040,7 +3064,7 @@ function openStudyMode(setId) {
     setStudyMode('list');
 }
 
-function openExternalStudyMode(externalSet) {
+function openExternalStudyMode(externalSet, options = {}) {
     currentSet = JSON.parse(JSON.stringify(externalSet));
     currentSet.description = currentSet.description || '';
     currentSet.textbookId = '';
@@ -3054,6 +3078,7 @@ function openExternalStudyMode(externalSet) {
         lastReviewed: Number(c.lastReviewed) || 0
     }));
     isViewingExternalSet = true;
+    isHubFilteredSession = !!options.isHubSession;
 
     currentCardIndex = 0;
     filterStarredOnly = false;
@@ -3204,11 +3229,18 @@ document.getElementById('btn-confirm-pick-entity')?.addEventListener('click', ()
 });
 
 function openFilteredSaveModal() {
-    if (!currentSet || !filteredSaveModal) return;
+    if (!currentSet) return;
     const activeCards = getActiveCards();
     const cardsToSave = activeCards.length > 0 ? activeCards : (currentSet.cards || []);
     if (cardsToSave.length === 0) {
         showToast('Není co uložit.');
+        return;
+    }
+
+    if (!filteredSaveModal) {
+        const title = prompt('Název nové sady:', currentSet.title || '');
+        if (!title || !title.trim()) return;
+        saveFilteredCardsAsNewSet(title.trim(), currentSet.description || '', '', '');
         return;
     }
 
@@ -3225,20 +3257,8 @@ function openFilteredSaveModal() {
     setTimeout(() => filteredSetTitleInp?.focus(), 30);
 }
 
-function closeFilteredSaveModal() {
-    if (filteredSaveModal) filteredSaveModal.classList.add('hidden');
-}
-
-document.getElementById('btn-close-filtered-save')?.addEventListener('click', closeFilteredSaveModal);
-document.getElementById('btn-confirm-filtered-save')?.addEventListener('click', () => {
+function saveFilteredCardsAsNewSet(title, description, folderId = '', textbookId = '') {
     if (!currentSet) return;
-    const title = filteredSetTitleInp ? filteredSetTitleInp.value.trim() : '';
-    if (!title) {
-        showToast('Zadej prosím název sady.');
-        filteredSetTitleInp?.focus();
-        return;
-    }
-
     const activeCards = getActiveCards();
     const sourceCards = activeCards.length > 0 ? activeCards : (currentSet.cards || []);
     const copiedCards = JSON.parse(JSON.stringify(sourceCards));
@@ -3246,12 +3266,12 @@ document.getElementById('btn-confirm-filtered-save')?.addEventListener('click', 
     const newSet = {
         id: 'set-' + Date.now(),
         title,
-        description: filteredSetDescInp ? filteredSetDescInp.value.trim() : '',
+        description,
         author: currentUserName,
         lang: detectSetLang({ cards: copiedCards }),
-        textbookId: fmodalTextbookId || '',
+        textbookId: textbookId || '',
         lessonLabel: '',
-        folderIds: fmodalFolderId ? [fmodalFolderId] : [],
+        folderIds: folderId ? [folderId] : [],
         lastStudied: Date.now(),
         cards: copiedCards.map(c => ({
             ...c,
@@ -3269,11 +3289,34 @@ document.getElementById('btn-confirm-filtered-save')?.addEventListener('click', 
 
     currentSet = newSet;
     isViewingExternalSet = false;
+    isHubFilteredSession = false;
     updateSetMenuForContext();
     renderSetHeaderDetails();
     updateStarredCount();
     renderStudyView();
     showToast('Nová sada uložena do knihovny.');
+}
+
+function closeFilteredSaveModal() {
+    if (filteredSaveModal) filteredSaveModal.classList.add('hidden');
+}
+
+document.getElementById('btn-close-filtered-save')?.addEventListener('click', closeFilteredSaveModal);
+document.getElementById('btn-confirm-filtered-save')?.addEventListener('click', () => {
+    if (!currentSet) return;
+    const title = filteredSetTitleInp ? filteredSetTitleInp.value.trim() : '';
+    if (!title) {
+        showToast('Zadej prosím název sady.');
+        filteredSetTitleInp?.focus();
+        return;
+    }
+
+    saveFilteredCardsAsNewSet(
+        title,
+        filteredSetDescInp ? filteredSetDescInp.value.trim() : '',
+        fmodalFolderId,
+        fmodalTextbookId
+    );
 });
 
 document.getElementById('btn-save-external-set').addEventListener('click', () => {
@@ -3382,13 +3425,13 @@ function renderListMode(cards) {
     cards.forEach(card => {
         const el = document.createElement('div');
         el.className = 'word-list-card';
-        const isHebrew = detectLangFromText(card.term) === 'he';
+        const isRtl = isRtlText(card.term);
         const tagText = getCardDisplayTag(card);
 
-        if (isEditMode && !isViewingExternalSet) {
+        if (isEditMode && !isViewingExternalSet && !isHubFilteredSession) {
             const origIdx = currentSet.cards.indexOf(card);
             el.innerHTML = `
-                <input type="text" class="inline-edit-input inline-edit-term ${isHebrew ? 'rtl-input' : ''}" value="${escapeHtml(card.term)}" placeholder="Slovíčko">
+                <input type="text" class="inline-edit-input inline-edit-term ${isRtl ? 'rtl-input' : ''}" dir="${isRtl ? 'rtl' : 'ltr'}" value="${escapeHtml(card.term)}" placeholder="Slovíčko">
                 <input type="text" class="inline-edit-input inline-edit-translation" value="${escapeHtml(card.translation)}" placeholder="Překlad">
                 <div class="word-edit-actions">
                     <button type="button" class="icon-btn btn-move-up" title="Posunout nahoru"><svg class="icon" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button>
@@ -3414,13 +3457,18 @@ function renderListMode(cards) {
             const boxNum = getCardBox(card);
             const tagHtml = tagText ? `<span class="pos-tag">${escapeHtml(tagText)}</span>` : '';
 
+            // U RTL pojmů: pojem vpravo nahoře (nad hvězdičkou), překlad vlevo dole
+            const topRowClass = isRtl ? 'word-list-top rtl-top-row' : 'word-list-top ltr-align';
+            const termClass = `word-list-term ${isRtl ? 'rtl-text rtl-term-right' : ''} ${maskTerm}`;
+            const transClass = `word-list-translation ${isRtl ? 'rtl-translation-left' : ''} ${maskTranslation}`;
+
             el.innerHTML = `
-                <div class="word-list-top ${isHebrew ? '' : 'ltr-align'}">
-                    <div class="word-list-term ${isHebrew ? 'rtl-text' : ''} ${maskTerm}">${escapeHtml(card.term)}</div>
+                <div class="${topRowClass}">
+                    <div class="${termClass}" dir="${isRtl ? 'rtl' : 'ltr'}">${escapeHtml(card.term)}</div>
                     ${tagHtml}
                 </div>
                 <div class="word-list-bottom">
-                    <div class="word-list-translation ${maskTranslation}"><span class="leitner-badge-inline">${boxNum}/${LEITNER_MAX_BOX}</span>${escapeHtml(card.translation)}</div>
+                    <div class="${transClass}"><span class="leitner-badge-inline">${boxNum}/${LEITNER_MAX_BOX}</span>${escapeHtml(card.translation)}</div>
                     <button type="button" class="star-btn ${card.starred ? 'is-starred' : ''}" aria-label="Označit hvězdičkou">
                         <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     </button>
@@ -3517,7 +3565,7 @@ function openAssignModal() {
 
 document.getElementById('btn-set-assign-folder').addEventListener('click', () => {
     if (!currentSet) return;
-    if (isViewingExternalSet) {
+    if (isViewingExternalSet || isHubFilteredSession) {
         openFilteredSaveModal();
         return;
     }
@@ -3571,12 +3619,12 @@ document.getElementById('btn-set-duplicate').addEventListener('click', () => {
 });
 
 document.getElementById('btn-set-edit-mode').addEventListener('click', () => {
-    if (!currentSet || isViewingExternalSet) return;
+    if (!currentSet || isViewingExternalSet || isHubFilteredSession) return;
     openSetInCreatorForEdit(currentSet);
 });
 
 editSetTitleInput.addEventListener('input', (e) => {
-    if (!currentSet || isViewingExternalSet) return;
+    if (!currentSet || isViewingExternalSet || isHubFilteredSession) return;
     const newTitle = e.target.value.trim();
     if (newTitle) {
         currentSet.title = newTitle;
@@ -3595,7 +3643,7 @@ document.getElementById('btn-exit-edit-mode').addEventListener('click', () => {
 });
 
 document.getElementById('btn-set-delete').addEventListener('click', () => {
-    if (!currentSet || isViewingExternalSet) return;
+    if (!currentSet || isViewingExternalSet || isHubFilteredSession) return;
     if (!confirm(`Opravdu chceš smazat sadu "${currentSet.title}"?`)) return;
     allSets = allSets.filter(s => s.id !== currentSet.id);
     saveSets(allSets);
@@ -3605,7 +3653,7 @@ document.getElementById('btn-set-delete').addEventListener('click', () => {
 
 function renderCurrentCard(cards) {
     const card = cards[currentCardIndex];
-    const isHebrew = detectLangFromText(card.term) === 'he';
+    const isRtl = isRtlText(card.term);
     const tagText = getCardDisplayTag(card);
 
     document.getElementById('study-progress').textContent =
@@ -3617,7 +3665,8 @@ function renderCurrentCard(cards) {
 
     flashcardEl.classList.remove('is-flipped');
     cardTermEl.textContent = card.term;
-    cardTermEl.classList.toggle('rtl-text', isHebrew);
+    cardTermEl.classList.toggle('rtl-text', isRtl);
+    cardTermEl.setAttribute('dir', isRtl ? 'rtl' : 'ltr');
 
     if (cardPosBadgeEl) {
         if (tagText) {
@@ -3630,8 +3679,10 @@ function renderCurrentCard(cards) {
     }
 
     cardTranslationEl.textContent = card.translation;
+    const ctxRtl = isRtlText(card.context);
     cardContextEl.textContent = card.context || '';
-    cardContextEl.classList.toggle('rtl-text', detectLangFromText(card.context) === 'he');
+    cardContextEl.classList.toggle('rtl-text', ctxRtl);
+    cardContextEl.setAttribute('dir', ctxRtl ? 'rtl' : 'ltr');
     btnCardStar.classList.toggle('is-starred', !!card.starred);
 }
 
@@ -3720,6 +3771,7 @@ document.getElementById('btn-next-card').addEventListener('click', () => {
 });
 
 document.getElementById('btn-study-back').addEventListener('click', () => {
+    isHubFilteredSession = false;
     if (returnViewFromStudy === 'view-detail-slozky' && currentFolder) {
         openFolderDetail(currentFolder.id, returnViewFromFolder);
     } else if (returnViewFromStudy === 'view-detail-ucebnice' && currentTextbook) {
