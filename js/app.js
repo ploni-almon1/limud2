@@ -2319,88 +2319,110 @@ function parseMetaParts(metaTail) {
     return { pos, binyan };
 }
 
+function repairWrappedLines(rawLines) {
+    const repaired = [];
+    for (const rawLine of rawLines) {
+        const line = String(rawLine || '').replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim();
+        if (!line) continue;
+
+        const isFragmentOnly =
+            /^\|/.test(line) ||
+            /^jméno\b/i.test(line) ||
+            /^(pa'al|pi'el|hitpa'el|hif'il|nif'al|pu'al|huf'al)\b/i.test(line) ||
+            (repaired.length > 0 && /\|[^|]*$/.test(repaired[repaired.length - 1]) && !line.includes(' - ') && !line.includes(' – ') && !line.includes(' — '));
+
+        if (isFragmentOnly && repaired.length > 0) {
+            repaired[repaired.length - 1] = `${repaired[repaired.length - 1]} ${line}`.replace(/\s*\|\s*/g, ' | ').trim();
+        } else {
+            repaired.push(line);
+        }
+    }
+    return repaired;
+}
+
 function splitInlinePairs(line) {
-    const cleanLine = String(line || '').replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim();
+    const cleanLine = String(line || '').trim();
     if (!cleanLine) return [];
 
-    const segments = cleanLine.split(/\s+[-–—]\s+/).map(s => s.trim()).filter(Boolean);
-    if (segments.length <= 2) {
-        return [cleanLine];
+    // Pokud řádek obsahuje více pomlček typu " - " nebo " – " nebo " — "
+    const dashMatches = [...cleanLine.matchAll(/\s+[-–—]\s+/g)];
+    if (dashMatches.length >= 2) {
+        const pairs = [];
+        for (let k = 0; k + 1 < dashMatches.length; k += 2) {
+            const startIdx = k === 0 ? 0 : dashMatches[k - 1].index + dashMatches[k - 1][0].length;
+            const endIdx = dashMatches[k + 1].index;
+            const chunk = cleanLine.slice(startIdx, endIdx).trim();
+            if (chunk) pairs.push(chunk);
+        }
+        const lastStart = dashMatches[dashMatches.length - 1].index + dashMatches[dashMatches.length - 1][0].length;
+        const tail = cleanLine.slice(lastStart).trim();
+        if (tail) {
+            if (pairs.length > 0 && !tail.includes(' - ') && !tail.includes(' – ') && !tail.includes(' — ')) {
+                pairs[pairs.length - 1] = `${pairs[pairs.length - 1]} - ${tail}`;
+            } else {
+                pairs.push(tail);
+            }
+        }
+        return pairs;
     }
 
-    const pairs = [];
-    for (let i = 0; i + 1 < segments.length; i += 2) {
-        pairs.push(`${segments[i]} - ${segments[i + 1]}`);
-    }
-    if (segments.length % 2 === 1) {
-        pairs.push(segments[segments.length - 1]);
-    }
-    return pairs;
+    return [cleanLine];
+}
+
+function buildCardFromPair(rawTerm, rawRest) {
+    const term = String(rawTerm || '').replace(/^[-–—]\s*/, '').trim();
+    const pipeSplit = String(rawRest || '').split('|').map(s => s.trim());
+    const translation = pipeSplit[0] || '';
+    const metaTail = pipeSplit.slice(1).join(' | ').trim();
+    const { pos, binyan } = parseMetaParts(metaTail);
+
+    if (!term || !translation) return null;
+    return {
+        term,
+        translation,
+        context: '',
+        pos,
+        binyan,
+        starred: false,
+        leitnerBox: 1,
+        lastReviewed: 0
+    };
 }
 
 function parseBulkText(rawText) {
     const cleaned = (rawText || '').replace(/\r\n/g, '\n').trim();
     if (!cleaned) return [];
 
-    const rawLines = cleaned
+    const initialLines = cleaned
         .split('\n')
         .map(l => l.trim())
         .filter(Boolean);
 
+    const joinedLines = repairWrappedLines(initialLines);
+
     const expandedLines = [];
-    rawLines.forEach(line => {
+    joinedLines.forEach(line => {
         const inlineParts = splitInlinePairs(line);
         inlineParts.forEach(p => expandedLines.push(p));
     });
 
     const parsed = [];
-    const splitPairRegex = /\s+(?:\t|[-–—\/;=:])\s+|\t/;
+    const inlineDashRegex = /\s+(?:\t|[-–—])\s+|\t/;
 
     let i = 0;
     while (i < expandedLines.length) {
         const line = expandedLines[i];
-        const match = line.match(splitPairRegex);
+        const match = line.match(inlineDashRegex);
 
         if (match && typeof match.index === 'number') {
-            const term = line.slice(0, match.index).replace(/^[-–—]\s*/, '').trim();
-            const rest = line.slice(match.index + match[0].length).trim();
-            const pipeSplit = rest.split('|').map(s => s.trim());
-            const translation = pipeSplit[0] || '';
-            const metaTail = pipeSplit.slice(1).join(' | ').trim();
-            const { pos, binyan } = parseMetaParts(metaTail);
-
-            if (term && translation) {
-                parsed.push({
-                    term,
-                    translation,
-                    context: '',
-                    pos,
-                    binyan,
-                    starred: false,
-                    leitnerBox: 1,
-                    lastReviewed: 0
-                });
-            }
+            const term = line.slice(0, match.index);
+            const rest = line.slice(match.index + match[0].length);
+            const card = buildCardFromPair(term, rest);
+            if (card) parsed.push(card);
             i += 1;
-        } else if (i + 1 < expandedLines.length && !splitPairRegex.test(expandedLines[i + 1])) {
-            const term = line.replace(/^[-–—]\s*/, '').trim();
-            const pipeSplit = expandedLines[i + 1].split('|').map(s => s.trim());
-            const translation = pipeSplit[0] || '';
-            const metaTail = pipeSplit.slice(1).join(' | ').trim();
-            const { pos, binyan } = parseMetaParts(metaTail);
-
-            if (term && translation) {
-                parsed.push({
-                    term,
-                    translation,
-                    context: '',
-                    pos,
-                    binyan,
-                    starred: false,
-                    leitnerBox: 1,
-                    lastReviewed: 0
-                });
-            }
+        } else if (i + 1 < expandedLines.length && !inlineDashRegex.test(expandedLines[i + 1])) {
+            const card = buildCardFromPair(line, expandedLines[i + 1]);
+            if (card) parsed.push(card);
             i += 2;
         } else {
             i += 1;
@@ -2795,33 +2817,215 @@ function openExternalStudyMode(externalSet) {
     setStudyMode('list');
 }
 
-function adoptExternalSetToLibrary(openFolderPicker = false) {
-    if (!currentSet) return null;
-    const adopted = JSON.parse(JSON.stringify(currentSet));
-    adopted.id = 'set-' + Date.now();
-    adopted.textbookId = '';
-    adopted.lessonLabel = '';
-    adopted.folderIds = [];
-    adopted.lastStudied = Date.now();
-    adopted.author = currentSet.author || 'Sdílené';
+// === OKNO PRO ULOŽENÍ VÝBĚRU / FILTRU JAKO NOVÉ SADY ===
+const filteredSaveModal = document.getElementById('save-filtered-set-modal');
+const filteredSetTitleInp = document.getElementById('filtered-set-title');
+const filteredSetDescInp = document.getElementById('filtered-set-desc');
+const btnFmodalFolder = document.getElementById('btn-fmodal-folder');
+const btnFmodalTextbook = document.getElementById('btn-fmodal-textbook');
+const fmodalSelectedSummary = document.getElementById('fmodal-selected-summary');
 
-    allSets.unshift(adopted);
+const pickEntityModal = document.getElementById('pick-entity-modal');
+const pickEntityTitle = document.getElementById('pick-entity-title');
+const pickEntityList = document.getElementById('pick-entity-list');
+
+let fmodalFolderId = '';
+let fmodalTextbookId = '';
+let pendingPickKind = null;
+
+function refreshFilteredModalUi() {
+    if (btnFmodalFolder) {
+        btnFmodalFolder.classList.toggle('is-selected', !!fmodalFolderId);
+        btnFmodalFolder.textContent = fmodalFolderId ? 'Složka ✓' : 'Složka';
+    }
+    if (btnFmodalTextbook) {
+        btnFmodalTextbook.classList.toggle('is-selected', !!fmodalTextbookId);
+        btnFmodalTextbook.textContent = fmodalTextbookId ? 'Učebnice ✓' : 'Učebnice';
+    }
+    if (!fmodalSelectedSummary) return;
+
+    const parts = [];
+    if (fmodalFolderId) {
+        const f = allFolders.find(item => item.id === fmodalFolderId);
+        if (f) parts.push(`Složka: ${f.name}`);
+    }
+    if (fmodalTextbookId) {
+        const tb = allTextbooks.find(item => item.id === fmodalTextbookId);
+        if (tb) parts.push(`Učebnice: ${tb.title}`);
+    }
+    fmodalSelectedSummary.textContent = parts.length > 0
+        ? `Vybráno: ${parts.join(' • ')}`
+        : 'Bez zařazení do složky nebo učebnice';
+}
+
+function openPickEntityModal(kind) {
+    pendingPickKind = kind;
+    if (!pickEntityModal || !pickEntityList) return;
+
+    if (kind === 'folder') {
+        if (allFolders.length === 0) {
+            showToast('Zatím nemáš vytvořenou žádnou složku.');
+            fmodalFolderId = '';
+            refreshFilteredModalUi();
+            return;
+        }
+        pickEntityTitle.textContent = 'Vyber složku';
+        pickEntityList.innerHTML = '';
+        allFolders.forEach((f, idx) => {
+            const checked = f.id === fmodalFolderId || (!fmodalFolderId && idx === 0) ? 'checked' : '';
+            const row = document.createElement('label');
+            row.className = 'modal-choice-item';
+            row.innerHTML = `<input type="radio" name="pick-entity-radio" value="${f.id}" ${checked}><span>${escapeHtml(f.name)}</span>`;
+            pickEntityList.appendChild(row);
+        });
+    } else {
+        if (allTextbooks.length === 0) {
+            showToast('Zatím nemáš vytvořenou žádnou učebnici.');
+            fmodalTextbookId = '';
+            refreshFilteredModalUi();
+            return;
+        }
+        pickEntityTitle.textContent = 'Vyber učebnici';
+        pickEntityList.innerHTML = '';
+        allTextbooks.forEach((tb, idx) => {
+            const checked = tb.id === fmodalTextbookId || (!fmodalTextbookId && idx === 0) ? 'checked' : '';
+            const row = document.createElement('label');
+            row.className = 'modal-choice-item';
+            row.innerHTML = `<input type="radio" name="pick-entity-radio" value="${tb.id}" ${checked}><span>${escapeHtml(tb.title)}</span>`;
+            pickEntityList.appendChild(row);
+        });
+    }
+
+    pickEntityModal.classList.remove('hidden');
+}
+
+function closePickEntityModal(cancelled = false) {
+    if (cancelled && pendingPickKind) {
+        if (pendingPickKind === 'folder' && !fmodalFolderId) {
+            if (btnFmodalFolder) btnFmodalFolder.classList.remove('is-selected');
+        }
+        if (pendingPickKind === 'textbook' && !fmodalTextbookId) {
+            if (btnFmodalTextbook) btnFmodalTextbook.classList.remove('is-selected');
+        }
+    }
+    pendingPickKind = null;
+    if (pickEntityModal) pickEntityModal.classList.add('hidden');
+    refreshFilteredModalUi();
+}
+
+if (btnFmodalFolder) {
+    btnFmodalFolder.addEventListener('click', () => {
+        if (fmodalFolderId) {
+            fmodalFolderId = '';
+            refreshFilteredModalUi();
+        } else {
+            openPickEntityModal('folder');
+        }
+    });
+}
+
+if (btnFmodalTextbook) {
+    btnFmodalTextbook.addEventListener('click', () => {
+        if (fmodalTextbookId) {
+            fmodalTextbookId = '';
+            refreshFilteredModalUi();
+        } else {
+            openPickEntityModal('textbook');
+        }
+    });
+}
+
+document.getElementById('btn-close-pick-entity')?.addEventListener('click', () => closePickEntityModal(true));
+document.getElementById('btn-cancel-pick-entity')?.addEventListener('click', () => closePickEntityModal(true));
+document.getElementById('btn-confirm-pick-entity')?.addEventListener('click', () => {
+    const selected = pickEntityList?.querySelector('input[name="pick-entity-radio"]:checked');
+    if (!selected) {
+        showToast('Vyber prosím jednu položku.');
+        return;
+    }
+    if (pendingPickKind === 'folder') {
+        fmodalFolderId = selected.value;
+    } else if (pendingPickKind === 'textbook') {
+        fmodalTextbookId = selected.value;
+    }
+    closePickEntityModal(false);
+});
+
+function openFilteredSaveModal() {
+    if (!currentSet || !filteredSaveModal) return;
+    const activeCards = getActiveCards();
+    const cardsToSave = activeCards.length > 0 ? activeCards : (currentSet.cards || []);
+    if (cardsToSave.length === 0) {
+        showToast('Není co uložit.');
+        return;
+    }
+
+    fmodalFolderId = '';
+    fmodalTextbookId = '';
+    if (filteredSetTitleInp) {
+        filteredSetTitleInp.value = currentSet.title || '';
+    }
+    if (filteredSetDescInp) {
+        filteredSetDescInp.value = currentSet.description || '';
+    }
+    refreshFilteredModalUi();
+    filteredSaveModal.classList.remove('hidden');
+    setTimeout(() => filteredSetTitleInp?.focus(), 30);
+}
+
+function closeFilteredSaveModal() {
+    if (filteredSaveModal) filteredSaveModal.classList.add('hidden');
+}
+
+document.getElementById('btn-close-filtered-save')?.addEventListener('click', closeFilteredSaveModal);
+document.getElementById('btn-confirm-filtered-save')?.addEventListener('click', () => {
+    if (!currentSet) return;
+    const title = filteredSetTitleInp ? filteredSetTitleInp.value.trim() : '';
+    if (!title) {
+        showToast('Zadej prosím název sady.');
+        filteredSetTitleInp?.focus();
+        return;
+    }
+
+    const activeCards = getActiveCards();
+    const sourceCards = activeCards.length > 0 ? activeCards : (currentSet.cards || []);
+    const copiedCards = JSON.parse(JSON.stringify(sourceCards));
+
+    const newSet = {
+        id: 'set-' + Date.now(),
+        title,
+        description: filteredSetDescInp ? filteredSetDescInp.value.trim() : '',
+        author: currentUserName,
+        lang: detectSetLang({ cards: copiedCards }),
+        textbookId: fmodalTextbookId || '',
+        lessonLabel: '',
+        folderIds: fmodalFolderId ? [fmodalFolderId] : [],
+        lastStudied: Date.now(),
+        cards: copiedCards.map(c => ({
+            ...c,
+            pos: c.pos || (c.binyan ? 'verb' : ''),
+            binyan: c.binyan || '',
+            starred: !!c.starred,
+            leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
+            lastReviewed: Number(c.lastReviewed) || 0
+        }))
+    };
+
+    allSets.unshift(newSet);
     saveSets(allSets);
+    closeFilteredSaveModal();
 
-    currentSet = adopted;
+    currentSet = newSet;
     isViewingExternalSet = false;
     updateSetMenuForContext();
     renderSetHeaderDetails();
-    showToast('Sada uložena do tvé knihovny.');
-
-    if (openFolderPicker) {
-        openAssignModal();
-    }
-    return adopted;
-}
+    updateStarredCount();
+    renderStudyView();
+    showToast('Nová sada uložena do knihovny.');
+});
 
 document.getElementById('btn-save-external-set').addEventListener('click', () => {
-    adoptExternalSetToLibrary(true);
+    openFilteredSaveModal();
 });
 
 const btnSetExport = document.getElementById('btn-set-export');
@@ -3062,7 +3266,7 @@ function openAssignModal() {
 document.getElementById('btn-set-assign-folder').addEventListener('click', () => {
     if (!currentSet) return;
     if (isViewingExternalSet) {
-        adoptExternalSetToLibrary(true);
+        openFilteredSaveModal();
         return;
     }
     openAssignModal();
