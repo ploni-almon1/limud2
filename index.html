@@ -3,19 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#3A24DC">
-    <title>Limud</title>
+    <title>Limud – Učení slovíček</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <!-- OZNÁMENÍ (TOAST) -->
-    <div id="toast" class="toast hidden"></div>
-
-    <!-- UVÍTACÍ A PŘIHLAŠOVACÍ VRSTVA -->
+    <!-- UVÍTACÍ A PŘIHLASOVACÍ OBRAZOVKY (FULLSCREEN OVERLAY) -->
     <div id="auth-gate" class="auth-gate hidden">
-        <!-- 1. ÚVODNÍ MODROFIALOVÁ OBRAZOVKA -->
-        <div id="auth-screen-welcome" class="auth-welcome-screen">
+        <!-- 1. Úvodní obrazovka -->
+        <section id="auth-screen-welcome" class="auth-welcome-screen">
             <div class="auth-welcome-center">
                 <div class="auth-welcome-logo" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
@@ -23,39 +19,39 @@
                     </svg>
                 </div>
                 <h1 class="auth-welcome-title">Limud</h1>
-                <p class="auth-welcome-subtitle">Každé slovíčko se počítá.<br>Hebrejština. Kartičky. Posun vpřed.</p>
+                <p class="auth-welcome-subtitle">Uč se slovíčka chytře<br>a bez zbytečného zdržování</p>
             </div>
 
             <div class="auth-welcome-bottom">
                 <button type="button" id="btn-welcome-start" class="auth-welcome-btn">Začít</button>
-                <p class="auth-welcome-login-line">
-                    Už máte účet? <button type="button" id="btn-welcome-login" class="auth-welcome-link">Přihlásit se</button>
-                </p>
+                <div class="auth-welcome-login-line">
+                    Už máš účet? <button type="button" id="btn-welcome-login" class="auth-welcome-link">Přihlásit se</button>
+                </div>
                 <button type="button" id="btn-welcome-guest" class="auth-welcome-guest">Pokračovat bez účtu</button>
             </div>
-        </div>
+        </section>
 
-        <!-- 2. OBRAZOVKA PŘIHLÁŠENÍ -->
-        <div id="auth-screen-login" class="auth-form-screen hidden">
+        <!-- 2. Přihlášení -->
+        <section id="auth-screen-login" class="auth-form-screen hidden">
             <div class="auth-form-container">
                 <button type="button" id="btn-login-back" class="auth-back-link">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
                     <span>Zpět</span>
                 </button>
 
-                <h1 class="auth-screen-heading">Přihlášení</h1>
-                <p class="auth-screen-sub">Vítejte zpět! Přihlaste se do svého účtu.</p>
+                <h2 class="auth-screen-heading">Vítej zpět</h2>
+                <p class="auth-screen-sub">Přihlas se ke svému účtu</p>
 
                 <div class="auth-card">
-                    <form id="form-login" class="auth-stack">
+                    <form id="form-login" class="auth-stack" novalidate>
                         <div class="auth-field">
-                            <input type="email" id="login-email" class="auth-field-input" placeholder="E-mail" required autocomplete="email">
+                            <input type="email" id="login-email" class="auth-field-input" placeholder="E-mail" autocomplete="email" required>
                         </div>
 
                         <div class="auth-field">
-                            <input type="password" id="login-password" class="auth-field-input has-eye" placeholder="Heslo" required autocomplete="current-password">
-                            <button type="button" class="auth-eye-btn" data-toggle-pass="login-password" aria-label="Zobrazit heslo">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <input type="password" id="login-password" class="auth-field-input has-eye" placeholder="Heslo" autocomplete="current-password" required>
+                            <button type="button" class="auth-eye-btn" data-toggle-pass="login-password" aria-label="Zobrazit nebo skrýt heslo">
+                                <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
 
@@ -72,117 +68,100 @@
 
                     <button type="button" id="btn-google-login" class="auth-google-btn">
                         <svg class="google-g-icon" viewBox="0 0 24 24">
-                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-                            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82Z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24Z"/>
+                            <path fill="#FBBC05" d="M5.27 14.29c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09Z"/>
+                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96Z"/>
                         </svg>
-                        <span>Přihlásit se s Googlem</span>
+                        <span>Pokračovat přes Google</span>
                     </button>
 
-                    <p class="auth-card-footer">
-                        Ještě nemáte účet? <button type="button" id="btn-go-register" class="auth-bold-link">Zaregistrovat se</button>
-                    </p>
+                    <div class="auth-card-footer">
+                        Ještě nemáš účet? <button type="button" id="btn-go-register" class="auth-bold-link">Zaregistrovat se</button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </section>
 
-        <!-- 3. OBRAZOVKA VYTVOŘENÍ ÚČTU -->
-        <div id="auth-screen-register" class="auth-form-screen hidden">
+        <!-- 3. Registrace -->
+        <section id="auth-screen-register" class="auth-form-screen hidden">
             <div class="auth-form-container">
                 <button type="button" id="btn-register-back" class="auth-back-link">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
                     <span>Zpět</span>
                 </button>
 
-                <h1 class="auth-screen-heading">Vytvoření účtu</h1>
-                <p class="auth-screen-sub">Vyplňte své údaje pro vytvoření nového účtu.</p>
+                <h2 class="auth-screen-heading">Vytvořit účet</h2>
+                <p class="auth-screen-sub">Začni se učit slovíčka ještě dnes</p>
 
                 <div class="auth-card">
-                    <form id="form-register" class="auth-stack">
+                    <form id="form-register" class="auth-stack" novalidate>
                         <div class="auth-field">
-                            <input type="email" id="reg-email" class="auth-field-input" placeholder="E-mail" required autocomplete="email">
+                            <input type="email" id="reg-email" class="auth-field-input" placeholder="E-mail" autocomplete="email" required>
                         </div>
 
                         <div class="auth-field">
-                            <input type="password" id="reg-password" class="auth-field-input has-eye" placeholder="Heslo" required autocomplete="new-password">
-                            <button type="button" class="auth-eye-btn" data-toggle-pass="reg-password" aria-label="Zobrazit heslo">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <input type="password" id="reg-password" class="auth-field-input has-eye" placeholder="Heslo (min. 6 znaků)" autocomplete="new-password" required>
+                            <button type="button" class="auth-eye-btn" data-toggle-pass="reg-password" aria-label="Zobrazit nebo skrýt heslo">
+                                <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
 
                         <div class="auth-field">
-                            <input type="password" id="reg-password-confirm" class="auth-field-input has-eye" placeholder="Potvrďte heslo" required autocomplete="new-password">
-                            <button type="button" class="auth-eye-btn" data-toggle-pass="reg-password-confirm" aria-label="Zobrazit heslo">
-                                <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <input type="password" id="reg-password-confirm" class="auth-field-input has-eye" placeholder="Potvrdit heslo" autocomplete="new-password" required>
+                            <button type="button" class="auth-eye-btn" data-toggle-pass="reg-password-confirm" aria-label="Zobrazit nebo skrýt heslo">
+                                <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                             </button>
                         </div>
 
                         <label class="auth-terms-row">
                             <input type="checkbox" id="reg-terms-checkbox" class="auth-terms-checkbox">
-                            <span>Souhlasím se <button type="button" id="btn-open-terms" class="auth-terms-link">zpracováním údajů a podmínkami</button>.</span>
+                            <span>
+                                Souhlasím se <button type="button" id="btn-open-terms" class="auth-terms-link">zpracováním osobních údajů a podmínkami používání</button>
+                            </span>
                         </label>
 
                         <div id="register-error" class="auth-error hidden"></div>
 
-                        <button type="submit" class="auth-primary-btn">Vytvořit účet</button>
+                        <button type="submit" class="auth-primary-btn">Zaregistrovat se</button>
                     </form>
 
                     <div class="auth-or-divider"><span>nebo</span></div>
 
                     <button type="button" id="btn-google-register" class="auth-google-btn">
                         <svg class="google-g-icon" viewBox="0 0 24 24">
-                            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-                            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+                            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82Z"/>
+                            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24Z"/>
+                            <path fill="#FBBC05" d="M5.27 14.29c-.24-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09Z"/>
+                            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96Z"/>
                         </svg>
-                        <span>Pokračovat s Googlem</span>
+                        <span>Registrovat přes Google</span>
                     </button>
 
-                    <p class="auth-card-footer">
-                        Už máte účet? <button type="button" id="btn-go-login" class="auth-bold-link">Přihlásit se</button>
-                    </p>
+                    <div class="auth-card-footer">
+                        Už máš účet? <button type="button" id="btn-go-login" class="auth-bold-link">Přihlásit se</button>
+                    </div>
                 </div>
             </div>
-        </div>
+        </section>
     </div>
 
-    <!-- MODÁLNÍ OKNO: OCHRANA SOUKROMÍ A PODMÍNKY -->
-    <div id="terms-modal" class="modal hidden" style="z-index: 320;">
-        <div class="modal-card terms-modal-card">
-            <h2 class="terms-modal-title">Ochrana soukromí a podmínky</h2>
-            <div class="terms-modal-body">
-                <p>Tato aplikace je vytvořena pro osobní a studijní účely. Aby vše správně fungovalo, potřebujeme zpracovávat několik základních údajů.</p>
-
-                <h3>1. Jaká data sbíráme</h3>
-                <p>Ukládáme tvůj e-mail (slouží pouze pro bezpečné přihlášení), jméno nebo přezdívku, případnou profilovou fotku a tvé vytvořené sady slovíček, složky, učebnice a označená slovíčka.</p>
-
-                <h3>2. K čemu data slouží</h3>
-                <p>Data využíváme výhradně k chodu aplikace – pro synchronizaci tvých sad slovíček, složek a učebnic mezi počítačem a mobilem a pro sdílení lekcí s ostatními uživateli.</p>
-
-                <h3>3. Kdo tvoje data vidí</h3>
-                <p>Tvé sady mohou zobrazit ostatní uživatelé při vyhledání tvého profilu nebo po otevření sdíleného odkazu. Data nikdy neprodáváme ani neposkytujeme žádným třetím stranám pro reklamní účely. Vše je bezpečně uloženo na serverech Google Firebase.</p>
-
-                <h3>4. Tvoje práva a smazání dat</h3>
-                <p>Máš nad svými daty plnou kontrolu. V nastavení profilu můžeš kdykoliv využít tlačítko „Odstranit celý můj profil“. Tím se z databáze nevratně smažou veškeré tvé sady, složky i přihlašovací e-mail.</p>
-            </div>
-            <button type="button" id="btn-close-terms" class="terms-close-btn">Rozumím a zavřít</button>
-        </div>
-    </div>
-
+    <!-- HLAVNÍ OBSAH APLIKACE -->
     <main class="app-content">
+
         <!-- OBRAZOVKA 1: PŘEHLED -->
         <section id="view-prehled" class="view active">
             <header class="top-bar">
                 <div class="search-box">
-                    <input type="text" id="search-home" placeholder="Hledat učebnici, složku, sadu nebo slovíčko...">
                     <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" id="search-home" placeholder="Hledat sady, učebnice nebo slovíčka...">
                 </div>
-                <button class="profile-btn" id="btn-open-profile" title="Profil">Profil</button>
+                <button type="button" id="btn-open-profile" class="profile-btn" title="Profil">Profil</button>
             </header>
 
-            <h2 class="section-title">Nedávné</h2>
+            <h1 class="page-title">Přehled</h1>
+            <p class="subtitle">Nedávno otevřené sady</p>
+
             <div id="recent-list" class="set-list"></div>
         </section>
 
@@ -191,58 +170,71 @@
             <div class="editor-top-bar">
                 <div>
                     <h1 id="creator-page-title" class="page-title">Vytvořit sadu</h1>
-                    <p id="creator-page-subtitle" class="subtitle" style="margin-bottom: 0;">Přidej slovíčka ručně nebo vlož text pro import.</p>
+                    <p id="creator-page-subtitle" class="subtitle" style="margin-bottom: 0;">Vyber režim zadávání a upravuj slovíčka v řadě níže.</p>
                 </div>
                 <button type="button" id="btn-cancel-edit-set" class="btn-secondary btn-sm hidden">Zrušit úpravu</button>
             </div>
 
-            <div class="editor-card" style="margin-top: 14px;">
-                <div class="editor-card-title">Název, jazyk a zařazení</div>
+            <!-- Přepínač MANUÁLNĚ / IMPORT -->
+            <div class="creator-mode-switch" role="tablist" aria-label="Režim zadávání slovíček">
+                <button type="button" id="tab-mode-manual" class="creator-mode-tab active" data-creator-tab="manual">Manuálně</button>
+                <button type="button" id="tab-mode-import" class="creator-mode-tab" data-creator-tab="import">Import</button>
+            </div>
+
+            <!-- 1. KARTA: NÁZEV SADY + BUBLINY UČEBNICE / SLOŽKA + JAZYK -->
+            <div class="editor-card">
+                <div class="editor-card-title">Název sady a zařazení</div>
                 <div class="form-group">
                     <input type="text" id="set-title" placeholder="Název sady (např. Lekce 1 – Zvířata)">
                 </div>
-                <div class="form-group" style="margin-top: 10px;">
+
+                <div class="target-bubbles-row" style="margin-top: 12px;">
+                    <button type="button" id="btn-toggle-bubble-textbook" class="target-bubble-btn" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                        <span>Učebnice</span>
+                    </button>
+                    <button type="button" id="btn-toggle-bubble-folder" class="target-bubble-btn" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                        <span>Složka</span>
+                    </button>
+                </div>
+
+                <div id="bubble-textbook-panel" class="bubble-subpanel hidden" style="margin-top: 12px;">
+                    <label for="set-textbook-select" class="field-sublabel">Vyber nebo vytvoř učebnici</label>
+                    <div class="inline-create-row">
+                        <select id="set-textbook-select">
+                            <option value="">-- Vyber učebnici --</option>
+                        </select>
+                        <button type="button" id="btn-quick-new-textbook" class="btn-secondary btn-sm">+ Nová</button>
+                    </div>
+                    <div id="create-lesson-row" class="form-group" style="margin-top: 10px;">
+                        <label for="set-lesson-input" class="field-sublabel">Číslo nebo název lekce (volitelné)</label>
+                        <input type="text" id="set-lesson-input" placeholder="Např. 1 nebo Lekce 1">
+                    </div>
+                </div>
+
+                <div id="bubble-folder-panel" class="bubble-subpanel hidden" style="margin-top: 12px;">
+                    <label for="set-folder-select" class="field-sublabel">Vyber nebo vytvoř složku</label>
+                    <div class="inline-create-row">
+                        <select id="set-folder-select">
+                            <option value="">-- Vyber složku --</option>
+                        </select>
+                        <button type="button" id="btn-quick-new-folder" class="btn-secondary btn-sm">+ Nová</button>
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-top: 12px;">
+                    <label for="set-lang" class="field-sublabel">Jazyk / směr písma</label>
                     <select id="set-lang">
                         <option value="he">Hebrejština (zprava doleva – RTL)</option>
                         <option value="other">Jiný jazyk (zleva doprava – LTR)</option>
                     </select>
                 </div>
-
-                <div class="form-group" style="margin-top: 12px;">
-                    <label for="set-textbook-select" class="field-sublabel">Učebnice (volitelné)</label>
-                    <div class="inline-create-row">
-                        <select id="set-textbook-select">
-                            <option value="">Bez učebnice</option>
-                        </select>
-                        <button type="button" id="btn-quick-new-textbook" class="btn-secondary btn-sm">+ Učebnice</button>
-                    </div>
-                </div>
-
-                <div id="create-lesson-row" class="form-group hidden" style="margin-top: 10px;">
-                    <label for="set-lesson-input" class="field-sublabel">Číslo nebo název lekce v učebnici</label>
-                    <input type="text" id="set-lesson-input" placeholder="Např. 1 nebo Lekce 1">
-                </div>
-
-                <div class="form-group" style="margin-top: 12px;">
-                    <label for="set-folder-select" class="field-sublabel">Složka (volitelné)</label>
-                    <div class="inline-create-row">
-                        <select id="set-folder-select">
-                            <option value="">Bez složky</option>
-                        </select>
-                        <button type="button" id="btn-quick-new-folder" class="btn-secondary btn-sm">+ Složka</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Přepínač MANUÁLNĚ / IMPORT -->
-            <div class="creator-mode-switch" role="tablist" aria-label="Způsob zadávání slovíček">
-                <button type="button" id="tab-mode-manual" class="creator-mode-tab active" data-creator-tab="manual">Manuálně</button>
-                <button type="button" id="tab-mode-import" class="creator-mode-tab" data-creator-tab="import">Import</button>
             </div>
 
             <!-- REŽIM MANUÁLNĚ -->
             <div id="panel-creator-manual" class="editor-card">
-                <div class="editor-card-title">Přidat slovíčko ručně</div>
+                <div class="editor-card-title">Přidat slovíčko manuálně</div>
                 <div class="manual-inputs">
                     <input type="text" id="manual-term" class="rtl-input" placeholder="Slovo">
                     <input type="text" id="manual-translation" placeholder="Překlad">
@@ -262,7 +254,7 @@
                         <span>Prompt</span>
                     </button>
                 </div>
-                <textarea id="bulk-import-input" class="bulk-textarea" rows="5" placeholder="Vlož text slovíček – po vložení se hned objeví v řadě níže&#10;שלום - ahoj&#10;תודה/děkuji"></textarea>
+                <textarea id="bulk-import-input" class="bulk-textarea" rows="5" placeholder="Vlož text – po vložení se hned objeví v řadě níže&#10;שלום - ahoj&#10;תודה/děkuji"></textarea>
                 <button type="button" id="btn-bulk-import" class="btn-secondary full-width" style="margin-top: 10px;">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
                     Přidat z textu do řady
@@ -284,236 +276,230 @@
             <button type="button" id="btn-save-set" class="btn-primary full-width">Uložit sadu</button>
         </section>
 
-        <!-- OBRAZOVKA 3: KNIHOVNA (UČEBNICE -> SLOŽKY -> SADY) -->
+        <!-- OBRAZOVKA 3: KNIHOVNA -->
         <section id="view-knihovna" class="view">
-            <header class="library-header">
-                <h1 class="page-title" style="margin-bottom: 0;">Moje knihovna</h1>
-                <button type="button" id="btn-new-textbook-lib" class="copy-prompt-btn">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                    <span>Nová učebnice</span>
-                </button>
-                <button type="button" id="btn-new-folder-lib" class="copy-prompt-btn hidden">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                    <span>Nová složka</span>
-                </button>
-            </header>
+            <div class="library-header">
+                <h1 class="page-title" style="margin-bottom: 0;">Knihovna</h1>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" id="btn-new-textbook-lib" class="btn-secondary btn-sm">+ Učebnice</button>
+                    <button type="button" id="btn-new-folder-lib" class="btn-secondary btn-sm hidden">+ Složka</button>
+                </div>
+            </div>
 
             <div class="sub-tabs">
-                <button class="sub-tab active" data-subtab="ucebnice">Učebnice</button>
-                <button class="sub-tab" data-subtab="slozky">Složky</button>
-                <button class="sub-tab" data-subtab="sady">Sady</button>
+                <button type="button" class="sub-tab active" data-subtab="ucebnice">Učebnice</button>
+                <button type="button" class="sub-tab" data-subtab="slozky">Složky</button>
+                <button type="button" class="sub-tab" data-subtab="sady">Sady</button>
             </div>
 
             <div class="search-box full-width">
                 <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input type="text" id="search-library" placeholder="Hledat v učebnicích, složkách a lekcích...">
+                <input type="search" id="search-library" placeholder="Hledat v knihovně...">
             </div>
 
             <div id="library-content" class="set-list"></div>
         </section>
 
-        <!-- OBRAZOVKA 4 (SNL): UČENÍ – VÝBĚR REŽIMU A ROZSAHU -->
+        <!-- OBRAZOVKA 3B: DETAIL UČEBNICE -->
+        <section id="view-detail-ucebnice" class="view">
+            <div class="set-detail-header">
+                <div class="set-detail-left">
+                    <button type="button" id="btn-textbook-back" class="detail-back-link">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+                        <span>Zpět do knihovny</span>
+                    </button>
+                    <h1 id="textbook-detail-title" class="set-detail-title">Název učebnice</h1>
+                    <p id="textbook-detail-meta" class="set-detail-meta" style="margin-bottom: 0;">0 lekcí / sad</p>
+                </div>
+                <div class="dropdown">
+                    <button type="button" id="btn-textbook-menu" class="detail-dots-btn" data-dropdown="menu-textbook-detail" aria-label="Možnosti učebnice">
+                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+                    </button>
+                    <div id="menu-textbook-detail" class="dropdown-menu hidden">
+                        <button type="button" id="btn-textbook-rename" class="dropdown-item">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                            <span>Přejmenovat učebnici</span>
+                        </button>
+                        <button type="button" id="btn-textbook-delete" class="dropdown-item danger">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                            <span>Smazat učebnici</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="section-title">Lekce a sady</h2>
+            <div id="textbook-sets-list" class="set-list" style="margin-bottom: 24px;"></div>
+
+            <h2 class="section-title">Složky v učebnici</h2>
+            <div id="textbook-folders-list" class="set-list"></div>
+        </section>
+
+        <!-- OBRAZOVKA 3C: DETAIL SLOŽKY -->
+        <section id="view-detail-slozky" class="view">
+            <div class="set-detail-header">
+                <div class="set-detail-left">
+                    <button type="button" id="btn-folder-back" class="detail-back-link">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+                        <span>Zpět do knihovny</span>
+                    </button>
+                    <h1 id="folder-detail-title" class="set-detail-title">Název složky</h1>
+                    <p id="folder-detail-count" class="set-detail-meta" style="margin-bottom: 0;">0 sad</p>
+                </div>
+                <div class="dropdown">
+                    <button type="button" id="btn-folder-menu" class="detail-dots-btn" data-dropdown="menu-folder-detail" aria-label="Možnosti složky">
+                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+                    </button>
+                    <div id="menu-folder-detail" class="dropdown-menu hidden">
+                        <button type="button" id="btn-folder-manage-sets" class="dropdown-item">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                            <span>Přidat / odebrat sady</span>
+                        </button>
+                        <button type="button" id="btn-folder-rename" class="dropdown-item">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                            <span>Přejmenovat složku</span>
+                        </button>
+                        <button type="button" id="btn-folder-delete" class="dropdown-item danger">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                            <span>Smazat složku</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="folder-sets-list" class="set-list"></div>
+        </section>
+
+        <!-- OBRAZOVKA 3D: VEŘEJNÝ PROFIL JINÉHO UŽIVATELE -->
+        <section id="view-public-user" class="view">
+            <div class="set-detail-header">
+                <div class="set-detail-left">
+                    <button type="button" id="btn-public-user-back" class="detail-back-link">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+                        <span>Zpět na přehled</span>
+                    </button>
+                    <h1 id="public-user-title" class="set-detail-title">Jméno uživatele</h1>
+                    <p id="public-user-meta" class="set-detail-meta" style="margin-bottom: 0;">0 sad slovíček</p>
+                </div>
+            </div>
+
+            <div id="public-user-sets-list" class="set-list"></div>
+        </section>
+
+        <!-- OBRAZOVKA 4: UČENÍ – VÝBĚR REŽIMU A ROZSAHU -->
         <section id="view-uceni-hub" class="view">
             <h1 class="page-title">Učení</h1>
-            <p class="subtitle">Zvol režim a rozsah – můžeš spojit víc lekcí, celou učebnici, složku nebo sadu.</p>
+            <p class="subtitle">Vyber režim a z čeho se chceš učit</p>
 
             <div class="editor-card">
-                <div class="editor-card-title">1. Režim procvičování</div>
-                <div class="hub-mode-grid">
+                <div class="editor-card-title">1. Režim učení</div>
+                <div class="hub-mode-grid" role="group" aria-label="Režim učení">
                     <button type="button" class="hub-mode-btn active" data-hub-mode="flashcards">Kartičky</button>
-                    <button type="button" class="hub-mode-btn" data-hub-mode="learn">Učení (Learn)</button>
+                    <button type="button" class="hub-mode-btn" data-hub-mode="learn">Učit se</button>
                     <button type="button" class="hub-mode-btn" data-hub-mode="test">Test</button>
                 </div>
             </div>
 
             <div class="editor-card">
-                <div class="editor-card-title">2. Typ rozsahu</div>
-                <div class="hub-scope-tabs">
-                    <button type="button" class="hub-scope-tab active" data-scope="textbook">Učebnice a lekce</button>
+                <div class="editor-card-title">2. Rozsah učení</div>
+
+                <div class="hub-scope-tabs" role="tablist" aria-label="Rozsah učení">
+                    <button type="button" class="hub-scope-tab active" data-scope="textbook">Učebnice</button>
                     <button type="button" class="hub-scope-tab" data-scope="folder">Složka</button>
-                    <button type="button" class="hub-scope-tab" data-scope="set">Jedna sada</button>
+                    <button type="button" class="hub-scope-tab" data-scope="set">Sada</button>
                 </div>
 
-                <div id="hub-panel-textbook" class="hub-scope-panel">
-                    <div class="form-group">
-                        <label for="hub-textbook-select" class="field-sublabel">Vyber učebnici</label>
-                        <select id="hub-textbook-select"></select>
-                    </div>
+                <div id="hub-panel-textbook" class="form-group">
+                    <label for="hub-textbook-select" class="field-sublabel">Vyber učebnici</label>
+                    <select id="hub-textbook-select">
+                        <option value="">-- Vyber učebnici --</option>
+                    </select>
 
                     <div id="hub-lessons-box" class="hub-lessons-box hidden">
                         <div class="hub-lessons-toolbar">
-                            <span class="field-sublabel" style="margin-bottom: 0;">Lekce / sady v učebnici</span>
+                            <span class="field-sublabel">Vyber lekce / sady k procvičení:</span>
                             <div class="hub-lessons-quick">
-                                <button type="button" id="btn-hub-select-all" class="copy-prompt-btn">Celá učebnice</button>
-                                <button type="button" id="btn-hub-clear-all" class="text-btn">Zrušit</button>
+                                <button type="button" id="btn-hub-select-all" class="text-btn" style="color: var(--primary); font-weight: 600;">Vybrat vše</button>
+                                <button type="button" id="btn-hub-clear-all" class="text-btn">Zrušit výběr</button>
                             </div>
                         </div>
-                        <div id="hub-lessons-list" class="modal-choice-list" style="margin-bottom: 0; margin-top: 8px;"></div>
+                        <div id="hub-lessons-list" class="modal-choice-list" style="margin-top: 8px; margin-bottom: 0;"></div>
                     </div>
                 </div>
 
-                <div id="hub-panel-folder" class="hub-scope-panel hidden">
-                    <div class="form-group">
-                        <label for="hub-folder-select" class="field-sublabel">Vyber složku</label>
-                        <select id="hub-folder-select"></select>
-                    </div>
+                <div id="hub-panel-folder" class="form-group hidden">
+                    <label for="hub-folder-select" class="field-sublabel">Vyber složku</label>
+                    <select id="hub-folder-select">
+                        <option value="">-- Vyber složku --</option>
+                    </select>
                 </div>
 
-                <div id="hub-panel-set" class="hub-scope-panel hidden">
-                    <div class="form-group">
-                        <label for="hub-set-select" class="field-sublabel">Vyber sadu</label>
-                        <select id="hub-set-select"></select>
-                    </div>
+                <div id="hub-panel-set" class="form-group hidden">
+                    <label for="hub-set-select" class="field-sublabel">Vyber sadu</label>
+                    <select id="hub-set-select">
+                        <option value="">-- Vyber sadu --</option>
+                    </select>
                 </div>
 
-                <div id="hub-selection-summary" class="hub-summary">Vybráno: 0 slovíček</div>
+                <div id="hub-selection-summary" class="hub-summary">Vybráno: 0 sad / lekcí • 0 slovíček</div>
             </div>
 
-            <button type="button" id="btn-hub-start" class="btn-primary full-width">Spustit procvičování</button>
+            <button type="button" id="btn-hub-start" class="btn-primary full-width">Spustit učení</button>
         </section>
 
-        <!-- OBRAZOVKA 3A: DETAIL UČEBNICE -->
-        <section id="view-detail-ucebnice" class="view">
-            <header class="set-detail-header">
-                <div class="set-detail-left">
-                    <button type="button" id="btn-textbook-back" class="detail-back-link">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                        <span>Zpět</span>
-                    </button>
-                    <h2 id="textbook-detail-title" class="set-detail-title">Název učebnice</h2>
-                    <div id="textbook-detail-meta" class="set-detail-meta">0 lekcí a sad</div>
-                </div>
-                <div class="dropdown">
-                    <button type="button" class="detail-dots-btn toolbar-dropdown-btn-icon" data-dropdown="menu-textbook-actions" aria-label="Možnosti učebnice">
-                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
-                    </button>
-                    <div id="menu-textbook-actions" class="dropdown-menu hidden">
-                        <button type="button" id="btn-textbook-rename" class="dropdown-item">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                            Přejmenovat
-                        </button>
-                        <button type="button" id="btn-textbook-delete" class="dropdown-item danger">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                            Smazat učebnici
-                        </button>
-                    </div>
-                </div>
-            </header>
-
-            <h3 class="section-title" style="font-size: 16px;">Lekce a sady v učebnici</h3>
-            <div id="textbook-sets-list" class="set-list" style="margin-bottom: 20px;"></div>
-
-            <h3 class="section-title" style="font-size: 16px;">Složky patřící k učebnici</h3>
-            <div id="textbook-folders-list" class="set-list"></div>
-        </section>
-
-        <!-- OBRAZOVKA 3B: DETAIL SLOŽKY -->
-        <section id="view-detail-slozky" class="view">
-            <header class="set-detail-header">
-                <div class="set-detail-left">
-                    <button type="button" id="btn-folder-back" class="detail-back-link">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                        <span>Zpět</span>
-                    </button>
-                    <h2 id="folder-detail-title" class="set-detail-title">Název složky</h2>
-                    <div id="folder-detail-count" class="set-detail-meta">0 sad</div>
-                </div>
-                <div class="dropdown">
-                    <button type="button" class="detail-dots-btn toolbar-dropdown-btn-icon" data-dropdown="menu-folder-actions" aria-label="Možnosti složky">
-                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
-                    </button>
-                    <div id="menu-folder-actions" class="dropdown-menu hidden">
-                        <button type="button" id="btn-folder-manage-sets" class="dropdown-item">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                            Spravovat sady
-                        </button>
-                        <button type="button" id="btn-folder-rename" class="dropdown-item">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                            Přejmenovat
-                        </button>
-                        <button type="button" id="btn-folder-delete" class="dropdown-item danger">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                            Smazat složku
-                        </button>
-                    </div>
-                </div>
-            </header>
-
-            <div id="folder-sets-list" class="set-list"></div>
-        </section>
-
-        <!-- OBRAZOVKA 3C: PROFIL JINÉHO UŽIVATELE -->
-        <section id="view-public-user" class="view">
-            <header class="set-detail-header">
-                <div class="set-detail-left">
-                    <button type="button" id="btn-public-user-back" class="detail-back-link">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                        <span>Zpět</span>
-                    </button>
-                    <h2 id="public-user-title" class="set-detail-title">Uživatel</h2>
-                    <div id="public-user-meta" class="set-detail-meta">0 sad</div>
-                </div>
-            </header>
-
-            <div id="public-user-sets-list" class="set-list"></div>
-        </section>
-
-        <!-- OBRAZOVKA 4: DETAIL SADY A UČENÍ -->
+        <!-- OBRAZOVKA 5: AKTIVNÍ UČENÍ SADY -->
         <section id="view-uceni" class="view">
-            <header class="set-detail-header">
+            <div class="set-detail-header">
                 <div class="set-detail-left">
                     <button type="button" id="btn-study-back" class="detail-back-link">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+                        <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
                         <span>Zpět</span>
                     </button>
-                    <h2 id="study-set-title" class="set-detail-title">Název sady</h2>
-                    <div id="study-progress" class="set-detail-meta">Autor: Já • 4 slovíček</div>
+                    <h1 id="study-set-title" class="set-detail-title">Název sady</h1>
+                    <p id="study-progress" class="set-detail-meta" style="margin-bottom: 0;"></p>
                 </div>
                 <div class="dropdown">
-                    <button type="button" class="detail-dots-btn toolbar-dropdown-btn-icon" data-dropdown="menu-set-actions" aria-label="Možnosti sady">
-                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>
+                    <button type="button" id="btn-set-menu" class="detail-dots-btn" data-dropdown="menu-set-detail" aria-label="Možnosti sady">
+                        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
                     </button>
-                    <div id="menu-set-actions" class="dropdown-menu hidden">
+                    <div id="menu-set-detail" class="dropdown-menu hidden">
+                        <button type="button" id="btn-set-assign-folder" class="dropdown-item">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                            <span>Zařadit do učebnice / složky</span>
+                        </button>
                         <button type="button" id="btn-set-share" class="dropdown-item">
                             <svg class="icon" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
-                            Sdílet
-                        </button>
-                        <button type="button" id="btn-set-assign-folder" class="dropdown-item">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
-                            Učebnice a složky
+                            <span>Sdílet odkaz</span>
                         </button>
                         <button type="button" id="btn-set-duplicate" class="dropdown-item">
                             <svg class="icon" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
-                            Udělat kopii
+                            <span>Uložit kopii sady</span>
                         </button>
                         <button type="button" id="btn-set-edit-mode" class="dropdown-item">
                             <svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                            Upravit sadu
+                            <span>Upravit sadu</span>
                         </button>
                         <button type="button" id="btn-set-delete" class="dropdown-item danger">
                             <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                            Smazat sadu
+                            <span>Smazat sadu</span>
                         </button>
                     </div>
                 </div>
-            </header>
-
-            <!-- Banner pro sdílenou nebo cizí sadu -->
-            <div id="external-set-banner" class="external-set-banner hidden">
-                <span>Prohlížíš sadu od jiného autora</span>
-                <button type="button" id="btn-save-external-set" class="btn-primary btn-sm">Uložit do mé složky</button>
             </div>
 
-            <!-- Lišta aktivního editačního režimu -->
+            <div id="external-set-banner" class="external-set-banner hidden">
+                <span>Sdílená / cizí sada – změny hvězdiček se ukládají jen lokálně.</span>
+                <button type="button" id="btn-save-external-set" class="btn-primary btn-sm">Uložit do knihovny</button>
+            </div>
+
             <div id="edit-mode-bar" class="edit-mode-bar hidden">
                 <div class="edit-mode-top">
-                    <span>Editační režim zapnutý</span>
-                    <button type="button" id="btn-exit-edit-mode" class="copy-prompt-btn">Hotovo</button>
+                    <span>Režim úprav – uprav název nebo slovíčka přímo v seznamu</span>
+                    <button type="button" id="btn-exit-edit-mode" class="btn-primary btn-sm">Hotovo</button>
                 </div>
-                <input type="text" id="edit-set-title-input" class="edit-title-input" placeholder="Název sady...">
+                <input type="text" id="edit-set-title-input" class="edit-title-input" placeholder="Název sady">
             </div>
 
-            <!-- Lišta filtrů -->
             <div class="study-toolbar">
                 <div class="filter-pills">
                     <button type="button" id="filter-all" class="filter-pill active">Vše</button>
@@ -526,19 +512,19 @@
                 <div class="toolbar-selects">
                     <div class="dropdown" id="dropdown-display">
                         <button type="button" class="toolbar-dropdown-btn" data-dropdown="menu-display">
-                            <span>Zobrazit</span>
+                            <span>Zobrazení</span>
                             <svg class="icon chevron-icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
                         <div id="menu-display" class="dropdown-menu hidden">
-                            <button type="button" class="dropdown-item active" data-display="both">Zobrazit pojmy i překlady</button>
-                            <button type="button" class="dropdown-item" data-display="hide-translation">Skrýt překlady</button>
-                            <button type="button" class="dropdown-item" data-display="hide-term">Skrýt pojmy</button>
+                            <button type="button" class="dropdown-item active" data-display="both">Obojí viditelné</button>
+                            <button type="button" class="dropdown-item" data-display="hide-term">Skrýt cizí výraz</button>
+                            <button type="button" class="dropdown-item" data-display="hide-translation">Skrýt překlad</button>
                         </div>
                     </div>
 
-                    <div class="dropdown" id="dropdown-sort">
+                    <div class="dropdown">
                         <button type="button" class="toolbar-dropdown-btn" data-dropdown="menu-sort">
-                            <span>Pořadí</span>
+                            <span>Řazení</span>
                             <svg class="icon chevron-icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
                         </button>
                         <div id="menu-sort" class="dropdown-menu hidden">
@@ -549,233 +535,160 @@
                 </div>
             </div>
 
-            <!-- Přepínač režimu učení -->
             <div class="mode-switcher">
                 <button type="button" class="mode-btn active" data-mode="list">Seznam</button>
                 <button type="button" class="mode-btn" data-mode="flashcards">Kartičky</button>
                 <button type="button" class="mode-btn" data-mode="typing">Psaní</button>
             </div>
 
-            <!-- REŽIM 1: SEZNAM SLOVÍČEK -->
-            <div id="mode-list">
-                <div id="study-word-list" class="study-word-list"></div>
+            <div id="study-empty-starred" class="empty-state centered hidden">
+                Zatím nemáš žádné označené slovíčko. Klikni na hvězdičku u slovíček, která si chceš procvičit zvlášť.
             </div>
 
-            <!-- REŽIM 2: OTÁČECÍ KARTIČKY + LEITNER -->
+            <div id="mode-list" class="study-word-list"></div>
+
             <div id="mode-flashcards" class="hidden">
                 <div class="flashcard-scene">
                     <div id="flashcard" class="flashcard">
                         <div class="flashcard-face flashcard-front">
                             <span id="card-leitner-badge" class="leitner-badge">Přihrádka 1/4</span>
-                            <button id="btn-card-star" class="star-btn card-star-pos" type="button" aria-label="Označit hvězdičkou">
+                            <button type="button" id="btn-card-star" class="star-btn card-star-pos" aria-label="Označit hvězdičkou">
                                 <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                             </button>
                             <div id="card-term" class="card-term"></div>
                             <span class="card-hint">Kliknutím otočíš kartičku</span>
                         </div>
-
                         <div class="flashcard-face flashcard-back">
                             <div id="card-translation" class="card-translation"></div>
                             <div id="card-context" class="card-context"></div>
+                            <span class="card-hint">Kliknutím vrátíš zpět</span>
                         </div>
                     </div>
                 </div>
-
-                <div class="leitner-actions">
-                    <button type="button" id="btn-leitner-hard" class="leitner-btn leitner-btn-hard">Ještě procvičit</button>
+                <div id="leitner-actions" class="leitner-actions">
+                    <button type="button" id="btn-leitner-hard" class="leitner-btn leitner-btn-hard">Ještě neumím</button>
                     <button type="button" id="btn-leitner-easy" class="leitner-btn leitner-btn-easy">Umím</button>
                 </div>
             </div>
 
-            <!-- REŽIM 3: PSANÍ + VIRTUÁLNÍ KLÁVESNICE -->
             <div id="mode-typing" class="hidden">
                 <div class="typing-card">
-                    <button id="btn-typing-star" class="star-btn card-star-pos" type="button" aria-label="Označit hvězdičkou">
+                    <button type="button" id="btn-typing-star" class="star-btn card-star-pos" aria-label="Označit hvězdičkou">
                         <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                     </button>
-                    <span class="typing-label">Přelož výraz</span>
+                    <div class="typing-label">Přelož do cílového jazyka:</div>
                     <div id="typing-prompt" class="typing-prompt"></div>
-
-                    <div class="typing-input-row">
-                        <input type="text" id="typing-input" class="typing-input" placeholder="Napiš odpověď..." autocomplete="off">
-                    </div>
-
-                    <div id="typing-feedback" class="typing-feedback hidden"></div>
-
+                    <input type="text" id="typing-input" class="typing-input" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Napiš odpověď...">
                     <div class="typing-actions">
                         <button type="button" id="btn-check-answer" class="btn-primary full-width">Zkontrolovat</button>
-                        <button type="button" id="btn-toggle-kb" class="icon-btn kb-toggle-btn" title="Zobrazit/skrýt klávesnici" aria-label="Klávesnice">
-                            <svg class="icon" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.001"/><path d="M10 8h.001"/><path d="M14 8h.001"/><path d="M18 8h.001"/><path d="M8 12h.001"/><path d="M12 12h.001"/><path d="M16 12h.001"/><path d="M7 16h10"/></svg>
+                        <button type="button" id="btn-toggle-kb" class="icon-btn kb-toggle-btn" title="Zobrazit/skrýt klávesnici" aria-label="Zobrazit nebo skrýt klávesnici">
+                            <svg class="icon" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="5" rx="2"/><path d="M6 9h.01"/><path d="M10 9h.01"/><path d="M14 9h.01"/><path d="M18 9h.01"/><path d="M6 13h.01"/><path d="M18 13h.01"/><path d="M10 17h4"/></svg>
                         </button>
                     </div>
+                    <div id="typing-feedback" class="typing-feedback hidden"></div>
                 </div>
-
-                <div id="hebrew-keyboard" class="hebrew-keyboard hidden"></div>
-            </div>
-
-            <div id="study-empty-starred" class="empty-state centered hidden">
-                Zatím nemáš v této sadě žádná slovíčka označená hvězdičkou.
+                <div id="hebrew-keyboard" class="hebrew-keyboard"></div>
             </div>
 
             <div id="study-controls" class="study-controls hidden">
-                <button id="btn-prev-card" class="btn-secondary control-btn" aria-label="Předchozí">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-                    Předchozí
-                </button>
-                <button id="btn-next-card" class="btn-primary control-btn" aria-label="Další">
-                    Další
-                    <svg class="icon" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
-                </button>
+                <button type="button" id="btn-prev-card" class="btn-secondary control-btn">Předchozí</button>
+                <button type="button" id="btn-next-card" class="btn-primary control-btn">Další</button>
             </div>
         </section>
+
     </main>
 
-    <!-- ROZBALOVACÍ SHEET NAD '+' S ROZMAZANÝM POZADÍM (BLUR) -->
-    <div id="create-sheet-backdrop" class="create-sheet-backdrop hidden">
-        <div class="create-sheet-panel" role="dialog" aria-modal="true" aria-label="Vytvořit">
+    <!-- ROZBALOVACÍ SHEET NAD '+' (BLUR) -->
+    <div id="create-sheet-backdrop" class="create-sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Vyber, co vytvořit">
+        <div class="create-sheet-panel">
             <div class="create-sheet-top">
                 <span class="create-sheet-title">Vytvořit</span>
-                <button type="button" id="btn-close-create-sheet" class="close-btn" aria-label="Zavřít">
+                <button type="button" id="btn-close-create-sheet" class="close-btn" aria-label="Zavřít nabídku">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
-
             <div class="create-sheet-list">
                 <button type="button" id="btn-sheet-new-set" class="create-sheet-option">
-                    <div class="set-icon-box">
+                    <span class="set-icon-box">
                         <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
                             <path d="M12 2 2 7l10 5 10-5-10-5Zm0 12.5L4.3 10.6 2 11.8l10 5 10-5-2.3-1.2-7.7 3.9Zm0 4.5-7.7-3.9L2 16.3l10 5 10-5-2.3-1.2L12 19Z"/>
                         </svg>
-                    </div>
+                    </span>
                     <span>SADA</span>
                 </button>
 
                 <button type="button" id="btn-sheet-new-folder" class="create-sheet-option">
-                    <div class="folder-icon-box">
+                    <span class="folder-icon-box">
                         <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
-                    </div>
+                    </span>
                     <span>SLOŽKA</span>
                 </button>
 
                 <button type="button" id="btn-sheet-new-textbook" class="create-sheet-option">
-                    <div class="textbook-icon-box">
+                    <span class="textbook-icon-box">
                         <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-                    </div>
+                    </span>
                     <span>UČEBNICE</span>
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- SPODNÍ SHEET DIALOG PRO NOVOU UČEBNICI / SLOŽKU (X vlevo, fajfka vpravo, ikona, název) -->
-    <div id="entity-create-sheet-backdrop" class="create-sheet-backdrop hidden" style="z-index: 210;">
-        <div class="entity-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="entity-sheet-heading">
+    <!-- SPODNÍ DIALOG PRO ZALOŽENÍ UČEBNICE / SLOŽKY -->
+    <div id="entity-create-sheet-backdrop" class="create-sheet-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="entity-sheet-panel">
             <div class="entity-sheet-header">
-                <button type="button" id="btn-entity-sheet-cancel" class="icon-btn" aria-label="Zrušit">
+                <button type="button" id="btn-entity-sheet-cancel" class="icon-btn" aria-label="Zavřít">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
                 <span id="entity-sheet-heading" class="entity-sheet-heading">Nová učebnice</span>
                 <button type="button" id="btn-entity-sheet-confirm" class="entity-sheet-check-btn" aria-label="Potvrdit">
-                    <svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
                 </button>
             </div>
-
             <div class="entity-sheet-body">
-                <div id="entity-sheet-icon" class="entity-sheet-icon-box" aria-hidden="true">
+                <div id="entity-sheet-icon" class="entity-sheet-icon-box">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                 </div>
-                <input type="text" id="entity-sheet-input" class="entity-sheet-input" placeholder="Název učebnice" autocomplete="off">
+                <input type="text" id="entity-sheet-input" class="entity-sheet-input" placeholder="Název učebnice">
             </div>
         </div>
     </div>
 
-    <!-- MODÁLNÍ OKNO: PROFIL + ÚPRAVA PROFILU + VYHLEDÁVÁNÍ UŽIVATELŮ -->
-    <div id="profile-modal" class="modal hidden">
-        <div class="modal-card profile-modal-card">
-            <div class="modal-header">
-                <h2 id="profile-modal-title">Můj profil</h2>
-                <button id="btn-close-profile" class="close-btn" aria-label="Zavřít">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                </button>
-            </div>
+    <!-- SPODNÍ NAVIGACE (4 POLOŽKY) -->
+    <nav id="bottom-nav" class="bottom-nav">
+        <button type="button" class="nav-item active" data-target="view-prehled">
+            <svg class="icon" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Přehled</span>
+        </button>
 
-            <div id="profile-view-panel">
-                <div class="profile-user-box">
-                    <div class="profile-avatar-lg" id="profile-avatar-lg">U</div>
-                    <div class="profile-user-meta">
-                        <div class="profile-user-name" id="profile-user-name">Uživatel</div>
-                        <div class="profile-user-email" id="profile-user-email">email@example.com</div>
-                        <div class="profile-sync-badge">Synchronizováno s cloudem</div>
-                    </div>
-                </div>
+        <button type="button" id="btn-nav-create-sheet" class="nav-item" aria-label="Vytvořit">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <span>Vytvořit</span>
+        </button>
 
-                <button type="button" class="btn-secondary full-width" id="btn-open-edit-profile" style="margin-bottom: 16px;">
-                    Upravit profil
-                </button>
+        <button type="button" class="nav-item" data-target="view-knihovna">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+            <span>Knihovna</span>
+        </button>
 
-                <div class="user-search-section">
-                    <div class="editor-card-title" style="margin-bottom: 8px;">Najít uživatele</div>
-                    <div class="search-box" style="border-radius: 12px; padding: 8px 12px;">
-                        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                        <input type="text" id="search-users-input" placeholder="Jméno nebo e-mail uživatele...">
-                    </div>
-                    <div id="users-search-results" class="users-search-results"></div>
-                </div>
+        <button type="button" class="nav-item" data-target="view-uceni-hub">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 4.5a3.5 3.5 0 0 0-3.5 3.5c0 .7.2 1.35.58 1.9A4 4 0 0 0 6 13.5c0 1.4.72 2.63 1.82 3.35A3.5 3.5 0 0 0 12 19.5a3.5 3.5 0 0 0 4.18-2.65A4 4 0 0 0 18 13.5a4 4 0 0 0-3.08-4.1A3.5 3.5 0 0 0 12 4.5Z"/><path d="M12 4.5V19.5"/></svg>
+            <span>Učení</span>
+        </button>
+    </nav>
 
-                <div class="profile-actions-stack">
-                    <button type="button" class="btn-secondary full-width" id="btn-logout">Odhlásit se</button>
-                </div>
-            </div>
-
-            <div id="profile-edit-panel" class="hidden">
-                <div class="edit-profile-field">
-                    <label for="edit-profile-name" class="edit-profile-label">Tvoje jméno / Přezdívka:</label>
-                    <input type="text" id="edit-profile-name" class="edit-profile-input" placeholder="Zadej jméno nebo přezdívku">
-                </div>
-
-                <div class="edit-profile-field">
-                    <span class="edit-profile-label">Nová profilová fotka:</span>
-                    <div class="file-picker-box">
-                        <input type="file" id="edit-profile-photo-input" accept="image/*" class="hidden">
-                        <button type="button" id="btn-pick-photo-file" class="file-picker-btn">Vybrat soubor</button>
-                        <span id="edit-profile-file-name" class="file-picker-name">Soubor nevybrán</span>
-                    </div>
-                </div>
-
-                <div id="photo-crop-box" class="photo-crop-box hidden">
-                    <div class="crop-circle-preview-wrap">
-                        <canvas id="photo-crop-canvas" width="220" height="220" class="crop-circle-canvas"></canvas>
-                    </div>
-                    <p class="crop-helper-text">Táhni fotkou pro posun a uprav přiblížení, jak bude vypadat v kroužku.</p>
-                    <div class="crop-zoom-row">
-                        <span>Přiblížení</span>
-                        <input type="range" id="photo-crop-zoom" min="1" max="3" step="0.05" value="1">
-                    </div>
-                </div>
-
-                <button type="button" id="btn-remove-profile-photo" class="remove-photo-btn">Smazat stávající fotku</button>
-
-                <div class="edit-profile-two-btns">
-                    <button type="button" id="btn-cancel-edit-profile" class="edit-cancel-btn">Zrušit</button>
-                    <button type="button" id="btn-save-edit-profile" class="edit-save-btn">Uložit profil</button>
-                </div>
-
-                <button type="button" id="btn-delete-account" class="edit-delete-profile-btn">Odstranit celý můj profil</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- MODÁLNÍ OKNO: PŘIDAT SADU DO SLOŽKY / UČEBNICE -->
+    <!-- MODÁLNÍ OKNO PRO ZAŘAZENÍ SADY DO UČEBNICE / SLOŽEK -->
     <div id="folder-assign-modal" class="modal hidden">
         <div class="modal-card">
             <div class="modal-header">
-                <h2>Učebnice a složky</h2>
-                <button id="btn-close-folder-assign" class="close-btn" aria-label="Zavřít">
+                <h3>Zařadit sadu</h3>
+                <button type="button" id="btn-close-folder-assign" class="close-btn" aria-label="Zavřít">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
 
-            <div class="form-group" style="margin-bottom: 10px;">
+            <div class="form-group" style="margin-bottom: 14px;">
                 <label for="assign-textbook-select" class="field-sublabel">Učebnice</label>
                 <div class="inline-create-row">
                     <select id="assign-textbook-select">
@@ -786,68 +699,138 @@
             </div>
 
             <div id="assign-lesson-row" class="form-group hidden" style="margin-bottom: 14px;">
-                <label for="assign-lesson-input" class="field-sublabel">Číslo nebo název lekce</label>
+                <label for="assign-lesson-input" class="field-sublabel">Lekce v učebnici</label>
                 <input type="text" id="assign-lesson-input" placeholder="Např. 1 nebo Lekce 1">
             </div>
 
-            <div class="field-sublabel" style="margin-bottom: 6px;">Složky</div>
+            <label class="field-sublabel" style="display: block; margin-bottom: 6px;">Složky</label>
             <div class="quick-folder-row">
-                <input type="text" id="input-new-folder-modal" placeholder="Název nové složky...">
-                <button type="button" id="btn-create-folder-modal" class="btn-secondary">Vytvořit</button>
+                <input type="text" id="input-new-folder-modal" placeholder="Rychle vytvořit novou složku...">
+                <button type="button" id="btn-create-folder-modal" class="btn-secondary btn-sm">Přidat</button>
             </div>
             <div id="folder-assign-list" class="modal-choice-list"></div>
-            <button type="button" id="btn-save-folder-assign" class="btn-primary full-width">Hotovo</button>
+            <button type="button" id="btn-save-folder-assign" class="btn-primary full-width">Uložit zařazení</button>
         </div>
     </div>
 
-    <!-- MODÁLNÍ OKNO: SPRAVOVAT SADY VE SLOŽCE -->
+    <!-- MODÁLNÍ OKNO PRO PŘIDÁNÍ SAD DO SLOŽKY -->
     <div id="folder-sets-modal" class="modal hidden">
         <div class="modal-card">
             <div class="modal-header">
-                <h2>Spravovat sady</h2>
-                <button id="btn-close-folder-sets" class="close-btn" aria-label="Zavřít">
+                <h3>Sady ve složce</h3>
+                <button type="button" id="btn-close-folder-sets" class="close-btn" aria-label="Zavřít">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
             </div>
-            <p class="subtitle">Zaškrtni sady, které chceš mít v této složce.</p>
             <div id="folder-sets-choice-list" class="modal-choice-list"></div>
-            <button type="button" id="btn-save-folder-sets" class="btn-primary full-width">Hotovo</button>
+            <button type="button" id="btn-save-folder-sets" class="btn-primary full-width">Uložit složku</button>
         </div>
     </div>
 
-    <!-- SPODNÍ NAVIGACE -->
-    <nav class="bottom-nav" id="bottom-nav">
-        <button class="nav-item active" data-target="view-prehled">
-            <svg class="icon" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-            <span>Přehled</span>
-        </button>
-        <button type="button" class="nav-item" id="btn-nav-create-sheet" aria-label="Vytvořit">
-            <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-            <span>Vytvořit</span>
-        </button>
-        <button class="nav-item" data-target="view-knihovna">
-            <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
-            <span>Knihovna</span>
-        </button>
-        <button class="nav-item" data-target="view-uceni-hub">
-            <!-- Mozek z profilu / strany -->
-            <svg class="icon" viewBox="0 0 24 24">
-                <path d="M12 3a7.5 7.5 0 0 0-7.5 7.5c0 2.1.86 3.9 2.25 5.2.55.52.85 1.24.85 2v.8a1.5 1.5 0 0 0 1.5 1.5h4.4a1.5 1.5 0 0 0 1.5-1.5v-.5c0-.65.28-1.27.78-1.7A7.47 7.47 0 0 0 19.5 10.5 7.5 7.5 0 0 0 12 3Z"/>
-                <path d="M9 10.5c1.2 0 2.2-.8 2.5-2"/>
-                <path d="M12 13.5c1.6 0 2.9-1 3.3-2.5"/>
-                <path d="M9.5 15.5h5"/>
-            </svg>
-            <span>Učení</span>
-        </button>
-    </nav>
+    <!-- MODÁLNÍ OKNO PROFILU A ÚPRAVY ÚČTU -->
+    <div id="profile-modal" class="modal hidden">
+        <div class="modal-card profile-modal-card">
+            <div class="modal-header">
+                <h3 id="profile-modal-title">Můj profil</h3>
+                <button type="button" id="btn-close-profile" class="close-btn" aria-label="Zavřít">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
 
-    <!-- Firebase SDK -->
+            <div id="profile-view-panel">
+                <div class="profile-user-box">
+                    <div id="profile-avatar-lg" class="profile-avatar-lg">U</div>
+                    <div class="profile-user-meta">
+                        <div id="profile-user-name" class="profile-user-name">Uživatel</div>
+                        <div id="profile-user-email" class="profile-user-email"></div>
+                        <div class="profile-sync-badge">Cloudová synchronizace zapnuta</div>
+                    </div>
+                </div>
+
+                <div class="user-search-section">
+                    <label for="search-users-input" class="field-sublabel" style="display: block; margin-bottom: 6px;">Najít uživatele a zobrazit jeho sady</label>
+                    <div class="search-box" style="padding: 8px 14px;">
+                        <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input type="search" id="search-users-input" placeholder="Hledat jméno nebo e-mail...">
+                    </div>
+                    <div id="users-search-results" class="users-search-results"></div>
+                </div>
+
+                <div class="profile-actions-stack">
+                    <button type="button" id="btn-open-edit-profile" class="btn-secondary full-width">Upravit profil</button>
+                    <button type="button" id="btn-logout" class="btn-secondary full-width">Odhlásit se</button>
+                    <button type="button" id="btn-delete-account" class="text-btn" style="padding: 8px;">Odstranit profil</button>
+                </div>
+            </div>
+
+            <div id="profile-edit-panel" class="hidden">
+                <div class="edit-profile-field">
+                    <label for="edit-profile-name" class="edit-profile-label">Jméno nebo přezdívka</label>
+                    <input type="text" id="edit-profile-name" class="edit-profile-input" placeholder="Tvoje jméno nebo přezdívka">
+                </div>
+
+                <div class="edit-profile-field">
+                    <label class="edit-profile-label">Profilová fotka</label>
+                    <input type="file" id="edit-profile-photo-input" accept="image/*" class="hidden">
+                    <div class="file-picker-box">
+                        <button type="button" id="btn-pick-photo-file" class="file-picker-btn">Vybrat soubor</button>
+                        <span id="edit-profile-file-name" class="file-picker-name">Soubor nevybrán</span>
+                    </div>
+                </div>
+
+                <div id="photo-crop-box" class="photo-crop-box hidden">
+                    <div class="crop-circle-preview-wrap">
+                        <canvas id="photo-crop-canvas" class="crop-circle-canvas" width="156" height="156"></canvas>
+                    </div>
+                    <div class="crop-helper-text">Přetáhni fotku prstem nebo myší do kruhu a posuvníkem uprav přiblížení.</div>
+                    <label class="crop-zoom-row">
+                        <span>Přiblížení</span>
+                        <input type="range" id="photo-crop-zoom" min="1" max="3" step="0.05" value="1">
+                    </label>
+                </div>
+
+                <button type="button" id="btn-remove-profile-photo" class="remove-photo-btn">Odstranit fotku</button>
+
+                <div class="edit-profile-two-btns">
+                    <button type="button" id="btn-cancel-edit-profile" class="edit-cancel-btn">Zrušit</button>
+                    <button type="button" id="btn-save-edit-profile" class="edit-save-btn">Uložit</button>
+                </div>
+
+                <button type="button" id="btn-delete-account-edit" class="edit-delete-profile-btn">Odstranit profil</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODÁLNÍ OKNO PODMÍNEK A ZPRACOVÁNÍ ÚDAJŮ -->
+    <div id="terms-modal" class="modal hidden">
+        <div class="modal-card terms-modal-card">
+            <h2 class="terms-modal-title">Zpracování osobních údajů a podmínky používání</h2>
+            <div class="terms-modal-body">
+                <p><strong>Poslední aktualizace:</strong> říjen 2026</p>
+                <h3>1. Úvodní ustanovení</h3>
+                <p>Tyto podmínky upravují používání webové aplikace Limud pro tvorbu a procvičování slovních sad.</p>
+                <h3>2. Zpracování osobních údajů</h3>
+                <p>Při registraci a přihlášení se zpracovává e-mail, identifikační údaje účtu, volitelně jméno a profilová fotka a uživatelský obsah (sady, složky, učebnice a postup učení).</p>
+                <h3>3. Účel a cloudové uložení</h3>
+                <p>Údaje slouží k provozu aplikace, synchronizaci mezi zařízeními a sdílení sad, pokud se uživatel rozhodne sadu nasdílet.</p>
+                <h3>4. Práva uživatele</h3>
+                <p>Uživatel může kdykoli upravit svůj profil nebo požádat o odstranění účtu a uložených dat.</p>
+            </div>
+            <button type="button" id="btn-close-terms" class="terms-close-btn">Zavřít</button>
+        </div>
+    </div>
+
+    <!-- TOAST OZNÁMENÍ -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- FIREBASE SDK (COMPAT) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
-    <script src="js/hebrew.js"></script>
+    <!-- APLIKAČNÍ SKRIPTY -->
+    <script src="js/hebrew-tools.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
