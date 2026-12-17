@@ -1269,7 +1269,7 @@ subTabs.forEach(tab => {
 
 // === 2B. ČTVRTÁ ZÁLOŽKA: UČENÍ HUB (BUBLINY ROZSAHU + SHEET + SLOVNÍ DRUHY / BINJANY) ===
 const hubState = {
-    mode: 'flashcards',
+    mode: 'list',
     selectedByTextbook: new Map(),
     selectedByFolder: new Map(),
     selectedStandaloneSets: new Set(),
