@@ -2624,3 +2624,22 @@ body {
         grid-template-columns: 1fr;
     }
 }
+/* Mezery mezi položkami menu a zaoblení aktivního výběru */
+.dropdown-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+}
+
+.dropdown-menu.hidden {
+    display: none;
+}
+
+.dropdown-menu .dropdown-item {
+    border-radius: 10px;
+}
+
+.dropdown-menu .dropdown-item.active {
+    border-radius: 10px;
+}
