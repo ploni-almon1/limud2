@@ -94,7 +94,6 @@ function resolveBinyanByText(raw) {
     return '';
 }
 
-// Vrátí text drobného štítku (tagu) pro kartu / seznam:
 // U slovesa s vyplněným binjanem vrací POUZE binjan (ne štítek slovesa).
 function getCardDisplayTag(card) {
     if (!card) return '';
@@ -123,7 +122,7 @@ function getCardDisplayTag(card) {
     return '';
 }
 
-// === 1. DATOVÁ VRSTVA (UČEBNICE -> SLOŽKY -> SADY) ===
+// === 1. DATOVÁ VRSTVA (UČEBNICE -> SLOŽKY / SADY) ===
 const STORAGE_KEY = 'limud_sets_v1';
 const FOLDERS_STORAGE_KEY = 'limud_folders_v1';
 const TEXTBOOKS_STORAGE_KEY = 'limud_textbooks_v1';
@@ -143,7 +142,6 @@ const DEFAULT_SETS = [
         textbookId: '',
         lessonLabel: '',
         folderIds: [],
-        offlineSaved: true,
         lastStudied: Date.now(),
         cards: [
             { term: 'שָׁלוֹם', translation: 'ahoj / mír', context: 'שָׁלוֹם, מָה שְׁלוֹמְךָ?', pos: 'noun', binyan: '', starred: false, leitnerBox: 1, lastReviewed: 0 },
@@ -186,7 +184,6 @@ function normalizeFoldersArray(folders) {
         .map(f => ({
             id: String(f.id),
             name: String(f.name),
-            textbookId: f.textbookId ? String(f.textbookId) : '',
             lastOpened: Number(f.lastOpened) || Date.now()
         }));
 }
@@ -204,7 +201,6 @@ function normalizeSetsArray(sets) {
         set.description = set.description ? String(set.description) : '';
         set.textbookId = set.textbookId ? String(set.textbookId) : '';
         set.lessonLabel = set.lessonLabel ? String(set.lessonLabel) : '';
-        set.offlineSaved = set.offlineSaved !== undefined ? !!set.offlineSaved : true;
         set.cards = (set.cards || []).map(card => {
             const binyan = card.binyan ? String(card.binyan) : '';
             let pos = card.pos ? String(card.pos) : '';
@@ -287,12 +283,6 @@ function saveFolders(folders) {
 function saveTextbooks(textbooks) {
     localStorage.setItem(TEXTBOOKS_STORAGE_KEY, JSON.stringify(textbooks));
     scheduleCloudSync();
-}
-
-if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
 }
 
 let allSets = loadSets();
@@ -1123,7 +1113,7 @@ function confirmEntityCreateSheet() {
     }
 
     if (entitySheetKind === 'folder') {
-        allFolders.unshift({ id: 'folder-' + Date.now(), name: val, textbookId: '', lastOpened: Date.now() });
+        allFolders.unshift({ id: 'folder-' + Date.now(), name: val, lastOpened: Date.now() });
         saveFolders(allFolders);
         closeEntityCreateSheet();
         showToast('Složka vytvořena.');
@@ -1590,9 +1580,6 @@ function setMatchesQuery(set, normalizedQuery) {
 
 function createTextbookCardElement(tb) {
     const setsCount = allSets.filter(s => s.textbookId === tb.id).length;
-    const foldersCount = allFolders.filter(f => f.textbookId === tb.id).length;
-    const parts = [`${setsCount} sad`];
-    if (foldersCount > 0) parts.push(`${foldersCount} složek`);
 
     const card = document.createElement('div');
     card.className = 'set-card';
@@ -1603,7 +1590,7 @@ function createTextbookCardElement(tb) {
             </div>
             <div class="set-card-info">
                 <h3>${escapeHtml(tb.title)}</h3>
-                <div class="set-card-meta"><span>${parts.join(' • ')}</span></div>
+                <div class="set-card-meta"><span>${setsCount} sad</span></div>
             </div>
         </div>
         <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
@@ -1623,9 +1610,6 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
             ? `${tb.title} • ${set.lessonLabel}`
             : tb.title;
         tagsHtml += `<span class="set-tag-pill">${escapeHtml(label)}</span>`;
-    }
-    if (set.offlineSaved) {
-        tagsHtml += `<span class="offline-badge-pill">Offline</span>`;
     }
 
     card.innerHTML = `
@@ -1670,8 +1654,6 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
 
 function createFolderCardElement(folder, sourceView = 'view-knihovna') {
     const count = allSets.filter(s => s.folderIds.includes(folder.id)).length;
-    const tb = getTextbookById(folder.textbookId);
-    const tagHtml = tb ? `<span class="set-tag-pill">${escapeHtml(tb.title)}</span>` : '';
 
     const card = document.createElement('div');
     card.className = 'set-card';
@@ -1682,7 +1664,7 @@ function createFolderCardElement(folder, sourceView = 'view-knihovna') {
             </div>
             <div class="set-card-info">
                 <h3>${escapeHtml(folder.name)}</h3>
-                <div class="set-card-meta">${tagHtml}<span>${count} sad</span></div>
+                <div class="set-card-meta"><span>${count} sad</span></div>
             </div>
         </div>
         <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
@@ -1765,11 +1747,9 @@ function openTextbookDetail(textbookId) {
     saveTextbooks(allTextbooks);
 
     const setsInTb = getSetsForTextbookSorted(currentTextbook.id);
-    const foldersInTb = allFolders.filter(f => f.textbookId === currentTextbook.id);
 
     document.getElementById('textbook-detail-title').textContent = currentTextbook.title;
-    document.getElementById('textbook-detail-meta').textContent =
-        `${setsInTb.length} lekcí / sad • ${foldersInTb.length} složek`;
+    document.getElementById('textbook-detail-meta').textContent = `${setsInTb.length} lekcí / sad`;
 
     const setsContainer = document.getElementById('textbook-sets-list');
     setsContainer.innerHTML = '';
@@ -1777,14 +1757,6 @@ function openTextbookDetail(textbookId) {
         setsContainer.innerHTML = '<div class="empty-state">Zatím tu nejsou žádné sady.</div>';
     } else {
         setsInTb.forEach(set => setsContainer.appendChild(createSetCardElement(set, 'view-detail-ucebnice')));
-    }
-
-    const foldersContainer = document.getElementById('textbook-folders-list');
-    foldersContainer.innerHTML = '';
-    if (foldersInTb.length === 0) {
-        foldersContainer.innerHTML = '<div class="empty-state">Žádné složky v této učebnici.</div>';
-    } else {
-        foldersInTb.forEach(f => foldersContainer.appendChild(createFolderCardElement(f, 'view-detail-ucebnice')));
     }
 
     showView('view-detail-ucebnice');
@@ -1807,7 +1779,7 @@ document.getElementById('btn-textbook-rename').addEventListener('click', () => {
 
 document.getElementById('btn-textbook-delete').addEventListener('click', () => {
     if (!currentTextbook) return;
-    if (!confirm(`Opravdu smazat učebnici "${currentTextbook.title}"? Sady a složky zůstanou zachované.`)) return;
+    if (!confirm(`Opravdu smazat učebnici "${currentTextbook.title}"? Sady zůstanou zachované.`)) return;
 
     allSets.forEach(s => {
         if (s.textbookId === currentTextbook.id) {
@@ -1815,14 +1787,8 @@ document.getElementById('btn-textbook-delete').addEventListener('click', () => {
             s.lessonLabel = '';
         }
     });
-    allFolders.forEach(f => {
-        if (f.textbookId === currentTextbook.id) {
-            f.textbookId = '';
-        }
-    });
     allTextbooks = allTextbooks.filter(tb => tb.id !== currentTextbook.id);
     saveSets(allSets);
-    saveFolders(allFolders);
     saveTextbooks(allTextbooks);
     currentTextbook = null;
     showToast('Učebnice smazána.');
@@ -1947,6 +1913,8 @@ const setFolderSelect = document.getElementById('set-folder-select');
 const creatorTabs = document.querySelectorAll('.creator-mode-tab');
 const panelCreatorManual = document.getElementById('panel-creator-manual');
 const panelCreatorImport = document.getElementById('panel-creator-import');
+const draftWordsListEl = document.getElementById('draft-words-list');
+const draftPreviewCardEl = draftWordsListEl ? draftWordsListEl.closest('.editor-card') : null;
 const manualCardsContainer = document.getElementById('manual-cards-container');
 const btnAddManualSlot = document.getElementById('btn-add-manual-slot');
 
@@ -1954,6 +1922,7 @@ const bulkInput = document.getElementById('bulk-import-input');
 const importFeedback = document.getElementById('import-feedback');
 const btnSaveSet = document.getElementById('btn-save-set');
 
+let currentCreatorTab = 'manual';
 let isBubbleTextbookActive = false;
 let isBubbleFolderActive = false;
 let pendingEntityAutoSelect = null;
@@ -1962,6 +1931,12 @@ let manualSlots = [
     { term: '', translation: '', pos: '', binyan: '' },
     { term: '', translation: '', pos: '', binyan: '' }
 ];
+
+function syncDraftCardVisibility() {
+    if (!draftPreviewCardEl) return;
+    // Spodní kartu se seznamem a tlačítkem "Vymazat vše" skrýváme v manuálním režimu.
+    draftPreviewCardEl.classList.toggle('hidden', currentCreatorTab === 'manual');
+}
 
 function setBubbleState(kind, active) {
     if (kind === 'textbook') {
@@ -2170,9 +2145,11 @@ function collectFilledManualSlots() {
 }
 
 function setCreatorInputMode(tabName) {
-    creatorTabs.forEach(t => t.classList.toggle('active', t.dataset.creatorTab === tabName));
-    if (panelCreatorManual) panelCreatorManual.classList.toggle('hidden', tabName !== 'manual');
-    if (panelCreatorImport) panelCreatorImport.classList.toggle('hidden', tabName !== 'import');
+    currentCreatorTab = tabName === 'import' ? 'import' : 'manual';
+    creatorTabs.forEach(t => t.classList.toggle('active', t.dataset.creatorTab === currentCreatorTab));
+    if (panelCreatorManual) panelCreatorManual.classList.toggle('hidden', currentCreatorTab !== 'manual');
+    if (panelCreatorImport) panelCreatorImport.classList.toggle('hidden', currentCreatorTab !== 'import');
+    syncDraftCardVisibility();
 }
 
 creatorTabs.forEach(tab => {
@@ -2198,6 +2175,7 @@ function startNewSetCreator() {
     if (importFeedback) importFeedback.textContent = '';
     setBubbleState('textbook', false);
     setBubbleState('folder', false);
+    setCreatorInputMode('manual');
     populateCreateSelectors('', '');
     renderManualSlots();
     renderDraftList();
@@ -2230,6 +2208,7 @@ function openSetInCreatorForEdit(setObj) {
     if (setLessonInput) setLessonInput.value = setObj.lessonLabel || '';
     if (importFeedback) importFeedback.textContent = '';
 
+    setCreatorInputMode('manual');
     renderManualSlots();
     renderDraftList();
     showView('view-vytvorit');
@@ -2412,6 +2391,7 @@ document.getElementById('btn-clear-draft').addEventListener('click', () => {
 });
 
 function renderDraftList() {
+    syncDraftCardVisibility();
     const container = document.getElementById('draft-words-list');
     document.getElementById('draft-count').textContent = draftCards.length;
 
@@ -2517,7 +2497,7 @@ if (btnSaveSet) {
             return;
         }
 
-        const filledSlots = collectFilledManualSlots();
+        const filledSlots = currentCreatorTab === 'manual' ? collectFilledManualSlots() : [];
         const combinedCards = [...draftCards, ...filledSlots];
 
         if (combinedCards.length === 0) {
@@ -2528,14 +2508,6 @@ if (btnSaveSet) {
         const selectedTextbookId = (isBubbleTextbookActive && setTextbookSelect) ? setTextbookSelect.value : '';
         const lessonLabel = (selectedTextbookId && setLessonInput) ? setLessonInput.value.trim() : '';
         const selectedFolderId = (isBubbleFolderActive && setFolderSelect) ? setFolderSelect.value : '';
-
-        if (selectedFolderId && selectedTextbookId) {
-            const targetFolder = allFolders.find(f => f.id === selectedFolderId);
-            if (targetFolder && !targetFolder.textbookId) {
-                targetFolder.textbookId = selectedTextbookId;
-                saveFolders(allFolders);
-            }
-        }
 
         const detectedLang = detectSetLang({ cards: combinedCards });
 
@@ -2573,7 +2545,6 @@ if (btnSaveSet) {
             textbookId: selectedTextbookId,
             lessonLabel,
             folderIds: selectedFolderId ? [selectedFolderId] : [],
-            offlineSaved: true,
             lastStudied: Date.now(),
             cards: combinedCards.map(c => ({
                 ...c,
@@ -2594,7 +2565,7 @@ if (btnSaveSet) {
     });
 }
 
-// === 5. REŽIM UČENÍ (SEZNAM / KARTIČKY), LEITNERŮV SYSTÉM A OFFLINE ===
+// === 5. REŽIM UČENÍ (SEZNAM / KARTIČKY) A LEITNERŮV SYSTÉM ===
 const modeListEl = document.getElementById('mode-list');
 const modeFlashcardsEl = document.getElementById('mode-flashcards');
 const studyControlsEl = document.getElementById('study-controls');
@@ -2603,7 +2574,6 @@ const modeBtns = document.querySelectorAll('.mode-btn');
 const editModeBar = document.getElementById('edit-mode-bar');
 const editSetTitleInput = document.getElementById('edit-set-title-input');
 const externalSetBanner = document.getElementById('external-set-banner');
-const labelSetToggleOffline = document.getElementById('label-set-toggle-offline');
 
 const filterAllBtn = document.getElementById('filter-all');
 const filterStarredBtn = document.getElementById('filter-starred');
@@ -2664,9 +2634,6 @@ function renderSetHeaderDetails() {
             descEl.textContent = '';
             descEl.classList.add('hidden');
         }
-    }
-    if (labelSetToggleOffline) {
-        labelSetToggleOffline.textContent = currentSet.offlineSaved ? 'Odebrat z offline' : 'Uložit offline';
     }
 }
 
@@ -2744,7 +2711,6 @@ function openExternalStudyMode(externalSet) {
     currentSet.description = currentSet.description || '';
     currentSet.textbookId = '';
     currentSet.lessonLabel = '';
-    currentSet.offlineSaved = false;
     currentSet.cards = (currentSet.cards || []).map(c => ({
         ...c,
         pos: c.pos || (c.binyan ? 'verb' : ''),
@@ -2776,7 +2742,6 @@ function adoptExternalSetToLibrary(openFolderPicker = false) {
     adopted.textbookId = '';
     adopted.lessonLabel = '';
     adopted.folderIds = [];
-    adopted.offlineSaved = true;
     adopted.lastStudied = Date.now();
     adopted.author = currentSet.author || 'Sdílené';
 
@@ -2787,7 +2752,7 @@ function adoptExternalSetToLibrary(openFolderPicker = false) {
     isViewingExternalSet = false;
     updateSetMenuForContext();
     renderSetHeaderDetails();
-    showToast('Sada uložena do tvé knihovny a připravena offline.');
+    showToast('Sada uložena do tvé knihovny.');
 
     if (openFolderPicker) {
         openAssignModal();
@@ -2797,18 +2762,6 @@ function adoptExternalSetToLibrary(openFolderPicker = false) {
 
 document.getElementById('btn-save-external-set').addEventListener('click', () => {
     adoptExternalSetToLibrary(true);
-});
-
-document.getElementById('btn-set-toggle-offline').addEventListener('click', () => {
-    if (!currentSet) return;
-    if (isViewingExternalSet) {
-        adoptExternalSetToLibrary(false);
-        return;
-    }
-    currentSet.offlineSaved = !currentSet.offlineSaved;
-    saveSets(allSets);
-    renderSetHeaderDetails();
-    showToast(currentSet.offlineSaved ? 'Sada uložena pro offline režim.' : 'Sada odebrána z offline výběru.');
 });
 
 document.getElementById('btn-set-share').addEventListener('click', async () => {
@@ -2889,7 +2842,8 @@ function renderStudyView() {
 }
 
 function renderListMode(cards) {
-    const container = document.getElementById('study-word-list');
+    const container = document.getElementById('mode-list');
+    if (!container) return;
     container.innerHTML = '';
 
     cards.forEach(card => {
@@ -3041,8 +2995,7 @@ document.getElementById('btn-create-folder-modal').addEventListener('click', () 
     const input = document.getElementById('input-new-folder-modal');
     const name = input.value.trim();
     if (!name) return;
-    const linkedTbId = assignTextbookSelect ? assignTextbookSelect.value : '';
-    const newFolder = { id: 'folder-' + Date.now(), name, textbookId: linkedTbId, lastOpened: Date.now() };
+    const newFolder = { id: 'folder-' + Date.now(), name, lastOpened: Date.now() };
     allFolders.unshift(newFolder);
     saveFolders(allFolders);
     if (!Array.isArray(currentSet.folderIds)) currentSet.folderIds = [];
@@ -3064,14 +3017,6 @@ document.getElementById('btn-save-folder-assign').addEventListener('click', () =
         const checkedBoxes = document.querySelectorAll('#folder-assign-list input[type="checkbox"]:checked');
         currentSet.folderIds = Array.from(checkedBoxes).map(cb => cb.value);
 
-        if (selectedTbId && currentSet.folderIds.length > 0) {
-            currentSet.folderIds.forEach(fid => {
-                const f = allFolders.find(item => item.id === fid);
-                if (f && !f.textbookId) f.textbookId = selectedTbId;
-            });
-            saveFolders(allFolders);
-        }
-
         saveSets(allSets);
         renderStudyView();
         showToast('Zařazení sady uloženo.');
@@ -3086,7 +3031,6 @@ document.getElementById('btn-set-duplicate').addEventListener('click', () => {
     copy.title = currentSet.title + ' (kopie)';
     copy.author = isViewingExternalSet ? (currentSet.author || currentUserName) : currentUserName;
     copy.folderIds = [];
-    copy.offlineSaved = true;
     copy.lastStudied = Date.now();
     allSets.unshift(copy);
     saveSets(allSets);
@@ -3258,6 +3202,7 @@ document.getElementById('btn-study-back').addEventListener('click', () => {
 populateCreateSelectors();
 populateStudyHub();
 updateLibraryCreateButtons();
+syncDraftCardVisibility();
 renderManualSlots();
 renderDraftList();
 renderRecent();

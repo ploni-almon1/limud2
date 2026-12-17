@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#3A24DC">
     <title>Limud – Učení slovíček</title>
-    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -262,7 +261,8 @@
                 </div>
             </div>
 
-            <button type="button" id="btn-save-set" class="btn-primary full-width">Uložit sadu</button>
+            <button type="button" id="btn-save-set" class="btn-primary full-width" style="margin-top: 24px;">Uložit sadu</button>
+
         </section>
 
         <!-- OBRAZOVKA 3: KNIHOVNA -->
@@ -317,11 +317,7 @@
                 </div>
             </div>
 
-            <h2 class="section-title">Lekce a sady</h2>
-            <div id="textbook-sets-list" class="set-list" style="margin-bottom: 24px;"></div>
-
-            <h2 class="section-title">Složky v učebnici</h2>
-            <div id="textbook-folders-list" class="set-list"></div>
+            <div id="textbook-sets-list" class="set-list"></div>
         </section>
 
         <!-- OBRAZOVKA 3C: DETAIL SLOŽKY -->
@@ -466,10 +462,6 @@
                         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
                     </button>
                     <div id="menu-set-detail" class="dropdown-menu hidden">
-                        <button type="button" id="btn-set-toggle-offline" class="dropdown-item">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-                            <span id="label-set-toggle-offline">Uložit offline</span>
-                        </button>
                         <button type="button" id="btn-set-assign-folder" class="dropdown-item">
                             <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                             <span>Zařadit do učebnice / složky</span>
