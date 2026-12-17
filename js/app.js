@@ -164,8 +164,8 @@ function isRtlText(sampleText) {
     return RTL_SCRIPT_REGEX.test(String(sampleText));
 }
 
-// Sjednocené obrysové (outline) ikony
-const SET_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><rect x="6" y="4" width="13" height="9" rx="2"/><path d="M4 10v7a2 2 0 0 0 2 2h10"/></svg>`;
+// Sjednocené obrysové (outline) ikony – vějíř 3 kartiček dle náčrtu
+const SET_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="16" rx="2"/><path d="M14 6.5l3.2.8a2 2 0 0 1 1.4 2.4l-2.6 9.8"/><path d="M17.2 7.3l2.6.8a2 2 0 0 1 1.4 2.4l-2.2 8.2"/></svg>`;
 const FOLDER_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`;
 const TEXTBOOK_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`;
 
