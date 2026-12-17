@@ -2319,23 +2319,46 @@ function parseMetaParts(metaTail) {
     return { pos, binyan };
 }
 
+function splitInlinePairs(line) {
+    const cleanLine = String(line || '').replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim();
+    if (!cleanLine) return [];
+
+    const segments = cleanLine.split(/\s+[-–—]\s+/).map(s => s.trim()).filter(Boolean);
+    if (segments.length <= 2) {
+        return [cleanLine];
+    }
+
+    const pairs = [];
+    for (let i = 0; i + 1 < segments.length; i += 2) {
+        pairs.push(`${segments[i]} - ${segments[i + 1]}`);
+    }
+    if (segments.length % 2 === 1) {
+        pairs.push(segments[segments.length - 1]);
+    }
+    return pairs;
+}
+
 function parseBulkText(rawText) {
     const cleaned = (rawText || '').replace(/\r\n/g, '\n').trim();
     if (!cleaned) return [];
 
-    const parsed = [];
-    const lines = cleaned
+    const rawLines = cleaned
         .split('\n')
         .map(l => l.trim())
-        .filter(Boolean)
-        .map(line => line.replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim())
         .filter(Boolean);
 
+    const expandedLines = [];
+    rawLines.forEach(line => {
+        const inlineParts = splitInlinePairs(line);
+        inlineParts.forEach(p => expandedLines.push(p));
+    });
+
+    const parsed = [];
     const splitPairRegex = /\s+(?:\t|[-–—\/;=:])\s+|\t/;
 
     let i = 0;
-    while (i < lines.length) {
-        const line = lines[i];
+    while (i < expandedLines.length) {
+        const line = expandedLines[i];
         const match = line.match(splitPairRegex);
 
         if (match && typeof match.index === 'number') {
@@ -2359,9 +2382,9 @@ function parseBulkText(rawText) {
                 });
             }
             i += 1;
-        } else if (i + 1 < lines.length && !splitPairRegex.test(lines[i + 1])) {
+        } else if (i + 1 < expandedLines.length && !splitPairRegex.test(expandedLines[i + 1])) {
             const term = line.replace(/^[-–—]\s*/, '').trim();
-            const pipeSplit = lines[i + 1].split('|').map(s => s.trim());
+            const pipeSplit = expandedLines[i + 1].split('|').map(s => s.trim());
             const translation = pipeSplit[0] || '';
             const metaTail = pipeSplit.slice(1).join(' | ').trim();
             const { pos, binyan } = parseMetaParts(metaTail);
@@ -2398,7 +2421,6 @@ function applyBulkImportFromTextarea(showEmptyWarning = true) {
         return;
     }
 
-    const totalLines = trimmed.split('\n').map(l => l.trim()).filter(Boolean).length;
     const imported = parseBulkText(trimmed);
 
     if (imported.length === 0) {
@@ -2411,10 +2433,7 @@ function applyBulkImportFromTextarea(showEmptyWarning = true) {
     draftCards.push(...imported);
     if (bulkInput) bulkInput.value = '';
     if (importFeedback) {
-        const skipped = totalLines - imported.length;
-        importFeedback.textContent = skipped > 0
-            ? `Přidáno ${imported.length} slovíček (přeskočeno řádků: ${skipped}).`
-            : `Přidáno ${imported.length} slovíček.`;
+        importFeedback.textContent = `Přidáno ${imported.length} slovíček.`;
     }
     renderDraftList();
 }
