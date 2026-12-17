@@ -60,6 +60,14 @@ body {
 .nav-item .icon {
     width: 22px;
     height: 22px;
+    transition: fill 0.15s, stroke 0.15s, transform 0.15s;
+}
+
+/* Plně vybarvené aktivní ikony v tematické barvě */
+.nav-item.active .icon {
+    fill: currentColor;
+    stroke: var(--bg-main);
+    stroke-width: 1.5;
 }
 
 /* === HORNÍ LIŠTA A VYHLEDÁVÁNÍ === */
@@ -228,11 +236,6 @@ body {
     background: #fef2f2;
 }
 
-.danger-btn {
-    color: #dc2626;
-    border-color: #fecaca;
-}
-
 /* === KNIHOVNA A SEZNAM UČEBNIC / SLOŽEK / SAD === */
 .library-header {
     display: flex;
@@ -392,9 +395,9 @@ body {
 }
 
 .hub-mode-btn.active {
-    background: var(--primary-soft);
+    background: var(--primary);
     border-color: var(--primary);
-    color: var(--primary);
+    color: #ffffff;
 }
 
 .hub-scope-tabs {
@@ -422,9 +425,9 @@ body {
 }
 
 .hub-scope-tab.active {
-    background: var(--bg-main);
-    color: var(--primary);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(58, 36, 220, 0.25);
 }
 
 .hub-lessons-box {
@@ -464,7 +467,45 @@ body {
     text-align: center;
 }
 
-/* === EDITOR SADY (VYTVOŘIT) === */
+/* === EDITOR SADY (VYTVOŘIT / UPRAVIT, MANUÁLNĚ / IMPORT) === */
+.editor-top-bar {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.creator-mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 5px;
+    background: var(--bg-main);
+    border: 1.5px solid var(--border-color);
+    border-radius: 16px;
+    margin-bottom: 16px;
+}
+
+.creator-mode-tab {
+    appearance: none;
+    font-family: inherit;
+    border: 1.5px solid transparent;
+    background: transparent;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.creator-mode-tab.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+}
+
 .editor-card {
     background: var(--bg-main);
     border: 1px solid var(--border-color);
@@ -495,6 +536,7 @@ body {
     border: 1px solid var(--border-color);
     border-radius: 12px;
     background: var(--bg-input);
+    color: var(--text-main);
     font-family: inherit;
     font-size: 15px;
     line-height: 1.5;
@@ -526,6 +568,7 @@ body {
     border: 1px solid var(--border-color);
     border-radius: 12px;
     background: var(--bg-input);
+    color: var(--text-main);
     font-size: 15px;
 }
 
@@ -549,7 +592,7 @@ body {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 280px;
+    max-height: 320px;
     overflow-y: auto;
 }
 
@@ -557,11 +600,26 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     padding: 10px 12px;
-    border-radius: 10px;
+    border-radius: 12px;
     background: var(--bg-input);
     border: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.draft-item:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.draft-item.is-editing {
+    cursor: default;
+    background: var(--bg-main);
+    border-color: var(--primary);
+    flex-direction: column;
+    align-items: stretch;
 }
 
 .draft-item-text {
@@ -569,10 +627,41 @@ body {
     flex-direction: column;
     gap: 2px;
     min-width: 0;
+    flex: 1;
 }
 
-.draft-term { font-weight: 600; font-size: 16px; }
+.draft-term { font-weight: 700; font-size: 16px; color: var(--text-main); }
 .draft-translation { font-size: 14px; color: var(--text-muted); }
+
+.draft-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.draft-edit-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.draft-edit-input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-input);
+    color: var(--text-main);
+    font-size: 14px;
+}
+
+.draft-edit-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 8px;
+}
 
 .copy-prompt-btn {
     appearance: none;
@@ -597,6 +686,157 @@ body {
 }
 
 .copy-prompt-btn .icon { width: 14px; height: 14px; }
+
+/* === ROZBALOVACÍ SHEET NAD '+' (BLUR) A SPODNÍ DIALOG UČEBNICE / SLOŽKY === */
+.create-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.28);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px 12px 80px;
+    z-index: 150;
+}
+
+.create-sheet-panel {
+    width: 100%;
+    max-width: 560px;
+    background: var(--bg-main);
+    border: 1.5px solid var(--border-color);
+    border-radius: 24px;
+    padding: 18px;
+    box-shadow: 0 16px 40px rgba(17, 24, 39, 0.16);
+}
+
+.create-sheet-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.create-sheet-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.create-sheet-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.create-sheet-option {
+    appearance: none;
+    font-family: inherit;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    border: 1.5px solid var(--border-color);
+    background: var(--bg-main);
+    color: var(--text-main);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.create-sheet-option:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
+
+.entity-sheet-panel {
+    width: 100%;
+    max-width: 560px;
+    background: var(--bg-main);
+    border: 1.5px solid var(--border-color);
+    border-radius: 24px;
+    padding: 16px 18px 24px;
+    box-shadow: 0 16px 40px rgba(17, 24, 39, 0.18);
+}
+
+.entity-sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.entity-sheet-heading {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.entity-sheet-check-btn {
+    appearance: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: var(--primary);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.entity-sheet-check-btn:hover {
+    background: var(--primary-hover);
+}
+
+.entity-sheet-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.entity-sheet-icon-box {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.entity-sheet-icon-box .icon {
+    width: 28px;
+    height: 28px;
+}
+
+.entity-sheet-input {
+    width: 100%;
+    padding: 13px 16px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--bg-input);
+    color: var(--text-main);
+    font-size: 16px;
+    text-align: center;
+}
+
+.entity-sheet-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--bg-main);
+}
 
 /* === HLAVIČKA DETAILU UČEBNICE / SLOŽKY / SADY === */
 .set-detail-header {
@@ -873,9 +1113,9 @@ body {
 }
 
 .mode-btn.active {
-    background: var(--bg-main);
-    color: var(--primary);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(58, 36, 220, 0.22);
 }
 
 /* Karty slovíček v seznamu */
@@ -1190,7 +1430,7 @@ body {
     display: flex;
     justify-content: space-around;
     align-items: center;
-    z-index: 40;
+    z-index: 160;
 }
 
 .nav-item {
@@ -1206,7 +1446,7 @@ body {
     padding: 8px 16px;
 }
 
-.nav-item.active { color: var(--primary); font-weight: 600; }
+.nav-item.active { color: var(--primary); font-weight: 700; }
 
 /* === MODÁLNÍ OKNA A TOAST === */
 .modal {
@@ -1217,7 +1457,7 @@ body {
     justify-content: center;
     align-items: center;
     padding: 20px;
-    z-index: 120;
+    z-index: 180;
 }
 
 .modal-card {
