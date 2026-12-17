@@ -94,7 +94,6 @@ function resolveBinyanByText(raw) {
     return '';
 }
 
-// U slovesa s vyplněným binjanem vrací POUZE binjan (ne štítek slovesa).
 function getCardDisplayTag(card) {
     if (!card) return '';
     const pos = card.pos || '';
@@ -120,6 +119,35 @@ function getCardDisplayTag(card) {
     }
 
     return '';
+}
+
+function formatCardMetaForExport(card) {
+    const parts = [];
+    if (card.pos) {
+        const pOpt = getPosOption(card.pos);
+        parts.push(pOpt ? pOpt.abbr : card.pos);
+    }
+    if (card.binyan) {
+        const bOpt = getBinyanOption(card.binyan);
+        parts.push(bOpt ? bOpt.tag : card.binyan);
+    }
+    return parts.join(' | ');
+}
+
+function formatCardsForExport(cards) {
+    if (!Array.isArray(cards)) return '';
+    return cards
+        .map(card => {
+            const term = String(card.term || '').trim();
+            const translation = String(card.translation || '').trim();
+            if (!term && !translation) return '';
+            const meta = formatCardMetaForExport(card);
+            return meta
+                ? `${term} - ${translation} | ${meta}`
+                : `${term} - ${translation}`;
+        })
+        .filter(Boolean)
+        .join('\n');
 }
 
 // === 1. DATOVÁ VRSTVA (UČEBNICE -> SLOŽKY / SADY) ===
@@ -938,7 +966,7 @@ function updateProfileUI(user) {
         renderAvatarElement(btnOpenProfile, displayName, currentUserPhoto);
 
         renderAvatarElement(document.getElementById('profile-avatar-lg'), displayName, currentUserPhoto);
-        document.getElementById('profile-user-name').textContent = displayName;
+        document.getElementById('profile-user-name').textContent = currentUserName;
         document.getElementById('profile-user-email').textContent = user.email || '';
     } else {
         currentUserName = 'Já';
@@ -1914,7 +1942,7 @@ const creatorTabs = document.querySelectorAll('.creator-mode-tab');
 const panelCreatorManual = document.getElementById('panel-creator-manual');
 const panelCreatorImport = document.getElementById('panel-creator-import');
 const draftWordsListEl = document.getElementById('draft-words-list');
-const draftPreviewCardEl = draftWordsListEl ? draftWordsListEl.closest('.editor-card') : null;
+const draftPreviewCardEl = document.getElementById('draft-preview-card') || (draftWordsListEl ? draftWordsListEl.closest('.editor-card') : null);
 const manualCardsContainer = document.getElementById('manual-cards-container');
 const btnAddManualSlot = document.getElementById('btn-add-manual-slot');
 
@@ -1934,7 +1962,6 @@ let manualSlots = [
 
 function syncDraftCardVisibility() {
     if (!draftPreviewCardEl) return;
-    // Spodní kartu se seznamem a tlačítkem "Vymazat vše" skrýváme v manuálním režimu.
     draftPreviewCardEl.classList.toggle('hidden', currentCreatorTab === 'manual');
 }
 
@@ -2299,7 +2326,7 @@ function parseBulkText(rawText) {
     const parsed = [];
     const linesRaw = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
     const lines = linesRaw.map(line => line.replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim());
-    const separatorRegex = /\s*(?:\t|[-–—\/;=])\s*/;
+    const separatorRegex = /\s+(?:\t|[-–—\/;=])\s+|\s*(?:\t|[–—;=])\s*/;
 
     let i = 0;
     while (i < lines.length) {
@@ -2379,7 +2406,11 @@ function applyBulkImportFromTextarea(showEmptyWarning = true) {
 document.getElementById('btn-bulk-import').addEventListener('click', () => applyBulkImportFromTextarea(true));
 if (bulkInput) {
     bulkInput.addEventListener('paste', () => {
-        setTimeout(() => applyBulkImportFromTextarea(false), 30);
+        setTimeout(() => {
+            if (bulkInput.value.trim()) {
+                applyBulkImportFromTextarea(false);
+            }
+        }, 40);
     });
 }
 
@@ -2763,6 +2794,23 @@ function adoptExternalSetToLibrary(openFolderPicker = false) {
 document.getElementById('btn-save-external-set').addEventListener('click', () => {
     adoptExternalSetToLibrary(true);
 });
+
+const btnSetExport = document.getElementById('btn-set-export');
+if (btnSetExport) {
+    btnSetExport.addEventListener('click', async () => {
+        if (!currentSet || !Array.isArray(currentSet.cards) || currentSet.cards.length === 0) {
+            showToast('V sadě nejsou žádná slovíčka k exportu.');
+            return;
+        }
+        const exportText = formatCardsForExport(currentSet.cards);
+        try {
+            await navigator.clipboard.writeText(exportText);
+            showToast(`Exportováno ${currentSet.cards.length} slovíček do schránky.`);
+        } catch {
+            showToast('Nepodařilo se zkopírovat text do schránky.');
+        }
+    });
+}
 
 document.getElementById('btn-set-share').addEventListener('click', async () => {
     if (!currentSet) return;
