@@ -2643,3 +2643,22 @@ body {
 .dropdown-menu .dropdown-item.active {
     border-radius: 10px;
 }
+/* Kulatý tenký modrý okraj kolem profilovky */
+.profile-btn.is-logged-in,
+.profile-avatar-lg,
+.user-result-avatar {
+    border-radius: 50%;
+    border: 2px solid var(--primary, #3A24DC);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+/* Zajištění, že obrázek uvnitř vyplní celý kroužek bez deformace */
+.profile-btn.is-logged-in img,
+.profile-avatar-lg img,
+.user-result-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
