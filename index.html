@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#3A24DC">
     <title>Limud – Učení slovíček</title>
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -178,13 +180,13 @@
                 <button type="button" id="tab-mode-import" class="creator-mode-tab" data-creator-tab="import">Import</button>
             </div>
 
-            <!-- 1. KARTA: NÁZEV SADY + POPIS + BUBLINY UČEBNICE / SLOŽKA -->
-            <div class="editor-card">
+            <!-- 1. KARTA: NÁZEV SADY + POPIS (QUIZLET STYL) + BUBLINY UČEBNICE / SLOŽKA -->
+            <div class="editor-card editor-card-minimal">
                 <div class="form-group">
-                    <input type="text" id="set-title" placeholder="Název sady">
+                    <input type="text" id="set-title" class="quizlet-meta-input" placeholder="Název sady">
                 </div>
-                <div class="form-group" style="margin-top: 10px;">
-                    <input type="text" id="set-description" placeholder="Popis (volitelné)">
+                <div class="form-group" style="margin-top: 8px;">
+                    <input type="text" id="set-description" class="quizlet-meta-input is-optional" placeholder="Přidat popis...">
                 </div>
 
                 <div class="target-bubbles-row" style="margin-top: 12px;">
@@ -207,7 +209,7 @@
                         <button type="button" id="btn-quick-new-textbook" class="btn-secondary btn-sm">+ Nová</button>
                     </div>
                     <div id="create-lesson-row" class="form-group" style="margin-top: 10px;">
-                        <label for="set-lesson-input" class="field-sublabel">Lekce (volitelné)</label>
+                        <label for="set-lesson-input" class="field-sublabel">Lekce</label>
                         <input type="text" id="set-lesson-input" placeholder="Např. Lekce 1">
                     </div>
                 </div>
@@ -223,7 +225,7 @@
                 </div>
             </div>
 
-            <!-- REŽIM MANUÁLNĚ: OČÍSLOVANÉ KARTIČKY (1, 2, 3...) -->
+            <!-- REŽIM MANUÁLNĚ: OČÍSLOVANÉ KARTIČKY (1, 2, 3...) + SLOVNÍ DRUH / BINJAN -->
             <div id="panel-creator-manual" class="creator-cards-stack">
                 <div id="manual-cards-container" class="creator-cards-list"></div>
                 <button type="button" id="btn-add-manual-slot" class="btn-secondary full-width" style="margin-top: 10px;">
@@ -241,7 +243,7 @@
                         <span>Prompt</span>
                     </button>
                 </div>
-                <textarea id="bulk-import-input" class="bulk-textarea" rows="5" placeholder="שלום - ahoj&#10;תודה/děkuji"></textarea>
+                <textarea id="bulk-import-input" class="bulk-textarea" rows="5" placeholder="שָׁלוֹם - ahoj | podst. jm.&#10;לִכְתֹּב - psát | sloveso | Pa'al"></textarea>
                 <button type="button" id="btn-bulk-import" class="btn-secondary full-width" style="margin-top: 10px;">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
                     Přidat z textu
@@ -389,10 +391,11 @@
             <div class="editor-card">
                 <div class="editor-card-title">Rozsah</div>
 
-                <div class="hub-scope-tabs" role="tablist" aria-label="Rozsah učení">
+                <div class="hub-scope-tabs hub-scope-tabs-four" role="tablist" aria-label="Rozsah učení">
                     <button type="button" class="hub-scope-tab active" data-scope="textbook">Učebnice</button>
                     <button type="button" class="hub-scope-tab" data-scope="folder">Složka</button>
                     <button type="button" class="hub-scope-tab" data-scope="set">Sada</button>
+                    <button type="button" class="hub-scope-tab" data-scope="pos">Slovní druhy</button>
                 </div>
 
                 <div id="hub-panel-textbook" class="form-group">
@@ -427,6 +430,19 @@
                     </select>
                 </div>
 
+                <div id="hub-panel-pos" class="form-group hidden">
+                    <label for="hub-pos-select" class="field-sublabel">Slovní druh nebo binjan</label>
+                    <select id="hub-pos-select">
+                        <option value="">-- Vyber slovní druh --</option>
+                    </select>
+
+                    <label for="hub-pos-source" class="field-sublabel" style="margin-top: 10px;">Zdroj slovíček</label>
+                    <select id="hub-pos-source">
+                        <option value="all">Všechny sady</option>
+                        <option value="textbook">Vybrané lekce z učebnice</option>
+                    </select>
+                </div>
+
                 <div id="hub-selection-summary" class="hub-summary">Vybráno: 0 sad / lekcí • 0 slovíček</div>
             </div>
 
@@ -450,6 +466,10 @@
                         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
                     </button>
                     <div id="menu-set-detail" class="dropdown-menu hidden">
+                        <button type="button" id="btn-set-toggle-offline" class="dropdown-item">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                            <span id="label-set-toggle-offline">Uložit offline</span>
+                        </button>
                         <button type="button" id="btn-set-assign-folder" class="dropdown-item">
                             <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
                             <span>Zařadit do učebnice / složky</span>
@@ -542,6 +562,7 @@
                                 <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                             </button>
                             <div id="card-term" class="card-term"></div>
+                            <span id="card-pos-badge" class="pos-tag pos-tag-card hidden"></span>
                             <span class="card-hint">Kliknutím otočíš kartičku</span>
                         </div>
                         <div class="flashcard-face flashcard-back">

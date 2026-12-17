@@ -366,6 +366,15 @@ button {
     border-radius: var(--radius-pill);
 }
 
+.offline-badge-pill {
+    background: #E0F2FE;
+    color: #0369A1;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+}
+
 .empty-state {
     color: var(--text-muted);
     font-size: 14px;
@@ -418,7 +427,7 @@ button {
     color: var(--primary);
 }
 
-/* === 7. EDITOR SADY (MANUÁLNĚ / IMPORT, BUBLINY, OČÍSLOVANÉ KARTIČKY) === */
+/* === 7. EDITOR SADY (QUIZLET POPIS, BUBLINY, OČÍSLOVANÉ KARTIČKY, SLOVNÍ DRUHY) === */
 .editor-top-bar {
     display: flex;
     align-items: center;
@@ -476,6 +485,39 @@ button {
     font-size: 15px;
     font-weight: 800;
     margin-bottom: 10px;
+}
+
+/* Quizlet styl: čistý, šedý a nevýrazný nepovinný popis */
+.quizlet-meta-input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-input);
+    color: var(--text-main);
+    outline: none;
+}
+
+.quizlet-meta-input:focus {
+    border-color: var(--primary);
+    background: #FFFFFF;
+}
+
+.quizlet-meta-input.is-optional {
+    color: var(--text-muted);
+    background: #F7F8FA;
+    border-color: #ECEEF2;
+    font-size: 14px;
+}
+
+.quizlet-meta-input.is-optional::placeholder {
+    color: #9CA3AF;
+}
+
+.quizlet-meta-input.is-optional:focus {
+    color: var(--text-main);
+    background: #FFFFFF;
+    border-color: var(--primary);
 }
 
 .form-group input,
@@ -582,6 +624,7 @@ button {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     margin-bottom: 10px;
 }
 
@@ -589,6 +632,89 @@ button {
     font-size: 14px;
     font-weight: 800;
     color: var(--text-muted);
+}
+
+.manual-slot-header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.pos-picker-trigger {
+    border: 1px solid var(--border-color);
+    background: var(--bg-input);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: var(--radius-pill);
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.pos-picker-trigger:hover,
+.pos-picker-trigger.has-value {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+.pos-picker-panel {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+}
+
+.pos-checkbox-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pos-chip-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+.pos-chip-option input {
+    accent-color: var(--primary);
+    margin: 0;
+}
+
+.binyan-row {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.binyan-row label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.binyan-select {
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-main);
+    border-radius: 9px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    outline: none;
 }
 
 .manual-slot-fields {
@@ -686,6 +812,13 @@ button {
     min-width: 0;
 }
 
+.draft-term-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
 .draft-term {
     font-weight: 700;
     font-size: 16px;
@@ -694,6 +827,23 @@ button {
 .draft-translation {
     font-size: 13px;
     color: var(--text-muted);
+}
+
+/* Malý, nevýrazný štítek slovního druhu / binjanu */
+.pos-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #7C8291;
+    background: #F1F3F7;
+    padding: 1px 6px;
+    border-radius: 6px;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+}
+
+.pos-tag-card {
+    margin-top: 4px;
 }
 
 .draft-item-actions {
@@ -812,7 +962,7 @@ button {
     position: absolute;
     right: 0;
     top: calc(100% + 6px);
-    min-width: 210px;
+    min-width: 215px;
     background: var(--bg-card);
     border: 1.5px solid var(--border-color);
     border-radius: 14px;
@@ -884,13 +1034,17 @@ button {
     margin-bottom: 12px;
 }
 
+.hub-scope-tabs-four {
+    grid-template-columns: repeat(4, 1fr);
+}
+
 .hub-scope-tab {
     border: 1.5px solid var(--border-color);
     background: var(--bg-input);
     color: var(--text-muted);
     font-weight: 700;
-    font-size: 13px;
-    padding: 8px 6px;
+    font-size: 12.5px;
+    padding: 8px 5px;
     border-radius: var(--radius-pill);
 }
 
@@ -1053,6 +1207,13 @@ button {
     gap: 6px;
 }
 
+.word-list-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
 .word-list-term {
     font-size: 21px;
     font-weight: 700;
@@ -1171,7 +1332,7 @@ button {
 .card-term {
     font-size: 34px;
     font-weight: 800;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
 }
 
 .card-translation {

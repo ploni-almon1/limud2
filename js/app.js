@@ -22,6 +22,107 @@ if (typeof firebase !== 'undefined') {
     try { firebase.analytics(); } catch {}
 }
 
+// === 0B. SLOVNÍ DRUHY A HEBREJSKÉ BINJANY ===
+const POS_OPTIONS = [
+    { key: 'noun', label: 'Podstatné jméno', abbr: 'podst. jm.' },
+    { key: 'verb', label: 'Sloveso', abbr: 'sloveso' },
+    { key: 'adj', label: 'Přídavné jméno', abbr: 'příd. jm.' },
+    { key: 'pron', label: 'Zájmeno', abbr: 'záj.' },
+    { key: 'num', label: 'Číslovka', abbr: 'čísl.' },
+    { key: 'adv', label: 'Příslovce', abbr: 'přísl.' },
+    { key: 'prep', label: 'Předložka', abbr: 'předl.' },
+    { key: 'conj', label: 'Spojka', abbr: 'spoj.' },
+    { key: 'part', label: 'Částice', abbr: 'část.' },
+    { key: 'interj', label: 'Citoslovce', abbr: 'citosl.' }
+];
+
+const BINYAN_OPTIONS = [
+    { key: 'paal', label: "Pa'al (Kal) – פָּעַל", tag: "Pa'al" },
+    { key: 'piel', label: "Pi'el – פִּעֵל", tag: "Pi'el" },
+    { key: 'hitpael', label: "Hitpa'el – הִתְפַּעֵל", tag: "Hitpa'el" },
+    { key: 'hifil', label: "Hif'il – הִפְעִיל", tag: "Hif'il" },
+    { key: 'nifal', label: "Nif'al – נִפְעַל", tag: "Nif'al" },
+    { key: 'pual', label: "Pu'al – פֻּעַל", tag: "Pu'al" },
+    { key: 'hufal', label: "Huf'al – הֻפְעַל", tag: "Huf'al" }
+];
+
+function getPosOption(key) {
+    return POS_OPTIONS.find(p => p.key === key) || null;
+}
+
+function getBinyanOption(key) {
+    return BINYAN_OPTIONS.find(b => b.key === key) || null;
+}
+
+function resolvePosByText(raw) {
+    if (!raw) return '';
+    const q = String(raw).trim().toLowerCase().replace(/[.]/g, '');
+    if (!q) return '';
+    const map = {
+        'podst jm': 'noun', 'podstatne jmeno': 'noun', 'podstatné jméno': 'noun', 'noun': 'noun', 'n': 'noun', 'שׁם עצם': 'noun', 'שם עצם': 'noun',
+        'sloveso': 'verb', 'verb': 'verb', 'v': 'verb', 'פועל': 'verb', 'פֹּעַל': 'verb',
+        'prid jm': 'adj', 'příd jm': 'adj', 'pridavne jmeno': 'adj', 'přídavné jméno': 'adj', 'adj': 'adj', 'תואר': 'adj', 'תֹּאַר': 'adj',
+        'zajmeno': 'pron', 'zájmeno': 'pron', 'zaj': 'pron', 'záj': 'pron', 'pron': 'pron', 'כינוי': 'pron',
+        'cislovka': 'num', 'číslovka': 'num', 'cisl': 'num', 'čísl': 'num', 'num': 'num', 'מספר': 'num',
+        'prislovce': 'adv', 'příslovce': 'adv', 'prisl': 'adv', 'přísl': 'adv', 'adv': 'adv', 'תואר הפועל': 'adv',
+        'predlozka': 'prep', 'předložka': 'prep', 'predl': 'prep', 'předl': 'prep', 'prep': 'prep', 'מילת יחס': 'prep',
+        'spojka': 'conj', 'spoj': 'conj', 'conj': 'conj', 'מילת חיבור': 'conj',
+        'castice': 'part', 'částice': 'part', 'cast': 'part', 'část': 'part', 'part': 'part',
+        'citoslovce': 'interj', 'citosl': 'interj', 'interj': 'interj', 'מילת קריאה': 'interj'
+    };
+    const norm = q.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return map[q] || map[norm] || '';
+}
+
+function resolveBinyanByText(raw) {
+    if (!raw) return '';
+    const q = String(raw).trim().toLowerCase().replace(/[’'׳]/g, "'");
+    if (!q) return '';
+    const map = {
+        "pa'al": 'paal', 'paal': 'paal', 'kal': 'paal', 'qal': 'paal', 'פעל': 'paal', 'פָּעַל': 'paal',
+        "pi'el": 'piel', 'piel': 'piel', 'פיעל': 'piel', 'פִּעֵל': 'piel',
+        "hitpa'el": 'hitpael', 'hitpael': 'hitpael', 'התפעל': 'hitpael', 'הִתְפַּעֵל': 'hitpael',
+        "hif'il": 'hifil', 'hifil': 'hifil', 'hiphil': 'hifil', 'הפעיל': 'hifil', 'הִפְעִיל': 'hifil',
+        "nif'al": 'nifal', 'nifal': 'nifal', 'niphal': 'nifal', 'נפעל': 'nifal', 'נִפְעַל': 'nifal',
+        "pu'al": 'pual', 'pual': 'pual', 'פועל (סביל)': 'pual', 'פֻּעַל': 'pual',
+        "huf'al": 'hufal', 'hufal': 'hufal', 'hofal': 'hufal', 'הופעל': 'hufal', 'הֻפְעַל': 'hufal'
+    };
+    if (map[q]) return map[q];
+    for (const [k, v] of Object.entries(map)) {
+        if (q.includes(k) && k.length >= 4) return v;
+    }
+    return '';
+}
+
+// Vrátí text drobného štítku (tagu) pro kartu / seznam:
+// U slovesa s vyplněným binjanem vrací POUZE binjan (ne štítek slovesa).
+function getCardDisplayTag(card) {
+    if (!card) return '';
+    const pos = card.pos || '';
+    const binyan = card.binyan || '';
+
+    if (pos === 'verb') {
+        if (binyan) {
+            const bOpt = getBinyanOption(binyan);
+            return bOpt ? bOpt.tag : binyan;
+        }
+        const pOpt = getPosOption('verb');
+        return pOpt ? pOpt.abbr : 'sloveso';
+    }
+
+    if (binyan) {
+        const bOpt = getBinyanOption(binyan);
+        return bOpt ? bOpt.tag : binyan;
+    }
+
+    if (pos) {
+        const pOpt = getPosOption(pos);
+        return pOpt ? pOpt.abbr : pos;
+    }
+
+    return '';
+}
+
 // === 1. DATOVÁ VRSTVA (UČEBNICE -> SLOŽKY -> SADY) ===
 const STORAGE_KEY = 'limud_sets_v1';
 const FOLDERS_STORAGE_KEY = 'limud_folders_v1';
@@ -42,12 +143,13 @@ const DEFAULT_SETS = [
         textbookId: '',
         lessonLabel: '',
         folderIds: [],
+        offlineSaved: true,
         lastStudied: Date.now(),
         cards: [
-            { term: 'שָׁלוֹם', translation: 'ahoj / mír', context: 'שָׁלוֹם, מָה שְׁלוֹמְךָ?', starred: false, leitnerBox: 1, lastReviewed: 0 },
-            { term: 'תּוֹדָה', translation: 'děkuji', context: 'תּוֹדָה רַבָּה!', starred: false, leitnerBox: 1, lastReviewed: 0 },
-            { term: 'בּוֹקֶר טוֹב', translation: 'dobré ráno', context: 'בּוֹקֶר טוֹב לְכֻלָּם.', starred: false, leitnerBox: 1, lastReviewed: 0 },
-            { term: 'סֵפֶר', translation: 'kniha', context: 'זֶה סֵפֶר טוֹב.', starred: false, leitnerBox: 1, lastReviewed: 0 }
+            { term: 'שָׁלוֹם', translation: 'ahoj / mír', context: 'שָׁלוֹם, מָה שְׁלוֹמְךָ?', pos: 'noun', binyan: '', starred: false, leitnerBox: 1, lastReviewed: 0 },
+            { term: 'תּוֹדָה', translation: 'děkuji', context: 'תּוֹדָה רַבָּה!', pos: 'noun', binyan: '', starred: false, leitnerBox: 1, lastReviewed: 0 },
+            { term: 'בּוֹקֶר טוֹב', translation: 'dobré ráno', context: 'בּוֹקֶר טוֹב לְכֻלָּם.', pos: 'noun', binyan: '', starred: false, leitnerBox: 1, lastReviewed: 0 },
+            { term: 'סֵפֶר', translation: 'kniha', context: 'זֶה סֵפֶר טוֹב.', pos: 'noun', binyan: '', starred: false, leitnerBox: 1, lastReviewed: 0 }
         ]
     }
 ];
@@ -102,12 +204,20 @@ function normalizeSetsArray(sets) {
         set.description = set.description ? String(set.description) : '';
         set.textbookId = set.textbookId ? String(set.textbookId) : '';
         set.lessonLabel = set.lessonLabel ? String(set.lessonLabel) : '';
-        set.cards = (set.cards || []).map(card => ({
-            ...card,
-            starred: !!card.starred,
-            leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1)),
-            lastReviewed: Number(card.lastReviewed) || 0
-        }));
+        set.offlineSaved = set.offlineSaved !== undefined ? !!set.offlineSaved : true;
+        set.cards = (set.cards || []).map(card => {
+            const binyan = card.binyan ? String(card.binyan) : '';
+            let pos = card.pos ? String(card.pos) : '';
+            if (!pos && binyan) pos = 'verb';
+            return {
+                ...card,
+                pos,
+                binyan,
+                starred: !!card.starred,
+                leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1)),
+                lastReviewed: Number(card.lastReviewed) || 0
+            };
+        });
         set.lang = detectSetLang(set);
         return set;
     });
@@ -143,7 +253,7 @@ function loadTextbooks() {
 }
 
 function scheduleCloudSync() {
-    if (!currentUser || !db) return;
+    if (!currentUser || !db || !navigator.onLine) return;
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(() => {
         const displayName = currentUserName && currentUserName !== 'Já'
@@ -177,6 +287,12 @@ function saveFolders(folders) {
 function saveTextbooks(textbooks) {
     localStorage.setItem(TEXTBOOKS_STORAGE_KEY, JSON.stringify(textbooks));
     scheduleCloudSync();
+}
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
 }
 
 let allSets = loadSets();
@@ -697,7 +813,7 @@ const searchUsersInput = document.getElementById('search-users-input');
 const usersSearchResults = document.getElementById('users-search-results');
 
 async function loadPublicUsersForSearch() {
-    if (!db || !usersSearchResults) return;
+    if (!db || !usersSearchResults || !navigator.onLine) return;
     try {
         const snapshot = await db.collection('users').limit(50).get();
         cachedPublicUsers = [];
@@ -856,7 +972,7 @@ function refreshActiveViewAfterSync() {
         const updated = allSets.find(s => s.id === currentSet.id);
         if (updated) {
             currentSet = updated;
-            document.getElementById('study-set-title').textContent = currentSet.title;
+            renderSetHeaderDetails();
             updateStarredCount();
             renderStudyView();
         }
@@ -867,7 +983,7 @@ function refreshActiveViewAfterSync() {
 async function checkSharedSetInUrl() {
     const params = new URLSearchParams(window.location.search);
     const shareId = params.get('share');
-    if (!shareId || !db) return;
+    if (!shareId || !db || !navigator.onLine) return;
 
     try {
         const snap = await db.collection('sharedSets').doc(shareId).get();
@@ -1125,7 +1241,7 @@ subTabs.forEach(tab => {
     });
 });
 
-// === 2B. ČTVRTÁ ZÁLOŽKA: UČENÍ – VÝBĚR REŽIMU A ROZSAHU ===
+// === 2B. ČTVRTÁ ZÁLOŽKA: UČENÍ – VÝBĚR REŽIMU A ROZSAHU (VČ. SLOVNÍCH DRUHŮ) ===
 let hubSelectedMode = 'flashcards';
 let hubSelectedScope = 'textbook';
 let hubSelectedSetIds = new Set();
@@ -1135,12 +1251,44 @@ const hubScopeTabs = document.querySelectorAll('.hub-scope-tab');
 const hubPanelTextbook = document.getElementById('hub-panel-textbook');
 const hubPanelFolder = document.getElementById('hub-panel-folder');
 const hubPanelSet = document.getElementById('hub-panel-set');
+const hubPanelPos = document.getElementById('hub-panel-pos');
 const hubTextbookSelect = document.getElementById('hub-textbook-select');
 const hubLessonsBox = document.getElementById('hub-lessons-box');
 const hubLessonsList = document.getElementById('hub-lessons-list');
 const hubFolderSelect = document.getElementById('hub-folder-select');
 const hubSetSelect = document.getElementById('hub-set-select');
+const hubPosSelect = document.getElementById('hub-pos-select');
+const hubPosSource = document.getElementById('hub-pos-source');
 const hubSelectionSummary = document.getElementById('hub-selection-summary');
+
+function populatePosFilterSelect() {
+    if (!hubPosSelect) return;
+    const prev = hubPosSelect.value;
+    hubPosSelect.innerHTML = '<option value="">-- Vyber slovní druh nebo binjan --</option>';
+
+    const posGroup = document.createElement('optgroup');
+    posGroup.label = 'Slovní druhy';
+    POS_OPTIONS.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = `pos:${p.key}`;
+        opt.textContent = `${p.label} (${p.abbr})`;
+        posGroup.appendChild(opt);
+    });
+    hubPosSelect.appendChild(posGroup);
+
+    const binGroup = document.createElement('optgroup');
+    binGroup.label = 'Hebrejské binjany';
+    BINYAN_OPTIONS.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = `binyan:${b.key}`;
+        opt.textContent = b.label;
+        binGroup.appendChild(opt);
+    });
+    hubPosSelect.appendChild(binGroup);
+
+    if (prev) hubPosSelect.value = prev;
+    else hubPosSelect.value = 'pos:verb';
+}
 
 function getSetsForTextbookSorted(tbId) {
     return allSets
@@ -1193,38 +1341,110 @@ function renderHubLessonsForSelectedTextbook() {
     updateHubSummary();
 }
 
-function getHubResolvedSets() {
+function cardMatchesPosFilter(card, filterVal) {
+    if (!card || !filterVal) return false;
+    const [kind, val] = filterVal.split(':');
+    if (kind === 'pos') return card.pos === val;
+    if (kind === 'binyan') return card.binyan === val;
+    return false;
+}
+
+function getHubResolvedCardsAndTitle() {
+    if (hubSelectedScope === 'pos') {
+        const filterVal = hubPosSelect ? hubPosSelect.value : '';
+        const sourceMode = hubPosSource ? hubPosSource.value : 'all';
+        const sourceSets = (sourceMode === 'textbook' && hubTextbookSelect && hubTextbookSelect.value)
+            ? getSetsForTextbookSorted(hubTextbookSelect.value).filter(s => hubSelectedSetIds.has(s.id))
+            : allSets;
+
+        const filteredCards = [];
+        sourceSets.forEach(s => {
+            (s.cards || []).forEach(c => {
+                if (cardMatchesPosFilter(c, filterVal)) {
+                    filteredCards.push({ ...c });
+                }
+            });
+        });
+
+        let filterLabel = 'Výběr slovního druhu';
+        if (filterVal) {
+            const [kind, val] = filterVal.split(':');
+            if (kind === 'pos') {
+                const p = getPosOption(val);
+                filterLabel = p ? p.label : val;
+            } else if (kind === 'binyan') {
+                const b = getBinyanOption(val);
+                filterLabel = b ? b.tag : val;
+            }
+        }
+
+        return {
+            setsCount: sourceSets.length,
+            cards: filteredCards,
+            title: filterLabel
+        };
+    }
+
+    let chosenSets = [];
+    let combinedTitle = '';
+
     if (hubSelectedScope === 'textbook') {
         const tbId = hubTextbookSelect ? hubTextbookSelect.value : '';
-        if (!tbId) return [];
-        const setsInTb = getSetsForTextbookSorted(tbId);
-        return setsInTb.filter(s => hubSelectedSetIds.has(s.id));
-    }
-
-    if (hubSelectedScope === 'folder') {
+        const tb = getTextbookById(tbId);
+        const allInTb = tbId ? getSetsForTextbookSorted(tbId) : [];
+        chosenSets = allInTb.filter(s => hubSelectedSetIds.has(s.id));
+        const isWholeBook = tb && chosenSets.length === allInTb.length && allInTb.length > 0;
+        combinedTitle = tb
+            ? (isWholeBook ? `${tb.title} – celá učebnice` : `${tb.title} (${chosenSets.length} vybraných lekcí/sad)`)
+            : 'Výběr z učebnice';
+    } else if (hubSelectedScope === 'folder') {
         const folderId = hubFolderSelect ? hubFolderSelect.value : '';
-        if (!folderId) return [];
-        return allSets.filter(s => (s.folderIds || []).includes(folderId));
-    }
-
-    if (hubSelectedScope === 'set') {
+        chosenSets = folderId ? allSets.filter(s => (s.folderIds || []).includes(folderId)) : [];
+        const folder = allFolders.find(f => f.id === folderId);
+        combinedTitle = folder ? `Složka: ${folder.name}` : 'Výběr ze složky';
+    } else if (hubSelectedScope === 'set') {
         const setId = hubSetSelect ? hubSetSelect.value : '';
-        if (!setId) return [];
-        const found = allSets.find(s => s.id === setId);
-        return found ? [found] : [];
+        const found = setId ? allSets.find(s => s.id === setId) : null;
+        chosenSets = found ? [found] : [];
+        combinedTitle = found ? found.title : 'Sada';
     }
 
-    return [];
+    const mergedCards = [];
+    chosenSets.forEach(s => {
+        (s.cards || []).forEach(c => {
+            mergedCards.push({
+                term: c.term,
+                translation: c.translation,
+                context: c.context || '',
+                pos: c.pos || '',
+                binyan: c.binyan || '',
+                starred: !!c.starred,
+                leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
+                lastReviewed: Number(c.lastReviewed) || 0
+            });
+        });
+    });
+
+    return {
+        setsCount: chosenSets.length,
+        cards: mergedCards,
+        title: combinedTitle
+    };
 }
 
 function updateHubSummary() {
     if (!hubSelectionSummary) return;
-    const chosenSets = getHubResolvedSets();
-    const totalCards = chosenSets.reduce((sum, s) => sum + (Array.isArray(s.cards) ? s.cards.length : 0), 0);
-    hubSelectionSummary.textContent = `Vybráno: ${chosenSets.length} sad / lekcí • ${totalCards} slovíček`;
+    const res = getHubResolvedCardsAndTitle();
+    if (hubSelectedScope === 'pos') {
+        hubSelectionSummary.textContent = `Nalezeno: ${res.cards.length} slovíček`;
+    } else {
+        hubSelectionSummary.textContent = `Vybráno: ${res.setsCount} sad / lekcí • ${res.cards.length} slovíček`;
+    }
 }
 
 function populateStudyHub() {
+    populatePosFilterSelect();
+
     if (hubTextbookSelect) {
         const prevTb = hubTextbookSelect.value;
         hubTextbookSelect.innerHTML = '<option value="">-- Vyber učebnici --</option>';
@@ -1288,6 +1508,7 @@ hubScopeTabs.forEach(tab => {
         hubPanelTextbook.classList.toggle('hidden', hubSelectedScope !== 'textbook');
         hubPanelFolder.classList.toggle('hidden', hubSelectedScope !== 'folder');
         hubPanelSet.classList.toggle('hidden', hubSelectedScope !== 'set');
+        if (hubPanelPos) hubPanelPos.classList.toggle('hidden', hubSelectedScope !== 'pos');
         updateHubSummary();
     });
 });
@@ -1314,47 +1535,19 @@ document.getElementById('btn-hub-clear-all').addEventListener('click', () => {
 
 if (hubFolderSelect) hubFolderSelect.addEventListener('change', updateHubSummary);
 if (hubSetSelect) hubSetSelect.addEventListener('change', updateHubSummary);
+if (hubPosSelect) hubPosSelect.addEventListener('change', updateHubSummary);
+if (hubPosSource) hubPosSource.addEventListener('change', updateHubSummary);
 
 document.getElementById('btn-hub-start').addEventListener('click', () => {
-    const chosenSets = getHubResolvedSets();
-    const mergedCards = [];
-    let combinedTitle = '';
-
-    if (hubSelectedScope === 'textbook') {
-        const tb = getTextbookById(hubTextbookSelect ? hubTextbookSelect.value : '');
-        const allInTb = tb ? getSetsForTextbookSorted(tb.id) : [];
-        const isWholeBook = tb && chosenSets.length === allInTb.length && allInTb.length > 0;
-        combinedTitle = tb
-            ? (isWholeBook ? `${tb.title} – celá učebnice` : `${tb.title} (${chosenSets.length} vybraných lekcí/sad)`)
-            : 'Výběr z učebnice';
-    } else if (hubSelectedScope === 'folder') {
-        const folder = allFolders.find(f => f.id === (hubFolderSelect ? hubFolderSelect.value : ''));
-        combinedTitle = folder ? `Složka: ${folder.name}` : 'Výběr ze složky';
-    } else if (hubSelectedScope === 'set') {
-        combinedTitle = chosenSets[0] ? chosenSets[0].title : 'Sada';
-    }
-
-    chosenSets.forEach(s => {
-        (s.cards || []).forEach(c => {
-            mergedCards.push({
-                term: c.term,
-                translation: c.translation,
-                context: c.context || '',
-                starred: !!c.starred,
-                leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
-                lastReviewed: Number(c.lastReviewed) || 0
-            });
-        });
-    });
-
-    if (mergedCards.length === 0) {
-        showToast('Vyber rozsah, který obsahuje alespoň jedno slovíčko.');
+    const res = getHubResolvedCardsAndTitle();
+    if (res.cards.length === 0) {
+        showToast('Pro tento výběr nebylo nalezeno žádné slovíčko.');
         return;
     }
 
     const sessionSet = {
         id: 'hub-session-' + Date.now(),
-        title: combinedTitle,
+        title: res.title,
         description: '',
         author: currentUserName,
         lang: 'other',
@@ -1362,7 +1555,7 @@ document.getElementById('btn-hub-start').addEventListener('click', () => {
         lessonLabel: '',
         folderIds: [],
         lastStudied: Date.now(),
-        cards: mergedCards
+        cards: res.cards
     };
     sessionSet.lang = detectSetLang(sessionSet);
 
@@ -1430,6 +1623,9 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
             ? `${tb.title} • ${set.lessonLabel}`
             : tb.title;
         tagsHtml += `<span class="set-tag-pill">${escapeHtml(label)}</span>`;
+    }
+    if (set.offlineSaved) {
+        tagsHtml += `<span class="offline-badge-pill">Offline</span>`;
     }
 
     card.innerHTML = `
@@ -1761,9 +1957,10 @@ const btnSaveSet = document.getElementById('btn-save-set');
 let isBubbleTextbookActive = false;
 let isBubbleFolderActive = false;
 let pendingEntityAutoSelect = null;
+let openPosPickerIndex = null;
 let manualSlots = [
-    { term: '', translation: '' },
-    { term: '', translation: '' }
+    { term: '', translation: '', pos: '', binyan: '' },
+    { term: '', translation: '', pos: '', binyan: '' }
 ];
 
 function setBubbleState(kind, active) {
@@ -1836,16 +2033,47 @@ function renderManualSlots() {
 
     manualSlots.forEach((slot, idx) => {
         const isHeb = detectLangFromText(slot.term) === 'he';
+        const isPickerOpen = openPosPickerIndex === idx;
+        const currentTag = getCardDisplayTag(slot);
+        const isVerb = slot.pos === 'verb' || !!slot.binyan;
+
+        const posChipsHtml = POS_OPTIONS.map(p => {
+            const checked = slot.pos === p.key ? 'checked' : '';
+            return `
+                <label class="pos-chip-option">
+                    <input type="checkbox" name="pos-slot-${idx}" value="${p.key}" ${checked}>
+                    <span>${escapeHtml(p.label)}</span>
+                </label>
+            `;
+        }).join('');
+
+        const binyanOptsHtml = '<option value="">-- Vyber binjan --</option>' + BINYAN_OPTIONS.map(b => {
+            const sel = slot.binyan === b.key ? 'selected' : '';
+            return `<option value="${b.key}" ${sel}>${escapeHtml(b.label)}</option>`;
+        }).join('');
+
         const cardEl = document.createElement('div');
         cardEl.className = 'manual-slot-card';
         cardEl.innerHTML = `
             <div class="manual-slot-header">
                 <span class="manual-slot-num">${idx + 1}</span>
-                ${manualSlots.length > 1 ? `
-                    <button type="button" class="icon-btn delete-btn btn-remove-slot" title="Odebrat kartičku" aria-label="Odebrat kartičku">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                <div class="manual-slot-header-right">
+                    <button type="button" class="pos-picker-trigger ${currentTag ? 'has-value' : ''}" title="Slovní druh / binjan">
+                        ${currentTag ? escapeHtml(currentTag) : '+ Slovní druh'}
                     </button>
-                ` : ''}
+                    ${manualSlots.length > 1 ? `
+                        <button type="button" class="icon-btn delete-btn btn-remove-slot" title="Odebrat kartičku" aria-label="Odebrat kartičku">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        </button>
+                    ` : ''}
+                </div>
+            </div>
+            <div class="pos-picker-panel ${isPickerOpen ? '' : 'hidden'}">
+                <div class="pos-checkbox-grid">${posChipsHtml}</div>
+                <div class="binyan-row ${isVerb ? '' : 'hidden'}">
+                    <label>Binjan:</label>
+                    <select class="binyan-select">${binyanOptsHtml}</select>
+                </div>
             </div>
             <div class="manual-slot-fields">
                 <div class="manual-slot-field">
@@ -1858,6 +2086,34 @@ function renderManualSlots() {
                 </div>
             </div>
         `;
+
+        const posTrigger = cardEl.querySelector('.pos-picker-trigger');
+        posTrigger.addEventListener('click', () => {
+            openPosPickerIndex = (openPosPickerIndex === idx) ? null : idx;
+            renderManualSlots();
+        });
+
+        cardEl.querySelectorAll(`.pos-chip-option input[type="checkbox"]`).forEach(cb => {
+            cb.addEventListener('change', () => {
+                if (cb.checked) {
+                    slot.pos = cb.value;
+                    if (slot.pos !== 'verb') slot.binyan = '';
+                } else if (slot.pos === cb.value) {
+                    slot.pos = '';
+                    slot.binyan = '';
+                }
+                renderManualSlots();
+            });
+        });
+
+        const binyanSel = cardEl.querySelector('.binyan-select');
+        if (binyanSel) {
+            binyanSel.addEventListener('change', (e) => {
+                slot.binyan = e.target.value;
+                if (slot.binyan && !slot.pos) slot.pos = 'verb';
+                renderManualSlots();
+            });
+        }
 
         const termInp = cardEl.querySelector('.slot-term');
         const transInp = cardEl.querySelector('.slot-trans');
@@ -1874,6 +2130,7 @@ function renderManualSlots() {
         if (remBtn) {
             remBtn.addEventListener('click', () => {
                 manualSlots.splice(idx, 1);
+                if (openPosPickerIndex === idx) openPosPickerIndex = null;
                 renderManualSlots();
             });
         }
@@ -1884,7 +2141,7 @@ function renderManualSlots() {
 
 if (btnAddManualSlot) {
     btnAddManualSlot.addEventListener('click', () => {
-        manualSlots.push({ term: '', translation: '' });
+        manualSlots.push({ term: '', translation: '', pos: '', binyan: '' });
         renderManualSlots();
     });
 }
@@ -1895,7 +2152,18 @@ function collectFilledManualSlots() {
         const t = (slot.term || '').trim();
         const tr = (slot.translation || '').trim();
         if (t && tr) {
-            collected.push({ term: t, translation: tr, context: '', starred: false, leitnerBox: 1, lastReviewed: 0 });
+            const binyan = slot.binyan || '';
+            const pos = slot.pos || (binyan ? 'verb' : '');
+            collected.push({
+                term: t,
+                translation: tr,
+                context: '',
+                pos,
+                binyan,
+                starred: false,
+                leitnerBox: 1,
+                lastReviewed: 0
+            });
         }
     });
     return collected;
@@ -1914,10 +2182,11 @@ creatorTabs.forEach(tab => {
 function startNewSetCreator() {
     editingSetId = null;
     editingDraftIndex = null;
+    openPosPickerIndex = null;
     draftCards = [];
     manualSlots = [
-        { term: '', translation: '' },
-        { term: '', translation: '' }
+        { term: '', translation: '', pos: '', binyan: '' },
+        { term: '', translation: '', pos: '', binyan: '' }
     ];
     if (creatorPageTitle) creatorPageTitle.textContent = 'Vytvořit sadu';
     if (btnCancelEditSet) btnCancelEditSet.classList.add('hidden');
@@ -1938,10 +2207,11 @@ function openSetInCreatorForEdit(setObj) {
     if (!setObj) return;
     editingSetId = setObj.id;
     editingDraftIndex = null;
+    openPosPickerIndex = null;
     draftCards = (setObj.cards || []).map(c => ({ ...c }));
     manualSlots = draftCards.length > 0
-        ? draftCards.map(c => ({ term: c.term, translation: c.translation }))
-        : [{ term: '', translation: '' }];
+        ? draftCards.map(c => ({ term: c.term, translation: c.translation, pos: c.pos || '', binyan: c.binyan || '' }))
+        : [{ term: '', translation: '', pos: '', binyan: '' }];
 
     if (creatorPageTitle) creatorPageTitle.textContent = 'Upravit sadu';
     if (btnCancelEditSet) btnCancelEditSet.classList.remove('hidden');
@@ -2014,7 +2284,7 @@ document.getElementById('btn-quick-new-folder').addEventListener('click', () => 
 const btnCopyPrompt = document.getElementById('btn-copy-prompt');
 if (btnCopyPrompt) {
     btnCopyPrompt.addEventListener('click', async () => {
-        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad. Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
+        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad | slovní druh | binjan (u slovesa uveď binjan např. Pa\'al, Pi\'el, Hitpa\'el, Hif\'il, Nif\'al, Pu\'al, Huf\'al; u ostatních slovních druhů nech binjan prázdný). Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
         try {
             await navigator.clipboard.writeText(promptText);
             const btnSpan = btnCopyPrompt.querySelector('span');
@@ -2026,36 +2296,31 @@ if (btnCopyPrompt) {
     });
 }
 
+function parseMetaParts(metaTail) {
+    if (!metaTail) return { pos: '', binyan: '' };
+    const chunks = String(metaTail).split('|').map(s => s.trim()).filter(Boolean);
+    let pos = '';
+    let binyan = '';
+
+    chunks.forEach(ch => {
+        const bMatch = resolveBinyanByText(ch);
+        const pMatch = resolvePosByText(ch);
+        if (bMatch && !binyan) binyan = bMatch;
+        if (pMatch && !pos) pos = pMatch;
+    });
+
+    if (binyan && !pos) pos = 'verb';
+    return { pos, binyan };
+}
+
 function parseBulkText(rawText) {
     const cleaned = (rawText || '').replace(/\r\n/g, '\n').trim();
     if (!cleaned) return [];
 
-    const hebChar = '[\\u0590-\\u05FF\\u05B0-\\u05BD\\u05BF-\\u05C7"\'״׳־()\\-]';
-    const hebPhrase = `(?:[\\u0590-\\u05FF]${hebChar}*(?:\\s+[\\u0590-\\u05FF]${hebChar}*)*)`;
-    const sep = '(?:\\s[-–—\\/;=|]\\s|\\t)';
-    const pairPattern = new RegExp(
-        `(${hebPhrase})\\s*${sep}\\s*([\\s\\S]*?)(?=(?:\\s+${hebPhrase}\\s*${sep})|$)`,
-        'g'
-    );
-
-    const inlineResults = [];
-    let match;
-    while ((match = pairPattern.exec(cleaned)) !== null) {
-        const term = match[1].replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim();
-        const translation = match[2].replace(/\s+/g, ' ').trim();
-        if (term && translation) {
-            inlineResults.push({ term, translation, context: '', starred: false, leitnerBox: 1, lastReviewed: 0 });
-        }
-    }
-
-    const linesRaw = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
-    if (inlineResults.length > linesRaw.length || (linesRaw.length === 1 && inlineResults.length >= 1)) {
-        return inlineResults;
-    }
-
     const parsed = [];
+    const linesRaw = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
     const lines = linesRaw.map(line => line.replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim());
-    const separatorRegex = /\s*(?:\t|[-–—\/;=|])\s*/;
+    const separatorRegex = /\s*(?:\t|[-–—\/;=])\s*/;
 
     let i = 0;
     while (i < lines.length) {
@@ -2063,13 +2328,43 @@ function parseBulkText(rawText) {
         if (separatorRegex.test(line)) {
             const parts = line.split(separatorRegex);
             const term = parts[0]?.trim();
-            const translation = parts.slice(1).join(' – ').trim();
+            const rest = parts.slice(1).join(' – ').trim();
+            const pipeSplit = rest.split('|');
+            const translation = pipeSplit[0]?.trim();
+            const metaTail = pipeSplit.slice(1).join('|').trim();
+            const { pos, binyan } = parseMetaParts(metaTail);
+
             if (term && translation) {
-                parsed.push({ term, translation, context: '', starred: false, leitnerBox: 1, lastReviewed: 0 });
+                parsed.push({
+                    term,
+                    translation,
+                    context: '',
+                    pos,
+                    binyan,
+                    starred: false,
+                    leitnerBox: 1,
+                    lastReviewed: 0
+                });
             }
             i += 1;
         } else if (i + 1 < lines.length && !separatorRegex.test(lines[i + 1])) {
-            parsed.push({ term: line, translation: lines[i + 1], context: '', starred: false, leitnerBox: 1, lastReviewed: 0 });
+            const term = line;
+            const pipeSplit = lines[i + 1].split('|');
+            const translation = pipeSplit[0]?.trim();
+            const metaTail = pipeSplit.slice(1).join('|').trim();
+            const { pos, binyan } = parseMetaParts(metaTail);
+            if (term && translation) {
+                parsed.push({
+                    term,
+                    translation,
+                    context: '',
+                    pos,
+                    binyan,
+                    starred: false,
+                    leitnerBox: 1,
+                    lastReviewed: 0
+                });
+            }
             i += 2;
         } else {
             i += 1;
@@ -2129,6 +2424,7 @@ function renderDraftList() {
     draftCards.forEach((card, index) => {
         const item = document.createElement('div');
         const isHeb = detectLangFromText(card.term) === 'he';
+        const tagText = getCardDisplayTag(card);
 
         if (editingDraftIndex === index) {
             item.className = 'draft-item is-editing';
@@ -2173,9 +2469,13 @@ function renderDraftList() {
             setTimeout(() => termInp.focus(), 20);
         } else {
             item.className = 'draft-item';
+            const tagHtml = tagText ? `<span class="pos-tag">${escapeHtml(tagText)}</span>` : '';
             item.innerHTML = `
                 <div class="draft-item-text">
-                    <span class="draft-term ${isHeb ? 'rtl-text' : ''}">${escapeHtml(card.term)}</span>
+                    <div class="draft-term-row">
+                        <span class="draft-term ${isHeb ? 'rtl-text' : ''}">${escapeHtml(card.term)}</span>
+                        ${tagHtml}
+                    </div>
                     <span class="draft-translation">${escapeHtml(card.translation)}</span>
                 </div>
                 <div class="draft-item-actions">
@@ -2250,6 +2550,8 @@ if (btnSaveSet) {
                 existing.folderIds = selectedFolderId ? [selectedFolderId] : [];
                 existing.cards = combinedCards.map(c => ({
                     ...c,
+                    pos: c.pos || (c.binyan ? 'verb' : ''),
+                    binyan: c.binyan || '',
                     leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
                     lastReviewed: Number(c.lastReviewed) || 0
                 }));
@@ -2271,9 +2573,12 @@ if (btnSaveSet) {
             textbookId: selectedTextbookId,
             lessonLabel,
             folderIds: selectedFolderId ? [selectedFolderId] : [],
+            offlineSaved: true,
             lastStudied: Date.now(),
             cards: combinedCards.map(c => ({
                 ...c,
+                pos: c.pos || (c.binyan ? 'verb' : ''),
+                binyan: c.binyan || '',
                 leitnerBox: 1,
                 lastReviewed: 0
             }))
@@ -2289,7 +2594,7 @@ if (btnSaveSet) {
     });
 }
 
-// === 5. REŽIM UČENÍ (SEZNAM / KARTIČKY), LEITNERŮV SYSTÉM A SDÍLENÍ ===
+// === 5. REŽIM UČENÍ (SEZNAM / KARTIČKY), LEITNERŮV SYSTÉM A OFFLINE ===
 const modeListEl = document.getElementById('mode-list');
 const modeFlashcardsEl = document.getElementById('mode-flashcards');
 const studyControlsEl = document.getElementById('study-controls');
@@ -2298,6 +2603,7 @@ const modeBtns = document.querySelectorAll('.mode-btn');
 const editModeBar = document.getElementById('edit-mode-bar');
 const editSetTitleInput = document.getElementById('edit-set-title-input');
 const externalSetBanner = document.getElementById('external-set-banner');
+const labelSetToggleOffline = document.getElementById('label-set-toggle-offline');
 
 const filterAllBtn = document.getElementById('filter-all');
 const filterStarredBtn = document.getElementById('filter-starred');
@@ -2307,6 +2613,7 @@ const dropdownDisplayEl = document.getElementById('dropdown-display');
 const flashcardEl = document.getElementById('flashcard');
 const cardLeitnerBadgeEl = document.getElementById('card-leitner-badge');
 const cardTermEl = document.getElementById('card-term');
+const cardPosBadgeEl = document.getElementById('card-pos-badge');
 const cardTranslationEl = document.getElementById('card-translation');
 const cardContextEl = document.getElementById('card-context');
 const btnCardStar = document.getElementById('btn-card-star');
@@ -2357,6 +2664,9 @@ function renderSetHeaderDetails() {
             descEl.textContent = '';
             descEl.classList.add('hidden');
         }
+    }
+    if (labelSetToggleOffline) {
+        labelSetToggleOffline.textContent = currentSet.offlineSaved ? 'Odebrat z offline' : 'Uložit offline';
     }
 }
 
@@ -2434,8 +2744,11 @@ function openExternalStudyMode(externalSet) {
     currentSet.description = currentSet.description || '';
     currentSet.textbookId = '';
     currentSet.lessonLabel = '';
+    currentSet.offlineSaved = false;
     currentSet.cards = (currentSet.cards || []).map(c => ({
         ...c,
+        pos: c.pos || (c.binyan ? 'verb' : ''),
+        binyan: c.binyan || '',
         starred: !!c.starred,
         leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
         lastReviewed: Number(c.lastReviewed) || 0
@@ -2463,6 +2776,7 @@ function adoptExternalSetToLibrary(openFolderPicker = false) {
     adopted.textbookId = '';
     adopted.lessonLabel = '';
     adopted.folderIds = [];
+    adopted.offlineSaved = true;
     adopted.lastStudied = Date.now();
     adopted.author = currentSet.author || 'Sdílené';
 
@@ -2472,7 +2786,8 @@ function adoptExternalSetToLibrary(openFolderPicker = false) {
     currentSet = adopted;
     isViewingExternalSet = false;
     updateSetMenuForContext();
-    showToast('Sada uložena do tvé knihovny.');
+    renderSetHeaderDetails();
+    showToast('Sada uložena do tvé knihovny a připravena offline.');
 
     if (openFolderPicker) {
         openAssignModal();
@@ -2484,10 +2799,22 @@ document.getElementById('btn-save-external-set').addEventListener('click', () =>
     adoptExternalSetToLibrary(true);
 });
 
+document.getElementById('btn-set-toggle-offline').addEventListener('click', () => {
+    if (!currentSet) return;
+    if (isViewingExternalSet) {
+        adoptExternalSetToLibrary(false);
+        return;
+    }
+    currentSet.offlineSaved = !currentSet.offlineSaved;
+    saveSets(allSets);
+    renderSetHeaderDetails();
+    showToast(currentSet.offlineSaved ? 'Sada uložena pro offline režim.' : 'Sada odebrána z offline výběru.');
+});
+
 document.getElementById('btn-set-share').addEventListener('click', async () => {
     if (!currentSet) return;
-    if (!db) {
-        showToast('Cloudové sdílení není teď dostupné.');
+    if (!db || !navigator.onLine) {
+        showToast('Sdílení odkazem vyžaduje připojení k internetu.');
         return;
     }
 
@@ -2501,7 +2828,9 @@ document.getElementById('btn-set-share').addEventListener('click', async () => {
             cards: currentSet.cards.map(c => ({
                 term: c.term,
                 translation: c.translation,
-                context: c.context || ''
+                context: c.context || '',
+                pos: c.pos || '',
+                binyan: c.binyan || ''
             })),
             createdAt: Date.now()
         });
@@ -2567,6 +2896,7 @@ function renderListMode(cards) {
         const el = document.createElement('div');
         el.className = 'word-list-card';
         const isHebrew = detectLangFromText(card.term) === 'he';
+        const tagText = getCardDisplayTag(card);
 
         if (isEditMode && !isViewingExternalSet) {
             const origIdx = currentSet.cards.indexOf(card);
@@ -2595,10 +2925,12 @@ function renderListMode(cards) {
             const maskTerm = displayOption === 'hide-term' ? 'is-masked' : '';
             const maskTranslation = displayOption === 'hide-translation' ? 'is-masked' : '';
             const boxNum = getCardBox(card);
+            const tagHtml = tagText ? `<span class="pos-tag">${escapeHtml(tagText)}</span>` : '';
 
             el.innerHTML = `
                 <div class="word-list-top ${isHebrew ? '' : 'ltr-align'}">
                     <div class="word-list-term ${isHebrew ? 'rtl-text' : ''} ${maskTerm}">${escapeHtml(card.term)}</div>
+                    ${tagHtml}
                 </div>
                 <div class="word-list-bottom">
                     <div class="word-list-translation ${maskTranslation}"><span class="leitner-badge-inline">${boxNum}/${LEITNER_MAX_BOX}</span>${escapeHtml(card.translation)}</div>
@@ -2754,6 +3086,7 @@ document.getElementById('btn-set-duplicate').addEventListener('click', () => {
     copy.title = currentSet.title + ' (kopie)';
     copy.author = isViewingExternalSet ? (currentSet.author || currentUserName) : currentUserName;
     copy.folderIds = [];
+    copy.offlineSaved = true;
     copy.lastStudied = Date.now();
     allSets.unshift(copy);
     saveSets(allSets);
@@ -2796,6 +3129,7 @@ document.getElementById('btn-set-delete').addEventListener('click', () => {
 function renderCurrentCard(cards) {
     const card = cards[currentCardIndex];
     const isHebrew = detectLangFromText(card.term) === 'he';
+    const tagText = getCardDisplayTag(card);
 
     document.getElementById('study-progress').textContent =
         formatStudyMeta(`${currentCardIndex + 1} / ${cards.length}`);
@@ -2807,6 +3141,17 @@ function renderCurrentCard(cards) {
     flashcardEl.classList.remove('is-flipped');
     cardTermEl.textContent = card.term;
     cardTermEl.classList.toggle('rtl-text', isHebrew);
+
+    if (cardPosBadgeEl) {
+        if (tagText) {
+            cardPosBadgeEl.textContent = tagText;
+            cardPosBadgeEl.classList.remove('hidden');
+        } else {
+            cardPosBadgeEl.textContent = '';
+            cardPosBadgeEl.classList.add('hidden');
+        }
+    }
+
     cardTranslationEl.textContent = card.translation;
     cardContextEl.textContent = card.context || '';
     cardContextEl.classList.toggle('rtl-text', detectLangFromText(card.context) === 'he');
