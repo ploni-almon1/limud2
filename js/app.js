@@ -2324,20 +2324,26 @@ function parseBulkText(rawText) {
     if (!cleaned) return [];
 
     const parsed = [];
-    const linesRaw = cleaned.split('\n').map(l => l.trim()).filter(Boolean);
-    const lines = linesRaw.map(line => line.replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim());
-    const separatorRegex = /\s+(?:\t|[-–—\/;=])\s+|\s*(?:\t|[–—;=])\s*/;
+    const lines = cleaned
+        .split('\n')
+        .map(l => l.trim())
+        .filter(Boolean)
+        .map(line => line.replace(/^(\d+[.)]\s*|[•*]\s+)/, '').trim())
+        .filter(Boolean);
+
+    const splitPairRegex = /\s+(?:\t|[-–—\/;=:])\s+|\t/;
 
     let i = 0;
     while (i < lines.length) {
         const line = lines[i];
-        if (separatorRegex.test(line)) {
-            const parts = line.split(separatorRegex);
-            const term = parts[0]?.trim();
-            const rest = parts.slice(1).join(' – ').trim();
-            const pipeSplit = rest.split('|');
-            const translation = pipeSplit[0]?.trim();
-            const metaTail = pipeSplit.slice(1).join('|').trim();
+        const match = line.match(splitPairRegex);
+
+        if (match && typeof match.index === 'number') {
+            const term = line.slice(0, match.index).replace(/^[-–—]\s*/, '').trim();
+            const rest = line.slice(match.index + match[0].length).trim();
+            const pipeSplit = rest.split('|').map(s => s.trim());
+            const translation = pipeSplit[0] || '';
+            const metaTail = pipeSplit.slice(1).join(' | ').trim();
             const { pos, binyan } = parseMetaParts(metaTail);
 
             if (term && translation) {
@@ -2353,12 +2359,13 @@ function parseBulkText(rawText) {
                 });
             }
             i += 1;
-        } else if (i + 1 < lines.length && !separatorRegex.test(lines[i + 1])) {
-            const term = line;
-            const pipeSplit = lines[i + 1].split('|');
-            const translation = pipeSplit[0]?.trim();
-            const metaTail = pipeSplit.slice(1).join('|').trim();
+        } else if (i + 1 < lines.length && !splitPairRegex.test(lines[i + 1])) {
+            const term = line.replace(/^[-–—]\s*/, '').trim();
+            const pipeSplit = lines[i + 1].split('|').map(s => s.trim());
+            const translation = pipeSplit[0] || '';
+            const metaTail = pipeSplit.slice(1).join(' | ').trim();
             const { pos, binyan } = parseMetaParts(metaTail);
+
             if (term && translation) {
                 parsed.push({
                     term,
@@ -2381,37 +2388,40 @@ function parseBulkText(rawText) {
 }
 
 function applyBulkImportFromTextarea(showEmptyWarning = true) {
-    const text = bulkInput ? bulkInput.value : '';
-    if (!text.trim()) {
+    const raw = bulkInput ? bulkInput.value : '';
+    const trimmed = raw.trim();
+
+    if (!trimmed) {
         if (showEmptyWarning && importFeedback) {
             importFeedback.textContent = 'Nejdřív vlož text se slovíčky.';
         }
         return;
     }
-    const imported = parseBulkText(text);
+
+    const totalLines = trimmed.split('\n').map(l => l.trim()).filter(Boolean).length;
+    const imported = parseBulkText(trimmed);
+
     if (imported.length === 0) {
         if (importFeedback) {
-            importFeedback.textContent = 'Nepodařilo se rozpoznat žádné dvojice. Zkus formát "slovo - překlad".';
+            importFeedback.textContent = 'Nepodařilo se rozpoznat žádná slovíčka. Zkontroluj formát: slovo - překlad';
         }
         return;
     }
+
     draftCards.push(...imported);
-    bulkInput.value = '';
+    if (bulkInput) bulkInput.value = '';
     if (importFeedback) {
-        importFeedback.textContent = `Přidáno ${imported.length} slovíček.`;
+        const skipped = totalLines - imported.length;
+        importFeedback.textContent = skipped > 0
+            ? `Přidáno ${imported.length} slovíček (přeskočeno řádků: ${skipped}).`
+            : `Přidáno ${imported.length} slovíček.`;
     }
     renderDraftList();
 }
 
-document.getElementById('btn-bulk-import').addEventListener('click', () => applyBulkImportFromTextarea(true));
-if (bulkInput) {
-    bulkInput.addEventListener('paste', () => {
-        setTimeout(() => {
-            if (bulkInput.value.trim()) {
-                applyBulkImportFromTextarea(false);
-            }
-        }, 40);
-    });
+const btnBulkImport = document.getElementById('btn-bulk-import');
+if (btnBulkImport) {
+    btnBulkImport.addEventListener('click', () => applyBulkImportFromTextarea(true));
 }
 
 document.getElementById('btn-clear-draft').addEventListener('click', () => {
