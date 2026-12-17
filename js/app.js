@@ -36,6 +36,7 @@ const DEFAULT_SETS = [
     {
         id: 'demo-he-1',
         title: 'Lekce 1 – Základy (ukázka)',
+        description: '',
         author: 'Já',
         lang: 'he',
         textbookId: '',
@@ -50,6 +51,20 @@ const DEFAULT_SETS = [
         ]
     }
 ];
+
+function detectLangFromText(sampleText) {
+    if (!sampleText) return 'other';
+    return /[\u0590-\u05FF]/.test(String(sampleText)) ? 'he' : 'other';
+}
+
+function detectSetLang(setObj) {
+    if (!setObj) return 'other';
+    const cards = Array.isArray(setObj.cards) ? setObj.cards : [];
+    const hebCount = cards.filter(c => /[\u0590-\u05FF]/.test(String(c.term || ''))).length;
+    if (hebCount > 0) return 'he';
+    if (setObj.lang === 'he' && cards.length === 0) return 'he';
+    return 'other';
+}
 
 function normalizeTextbooksArray(textbooks) {
     if (!Array.isArray(textbooks)) return [];
@@ -84,6 +99,7 @@ function normalizeSetsArray(sets) {
         if (!set.author) {
             set.author = currentUserName;
         }
+        set.description = set.description ? String(set.description) : '';
         set.textbookId = set.textbookId ? String(set.textbookId) : '';
         set.lessonLabel = set.lessonLabel ? String(set.lessonLabel) : '';
         set.cards = (set.cards || []).map(card => ({
@@ -92,6 +108,7 @@ function normalizeSetsArray(sets) {
             leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1)),
             lastReviewed: Number(card.lastReviewed) || 0
         }));
+        set.lang = detectSetLang(set);
         return set;
     });
 }
@@ -179,7 +196,6 @@ let filterStarredOnly = false;
 let displayOption = 'both';
 let sortOption = 'original';
 let isEditMode = false;
-let isKeyboardVisible = true;
 let draftCards = [];
 let editingDraftIndex = null;
 let editingSetId = null;
@@ -945,7 +961,7 @@ const entitySheetBackdrop = document.getElementById('entity-create-sheet-backdro
 const entitySheetHeading = document.getElementById('entity-sheet-heading');
 const entitySheetIcon = document.getElementById('entity-sheet-icon');
 const entitySheetInput = document.getElementById('entity-sheet-input');
-let entitySheetKind = 'textbook'; // 'textbook' | 'folder'
+let entitySheetKind = 'textbook';
 
 function openCreateSheet() {
     if (!createSheetBackdrop) return;
@@ -1336,30 +1352,23 @@ document.getElementById('btn-hub-start').addEventListener('click', () => {
         return;
     }
 
-    const sessionLang = (chosenSets[0] && chosenSets[0].lang) ? chosenSets[0].lang : 'he';
     const sessionSet = {
         id: 'hub-session-' + Date.now(),
         title: combinedTitle,
+        description: '',
         author: currentUserName,
-        lang: sessionLang,
+        lang: 'other',
         textbookId: '',
         lessonLabel: '',
         folderIds: [],
         lastStudied: Date.now(),
         cards: mergedCards
     };
+    sessionSet.lang = detectSetLang(sessionSet);
 
     returnViewFromStudy = 'view-uceni-hub';
     openExternalStudyMode(sessionSet);
-
-    if (hubSelectedMode === 'flashcards') {
-        setStudyMode('flashcards');
-    } else if (hubSelectedMode === 'learn') {
-        setStudyMode('typing');
-    } else if (hubSelectedMode === 'test') {
-        setStudyMode('typing');
-        showToast('Režim Test – odpověz na zobrazená slovíčka.');
-    }
+    setStudyMode(hubSelectedMode === 'list' ? 'list' : 'flashcards');
 });
 
 // === 3. VYKRESLOVÁNÍ UČEBNIC, SLOŽEK A SAD + VYHLEDÁVÁNÍ ===
@@ -1375,6 +1384,7 @@ function normalizeForSearch(text) {
 function setMatchesQuery(set, normalizedQuery) {
     if (!normalizedQuery) return true;
     if (normalizeForSearch(set.title).includes(normalizedQuery)) return true;
+    if (normalizeForSearch(set.description).includes(normalizedQuery)) return true;
     if (normalizeForSearch(set.lessonLabel).includes(normalizedQuery)) return true;
     const tb = getTextbookById(set.textbookId);
     if (tb && normalizeForSearch(tb.title).includes(normalizedQuery)) return true;
@@ -1519,7 +1529,7 @@ function renderLibrary(filter = '') {
     if (activeTab === 'ucebnice') {
         const filteredTextbooks = allTextbooks.filter(tb => normalizeForSearch(tb.title).includes(query));
         if (filteredTextbooks.length === 0) {
-            container.innerHTML = '<div class="empty-state centered">Zatím nemáš žádné učebnice. Vytvoř si první tlačítkem nahoře.</div>';
+            container.innerHTML = '<div class="empty-state centered">Zatím nemáš žádné učebnice.</div>';
             return;
         }
         filteredTextbooks.forEach(tb => container.appendChild(createTextbookCardElement(tb)));
@@ -1529,7 +1539,7 @@ function renderLibrary(filter = '') {
     if (activeTab === 'slozky') {
         const filteredFolders = allFolders.filter(f => normalizeForSearch(f.name).includes(query));
         if (filteredFolders.length === 0) {
-            container.innerHTML = '<div class="empty-state centered">Zatím nemáš žádné složky. Vytvoř si první tlačítkem nahoře.</div>';
+            container.innerHTML = '<div class="empty-state centered">Zatím nemáš žádné složky.</div>';
             return;
         }
         filteredFolders.forEach(folder => container.appendChild(createFolderCardElement(folder, 'view-knihovna')));
@@ -1568,7 +1578,7 @@ function openTextbookDetail(textbookId) {
     const setsContainer = document.getElementById('textbook-sets-list');
     setsContainer.innerHTML = '';
     if (setsInTb.length === 0) {
-        setsContainer.innerHTML = '<div class="empty-state">Zatím tu nejsou žádné sady. Přiřaď je při vytváření nebo v detailu sady.</div>';
+        setsContainer.innerHTML = '<div class="empty-state">Zatím tu nejsou žádné sady.</div>';
     } else {
         setsInTb.forEach(set => setsContainer.appendChild(createSetCardElement(set, 'view-detail-ucebnice')));
     }
@@ -1576,7 +1586,7 @@ function openTextbookDetail(textbookId) {
     const foldersContainer = document.getElementById('textbook-folders-list');
     foldersContainer.innerHTML = '';
     if (foldersInTb.length === 0) {
-        foldersContainer.innerHTML = '<div class="empty-state">Žádné složky přiřazené k této učebnici.</div>';
+        foldersContainer.innerHTML = '<div class="empty-state">Žádné složky v této učebnici.</div>';
     } else {
         foldersInTb.forEach(f => foldersContainer.appendChild(createFolderCardElement(f, 'view-detail-ucebnice')));
     }
@@ -1641,7 +1651,7 @@ function openFolderDetail(folderId, backView = 'view-knihovna') {
     const container = document.getElementById('folder-sets-list');
     container.innerHTML = '';
     if (setsInFolder.length === 0) {
-        container.innerHTML = '<div class="empty-state centered">Tato složka je prázdná. Přidej do ní sady přes menu vpravo nahoře.</div>';
+        container.innerHTML = '<div class="empty-state centered">Tato složka je prázdná.</div>';
     } else {
         setsInFolder.forEach(set => container.appendChild(createSetCardElement(set, 'view-detail-slozky')));
     }
@@ -1722,13 +1732,12 @@ document.getElementById('btn-save-folder-sets').addEventListener('click', () => 
     showToast('Složka aktualizována.');
 });
 
-// === 4. VYTVOŘIT / UPRAVIT SADU: MANUÁLNĚ / IMPORT, BUBLINY UČEBNICE / SLOŽKA, ŘADA SLOVÍČEK A EDIT ===
+// === 4. VYTVOŘIT / UPRAVIT SADU: MANUÁLNĚ / IMPORT, BUBLINY, OČÍSLOVANÉ KARTIČKY ===
 const creatorPageTitle = document.getElementById('creator-page-title');
-const creatorPageSubtitle = document.getElementById('creator-page-subtitle');
 const btnCancelEditSet = document.getElementById('btn-cancel-edit-set');
 
 const setTitleInput = document.getElementById('set-title');
-const setLangSelect = document.getElementById('set-lang');
+const setDescriptionInput = document.getElementById('set-description');
 
 const btnToggleBubbleTextbook = document.getElementById('btn-toggle-bubble-textbook');
 const btnToggleBubbleFolder = document.getElementById('btn-toggle-bubble-folder');
@@ -1742,9 +1751,9 @@ const setFolderSelect = document.getElementById('set-folder-select');
 const creatorTabs = document.querySelectorAll('.creator-mode-tab');
 const panelCreatorManual = document.getElementById('panel-creator-manual');
 const panelCreatorImport = document.getElementById('panel-creator-import');
+const manualCardsContainer = document.getElementById('manual-cards-container');
+const btnAddManualSlot = document.getElementById('btn-add-manual-slot');
 
-const manualTermInput = document.getElementById('manual-term');
-const manualTranslationInput = document.getElementById('manual-translation');
 const bulkInput = document.getElementById('bulk-import-input');
 const importFeedback = document.getElementById('import-feedback');
 const btnSaveSet = document.getElementById('btn-save-set');
@@ -1752,6 +1761,10 @@ const btnSaveSet = document.getElementById('btn-save-set');
 let isBubbleTextbookActive = false;
 let isBubbleFolderActive = false;
 let pendingEntityAutoSelect = null;
+let manualSlots = [
+    { term: '', translation: '' },
+    { term: '', translation: '' }
+];
 
 function setBubbleState(kind, active) {
     if (kind === 'textbook') {
@@ -1817,6 +1830,77 @@ confirmEntityCreateSheet = function () {
     pendingEntityAutoSelect = null;
 };
 
+function renderManualSlots() {
+    if (!manualCardsContainer) return;
+    manualCardsContainer.innerHTML = '';
+
+    manualSlots.forEach((slot, idx) => {
+        const isHeb = detectLangFromText(slot.term) === 'he';
+        const cardEl = document.createElement('div');
+        cardEl.className = 'manual-slot-card';
+        cardEl.innerHTML = `
+            <div class="manual-slot-header">
+                <span class="manual-slot-num">${idx + 1}</span>
+                ${manualSlots.length > 1 ? `
+                    <button type="button" class="icon-btn delete-btn btn-remove-slot" title="Odebrat kartičku" aria-label="Odebrat kartičku">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                ` : ''}
+            </div>
+            <div class="manual-slot-fields">
+                <div class="manual-slot-field">
+                    <label>Slovíčko</label>
+                    <input type="text" class="manual-slot-input slot-term ${isHeb ? 'rtl-input' : ''}" value="${escapeHtml(slot.term)}" placeholder="Zadej slovo">
+                </div>
+                <div class="manual-slot-field">
+                    <label>Překlad</label>
+                    <input type="text" class="manual-slot-input slot-trans" value="${escapeHtml(slot.translation)}" placeholder="Zadej překlad">
+                </div>
+            </div>
+        `;
+
+        const termInp = cardEl.querySelector('.slot-term');
+        const transInp = cardEl.querySelector('.slot-trans');
+
+        termInp.addEventListener('input', (e) => {
+            manualSlots[idx].term = e.target.value;
+            termInp.classList.toggle('rtl-input', detectLangFromText(e.target.value) === 'he');
+        });
+        transInp.addEventListener('input', (e) => {
+            manualSlots[idx].translation = e.target.value;
+        });
+
+        const remBtn = cardEl.querySelector('.btn-remove-slot');
+        if (remBtn) {
+            remBtn.addEventListener('click', () => {
+                manualSlots.splice(idx, 1);
+                renderManualSlots();
+            });
+        }
+
+        manualCardsContainer.appendChild(cardEl);
+    });
+}
+
+if (btnAddManualSlot) {
+    btnAddManualSlot.addEventListener('click', () => {
+        manualSlots.push({ term: '', translation: '' });
+        renderManualSlots();
+    });
+}
+
+function collectFilledManualSlots() {
+    const collected = [];
+    manualSlots.forEach(slot => {
+        const t = (slot.term || '').trim();
+        const tr = (slot.translation || '').trim();
+        if (t && tr) {
+            collected.push({ term: t, translation: tr, context: '', starred: false, leitnerBox: 1, lastReviewed: 0 });
+        }
+    });
+    return collected;
+}
+
 function setCreatorInputMode(tabName) {
     creatorTabs.forEach(t => t.classList.toggle('active', t.dataset.creatorTab === tabName));
     if (panelCreatorManual) panelCreatorManual.classList.toggle('hidden', tabName !== 'manual');
@@ -1831,17 +1915,22 @@ function startNewSetCreator() {
     editingSetId = null;
     editingDraftIndex = null;
     draftCards = [];
+    manualSlots = [
+        { term: '', translation: '' },
+        { term: '', translation: '' }
+    ];
     if (creatorPageTitle) creatorPageTitle.textContent = 'Vytvořit sadu';
-    if (creatorPageSubtitle) creatorPageSubtitle.textContent = 'Vyber režim zadávání a upravuj slovíčka v řadě níže.';
     if (btnCancelEditSet) btnCancelEditSet.classList.add('hidden');
     if (btnSaveSet) btnSaveSet.textContent = 'Uložit sadu';
     if (setTitleInput) setTitleInput.value = '';
+    if (setDescriptionInput) setDescriptionInput.value = '';
     if (setLessonInput) setLessonInput.value = '';
     if (bulkInput) bulkInput.value = '';
     if (importFeedback) importFeedback.textContent = '';
     setBubbleState('textbook', false);
     setBubbleState('folder', false);
     populateCreateSelectors('', '');
+    renderManualSlots();
     renderDraftList();
 }
 
@@ -1850,9 +1939,11 @@ function openSetInCreatorForEdit(setObj) {
     editingSetId = setObj.id;
     editingDraftIndex = null;
     draftCards = (setObj.cards || []).map(c => ({ ...c }));
+    manualSlots = draftCards.length > 0
+        ? draftCards.map(c => ({ term: c.term, translation: c.translation }))
+        : [{ term: '', translation: '' }];
 
     if (creatorPageTitle) creatorPageTitle.textContent = 'Upravit sadu';
-    if (creatorPageSubtitle) creatorPageSubtitle.textContent = 'Uprav název, bubliny nebo klikni na slovíčko v řadě.';
     if (btnCancelEditSet) btnCancelEditSet.classList.remove('hidden');
     if (btnSaveSet) btnSaveSet.textContent = 'Uložit změny';
 
@@ -1865,13 +1956,11 @@ function openSetInCreatorForEdit(setObj) {
     populateCreateSelectors(setObj.textbookId || '', firstFolderId);
 
     if (setTitleInput) setTitleInput.value = setObj.title || '';
-    if (setLangSelect) {
-        setLangSelect.value = setObj.lang || 'he';
-        manualTermInput.classList.toggle('rtl-input', setLangSelect.value === 'he');
-    }
+    if (setDescriptionInput) setDescriptionInput.value = setObj.description || '';
     if (setLessonInput) setLessonInput.value = setObj.lessonLabel || '';
     if (importFeedback) importFeedback.textContent = '';
 
+    renderManualSlots();
     renderDraftList();
     showView('view-vytvorit');
 }
@@ -1922,19 +2011,10 @@ function populateCreateSelectors(forceTbId = null, forceFolderId = null) {
 document.getElementById('btn-quick-new-textbook').addEventListener('click', () => openEntityCreateSheet('textbook'));
 document.getElementById('btn-quick-new-folder').addEventListener('click', () => openEntityCreateSheet('folder'));
 
-setLangSelect.addEventListener('change', () => {
-    manualTermInput.classList.toggle('rtl-input', setLangSelect.value === 'he');
-    renderDraftList();
-});
-
 const btnCopyPrompt = document.getElementById('btn-copy-prompt');
 if (btnCopyPrompt) {
     btnCopyPrompt.addEventListener('click', async () => {
-        const isHebrew = setLangSelect.value === 'he';
-        const promptText = isHebrew
-            ? 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: hebrejské slovo (s nikudem, pokud je v předloze) - český překlad. Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.'
-            : 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: cizí slovo - český překlad. Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
-
+        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad. Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
         try {
             await navigator.clipboard.writeText(promptText);
             const btnSpan = btnCopyPrompt.querySelector('span');
@@ -2017,7 +2097,7 @@ function applyBulkImportFromTextarea(showEmptyWarning = true) {
     draftCards.push(...imported);
     bulkInput.value = '';
     if (importFeedback) {
-        importFeedback.textContent = `Přidáno ${imported.length} slovíček do řady níže.`;
+        importFeedback.textContent = `Přidáno ${imported.length} slovíček.`;
     }
     renderDraftList();
 }
@@ -2029,18 +2109,6 @@ if (bulkInput) {
     });
 }
 
-document.getElementById('btn-add-manual').addEventListener('click', () => {
-    const term = manualTermInput.value.trim();
-    const translation = manualTranslationInput.value.trim();
-    if (!term || !translation) return;
-
-    draftCards.push({ term, translation, context: '', starred: false, leitnerBox: 1, lastReviewed: 0 });
-    manualTermInput.value = '';
-    manualTranslationInput.value = '';
-    manualTermInput.focus();
-    renderDraftList();
-});
-
 document.getElementById('btn-clear-draft').addEventListener('click', () => {
     draftCards = [];
     editingDraftIndex = null;
@@ -2050,23 +2118,23 @@ document.getElementById('btn-clear-draft').addEventListener('click', () => {
 
 function renderDraftList() {
     const container = document.getElementById('draft-words-list');
-    const isHebrew = setLangSelect.value === 'he';
     document.getElementById('draft-count').textContent = draftCards.length;
 
     if (draftCards.length === 0) {
-        container.innerHTML = '<div class="empty-state" style="padding: 12px 0;">Zatím tu nejsou žádná slovíčka.</div>';
+        container.innerHTML = '<div class="empty-state" style="padding: 10px 0;">Zatím tu nejsou žádná slovíčka.</div>';
         return;
     }
 
     container.innerHTML = '';
     draftCards.forEach((card, index) => {
         const item = document.createElement('div');
+        const isHeb = detectLangFromText(card.term) === 'he';
 
         if (editingDraftIndex === index) {
             item.className = 'draft-item is-editing';
             item.innerHTML = `
                 <div class="draft-edit-fields">
-                    <input type="text" class="draft-edit-input edit-draft-term ${isHebrew ? 'rtl-input' : ''}" value="${escapeHtml(card.term)}" placeholder="Slovo">
+                    <input type="text" class="draft-edit-input edit-draft-term ${isHeb ? 'rtl-input' : ''}" value="${escapeHtml(card.term)}" placeholder="Slovíčko">
                     <input type="text" class="draft-edit-input edit-draft-trans" value="${escapeHtml(card.translation)}" placeholder="Překlad">
                 </div>
                 <div class="draft-edit-footer">
@@ -2082,7 +2150,7 @@ function renderDraftList() {
                 const t = termInp.value.trim();
                 const tr = transInp.value.trim();
                 if (!t || !tr) {
-                    showToast('Vyplň slovo i překlad.');
+                    showToast('Vyplň slovíčko i překlad.');
                     return;
                 }
                 draftCards[index].term = t;
@@ -2107,7 +2175,7 @@ function renderDraftList() {
             item.className = 'draft-item';
             item.innerHTML = `
                 <div class="draft-item-text">
-                    <span class="draft-term ${isHebrew ? 'rtl-text' : ''}">${escapeHtml(card.term)}</span>
+                    <span class="draft-term ${isHeb ? 'rtl-text' : ''}">${escapeHtml(card.term)}</span>
                     <span class="draft-translation">${escapeHtml(card.translation)}</span>
                 </div>
                 <div class="draft-item-actions">
@@ -2141,14 +2209,19 @@ function renderDraftList() {
 if (btnSaveSet) {
     btnSaveSet.addEventListener('click', () => {
         const title = setTitleInput ? setTitleInput.value.trim() : '';
+        const description = setDescriptionInput ? setDescriptionInput.value.trim() : '';
 
         if (!title) {
             showToast('Zadej prosím název sady.');
             if (setTitleInput) setTitleInput.focus();
             return;
         }
-        if (draftCards.length === 0) {
-            showToast('Přidej prosím aspoň jedno slovíčko.');
+
+        const filledSlots = collectFilledManualSlots();
+        const combinedCards = [...draftCards, ...filledSlots];
+
+        if (combinedCards.length === 0) {
+            showToast('Vyplň prosím aspoň jedno slovíčko a překlad.');
             return;
         }
 
@@ -2164,15 +2237,18 @@ if (btnSaveSet) {
             }
         }
 
+        const detectedLang = detectSetLang({ cards: combinedCards });
+
         if (editingSetId) {
             const existing = allSets.find(s => s.id === editingSetId);
             if (existing) {
                 existing.title = title;
-                existing.lang = setLangSelect.value;
+                existing.description = description;
+                existing.lang = detectedLang;
                 existing.textbookId = selectedTextbookId;
                 existing.lessonLabel = lessonLabel;
                 existing.folderIds = selectedFolderId ? [selectedFolderId] : [];
-                existing.cards = draftCards.map(c => ({
+                existing.cards = combinedCards.map(c => ({
                     ...c,
                     leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
                     lastReviewed: Number(c.lastReviewed) || 0
@@ -2189,13 +2265,14 @@ if (btnSaveSet) {
         const newSet = {
             id: 'set-' + Date.now(),
             title,
+            description,
             author: currentUserName,
-            lang: setLangSelect.value,
+            lang: detectedLang,
             textbookId: selectedTextbookId,
             lessonLabel,
             folderIds: selectedFolderId ? [selectedFolderId] : [],
             lastStudied: Date.now(),
-            cards: draftCards.map(c => ({
+            cards: combinedCards.map(c => ({
                 ...c,
                 leitnerBox: 1,
                 lastReviewed: 0
@@ -2212,10 +2289,9 @@ if (btnSaveSet) {
     });
 }
 
-// === 5. REŽIM UČENÍ, LEITNERŮV SYSTÉM A SDÍLENÍ ===
+// === 5. REŽIM UČENÍ (SEZNAM / KARTIČKY), LEITNERŮV SYSTÉM A SDÍLENÍ ===
 const modeListEl = document.getElementById('mode-list');
 const modeFlashcardsEl = document.getElementById('mode-flashcards');
-const modeTypingEl = document.getElementById('mode-typing');
 const studyControlsEl = document.getElementById('study-controls');
 const studyEmptyStarredEl = document.getElementById('study-empty-starred');
 const modeBtns = document.querySelectorAll('.mode-btn');
@@ -2234,13 +2310,6 @@ const cardTermEl = document.getElementById('card-term');
 const cardTranslationEl = document.getElementById('card-translation');
 const cardContextEl = document.getElementById('card-context');
 const btnCardStar = document.getElementById('btn-card-star');
-
-const typingPromptEl = document.getElementById('typing-prompt');
-const typingInputEl = document.getElementById('typing-input');
-const typingFeedbackEl = document.getElementById('typing-feedback');
-const hebrewKeyboardEl = document.getElementById('hebrew-keyboard');
-const btnToggleKb = document.getElementById('btn-toggle-kb');
-const btnTypingStar = document.getElementById('btn-typing-star');
 
 function getCardBox(card) {
     const val = Number(card && card.leitnerBox);
@@ -2274,6 +2343,21 @@ function formatStudyMeta(detailText) {
     const total = (currentSet && Array.isArray(currentSet.cards)) ? currentSet.cards.length : 0;
     const masteredPart = total > 0 ? ` • Zvládnuto: ${mastered}/${total}` : '';
     return `Autor: ${author}${tbPart} • ${detailText}${masteredPart}`;
+}
+
+function renderSetHeaderDetails() {
+    if (!currentSet) return;
+    document.getElementById('study-set-title').textContent = currentSet.title;
+    const descEl = document.getElementById('study-set-desc');
+    if (descEl) {
+        if (currentSet.description) {
+            descEl.textContent = currentSet.description;
+            descEl.classList.remove('hidden');
+        } else {
+            descEl.textContent = '';
+            descEl.classList.add('hidden');
+        }
+    }
 }
 
 function updateStarredCount() {
@@ -2339,7 +2423,7 @@ function openStudyMode(setId) {
     filterStarredBtn.classList.remove('active');
 
     updateSetMenuForContext();
-    document.getElementById('study-set-title').textContent = currentSet.title;
+    renderSetHeaderDetails();
     updateStarredCount();
     showView('view-uceni');
     setStudyMode('list');
@@ -2347,6 +2431,7 @@ function openStudyMode(setId) {
 
 function openExternalStudyMode(externalSet) {
     currentSet = JSON.parse(JSON.stringify(externalSet));
+    currentSet.description = currentSet.description || '';
     currentSet.textbookId = '';
     currentSet.lessonLabel = '';
     currentSet.cards = (currentSet.cards || []).map(c => ({
@@ -2365,7 +2450,7 @@ function openExternalStudyMode(externalSet) {
     filterStarredBtn.classList.remove('active');
 
     updateSetMenuForContext();
-    document.getElementById('study-set-title').textContent = currentSet.title;
+    renderSetHeaderDetails();
     updateStarredCount();
     showView('view-uceni');
     setStudyMode('list');
@@ -2410,8 +2495,9 @@ document.getElementById('btn-set-share').addEventListener('click', async () => {
     try {
         await db.collection('sharedSets').doc(shareId).set({
             title: currentSet.title,
+            description: currentSet.description || '',
             author: currentSet.author || currentUserName,
-            lang: currentSet.lang || 'he',
+            lang: detectSetLang(currentSet),
             cards: currentSet.cards.map(c => ({
                 term: c.term,
                 translation: c.translation,
@@ -2439,9 +2525,9 @@ document.getElementById('btn-set-share').addEventListener('click', async () => {
 });
 
 function setStudyMode(mode) {
-    currentStudyMode = mode;
-    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-    dropdownDisplayEl.style.display = mode === 'list' ? 'block' : 'none';
+    currentStudyMode = mode === 'flashcards' ? 'flashcards' : 'list';
+    modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === currentStudyMode));
+    dropdownDisplayEl.style.display = currentStudyMode === 'list' ? 'block' : 'none';
     currentCardIndex = 0;
     renderStudyView();
 }
@@ -2451,7 +2537,6 @@ function renderStudyView() {
 
     modeListEl.classList.add('hidden');
     modeFlashcardsEl.classList.add('hidden');
-    modeTypingEl.classList.add('hidden');
     studyControlsEl.classList.add('hidden');
     studyEmptyStarredEl.classList.add('hidden');
 
@@ -2467,12 +2552,8 @@ function renderStudyView() {
         modeListEl.classList.remove('hidden');
         document.getElementById('study-progress').textContent = formatStudyMeta(`${cards.length} slovíček`);
         renderListMode(cards);
-    } else if (currentStudyMode === 'flashcards') {
+    } else {
         modeFlashcardsEl.classList.remove('hidden');
-        studyControlsEl.classList.remove('hidden');
-        renderCurrentCard(cards);
-    } else if (currentStudyMode === 'typing') {
-        modeTypingEl.classList.remove('hidden');
         studyControlsEl.classList.remove('hidden');
         renderCurrentCard(cards);
     }
@@ -2480,17 +2561,17 @@ function renderStudyView() {
 
 function renderListMode(cards) {
     const container = document.getElementById('study-word-list');
-    const isHebrew = currentSet.lang === 'he';
     container.innerHTML = '';
 
     cards.forEach(card => {
         const el = document.createElement('div');
         el.className = 'word-list-card';
+        const isHebrew = detectLangFromText(card.term) === 'he';
 
         if (isEditMode && !isViewingExternalSet) {
             const origIdx = currentSet.cards.indexOf(card);
             el.innerHTML = `
-                <input type="text" class="inline-edit-input inline-edit-term ${isHebrew ? 'rtl-input' : ''}" value="${escapeHtml(card.term)}" placeholder="Cizí výraz">
+                <input type="text" class="inline-edit-input inline-edit-term ${isHebrew ? 'rtl-input' : ''}" value="${escapeHtml(card.term)}" placeholder="Slovíčko">
                 <input type="text" class="inline-edit-input inline-edit-translation" value="${escapeHtml(card.translation)}" placeholder="Překlad">
                 <div class="word-edit-actions">
                     <button type="button" class="icon-btn btn-move-up" title="Posunout nahoru"><svg class="icon" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button>
@@ -2596,7 +2677,7 @@ function renderFolderAssignList() {
     list.innerHTML = '';
 
     if (allFolders.length === 0) {
-        list.innerHTML = '<div class="empty-state" style="padding: 12px 0;">Zatím nemáš žádné složky. Vytvoř si první nahoře.</div>';
+        list.innerHTML = '<div class="empty-state" style="padding: 12px 0;">Zatím nemáš žádné složky.</div>';
         return;
     }
 
@@ -2714,7 +2795,7 @@ document.getElementById('btn-set-delete').addEventListener('click', () => {
 
 function renderCurrentCard(cards) {
     const card = cards[currentCardIndex];
-    const isHebrew = currentSet.lang === 'he';
+    const isHebrew = detectLangFromText(card.term) === 'he';
 
     document.getElementById('study-progress').textContent =
         formatStudyMeta(`${currentCardIndex + 1} / ${cards.length}`);
@@ -2728,21 +2809,8 @@ function renderCurrentCard(cards) {
     cardTermEl.classList.toggle('rtl-text', isHebrew);
     cardTranslationEl.textContent = card.translation;
     cardContextEl.textContent = card.context || '';
-    cardContextEl.classList.toggle('rtl-text', isHebrew);
+    cardContextEl.classList.toggle('rtl-text', detectLangFromText(card.context) === 'he');
     btnCardStar.classList.toggle('is-starred', !!card.starred);
-
-    typingPromptEl.textContent = card.translation;
-    typingInputEl.value = '';
-    typingInputEl.classList.toggle('rtl-input', isHebrew);
-    typingInputEl.placeholder = isHebrew ? 'Napiš hebrejsky (nikud netřeba)...' : 'Napiš odpověď...';
-    typingFeedbackEl.className = 'typing-feedback hidden';
-    typingFeedbackEl.innerHTML = '';
-    btnTypingStar.classList.toggle('is-starred', !!card.starred);
-
-    btnToggleKb.style.display = isHebrew ? 'flex' : 'none';
-    hebrewKeyboardEl.classList.toggle('hidden', !isHebrew || !isKeyboardVisible);
-
-    if (currentStudyMode === 'typing') typingInputEl.focus();
 }
 
 modeBtns.forEach(btn => btn.addEventListener('click', () => setStudyMode(btn.dataset.mode)));
@@ -2812,106 +2880,6 @@ document.getElementById('btn-leitner-easy').addEventListener('click', (e) => {
     applyLeitnerResult(true);
 });
 
-btnTypingStar.addEventListener('click', () => {
-    const cards = getActiveCards();
-    if (cards[currentCardIndex]) toggleCardStar(cards[currentCardIndex]);
-});
-
-function buildHebrewKeyboard() {
-    if (!hebrewKeyboardEl || typeof HebrewTools === 'undefined') return;
-    hebrewKeyboardEl.innerHTML = '';
-    HebrewTools.keyboardRows.forEach(rowChars => {
-        const rowEl = document.createElement('div');
-        rowEl.className = 'kb-row';
-        rowChars.forEach(char => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'kb-key';
-            btn.textContent = char;
-            btn.addEventListener('click', () => insertAtCursor(char));
-            rowEl.appendChild(btn);
-        });
-        hebrewKeyboardEl.appendChild(rowEl);
-    });
-
-    const actionRow = document.createElement('div');
-    actionRow.className = 'kb-row';
-
-    const spaceBtn = document.createElement('button');
-    spaceBtn.type = 'button';
-    spaceBtn.className = 'kb-key kb-key-wide';
-    spaceBtn.textContent = 'Mezerník';
-    spaceBtn.addEventListener('click', () => insertAtCursor(' '));
-
-    const backspaceBtn = document.createElement('button');
-    backspaceBtn.type = 'button';
-    backspaceBtn.className = 'kb-key kb-key-wide';
-    backspaceBtn.setAttribute('aria-label', 'Smazat znak');
-    backspaceBtn.innerHTML = '<svg class="icon" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>';
-    backspaceBtn.addEventListener('click', deleteAtCursor);
-
-    actionRow.appendChild(spaceBtn);
-    actionRow.appendChild(backspaceBtn);
-    hebrewKeyboardEl.appendChild(actionRow);
-}
-
-function insertAtCursor(char) {
-    const start = typingInputEl.selectionStart;
-    const end = typingInputEl.selectionEnd;
-    const value = typingInputEl.value;
-    typingInputEl.value = value.slice(0, start) + char + value.slice(end);
-    typingInputEl.focus();
-    typingInputEl.setSelectionRange(start + char.length, start + char.length);
-}
-
-function deleteAtCursor() {
-    const start = typingInputEl.selectionStart;
-    const end = typingInputEl.selectionEnd;
-    const value = typingInputEl.value;
-    if (start !== end) {
-        typingInputEl.value = value.slice(0, start) + value.slice(end);
-        typingInputEl.setSelectionRange(start, start);
-    } else if (start > 0) {
-        typingInputEl.value = value.slice(0, start - 1) + value.slice(end);
-        typingInputEl.setSelectionRange(start - 1, start - 1);
-    }
-    typingInputEl.focus();
-}
-
-btnToggleKb.addEventListener('click', () => {
-    isKeyboardVisible = !isKeyboardVisible;
-    hebrewKeyboardEl.classList.toggle('hidden', !isKeyboardVisible);
-});
-
-function checkTypingAnswer() {
-    const cards = getActiveCards();
-    const card = cards[currentCardIndex];
-    if (!card || typeof HebrewTools === 'undefined') return;
-
-    const isHebrew = currentSet.lang === 'he';
-    const userValue = typingInputEl.value;
-    if (!userValue.trim()) return;
-
-    const ok = HebrewTools.isMatch(userValue, card.term, isHebrew);
-    typingFeedbackEl.classList.remove('hidden', 'correct', 'wrong');
-
-    if (ok) {
-        typingFeedbackEl.classList.add('correct');
-        typingFeedbackEl.innerHTML = `Správně!<span class="correct-answer ${isHebrew ? 'rtl-text' : ''}">${escapeHtml(card.term)}</span>`;
-    } else {
-        typingFeedbackEl.classList.add('wrong');
-        typingFeedbackEl.innerHTML = `Správná odpověď:<span class="correct-answer ${isHebrew ? 'rtl-text' : ''}">${escapeHtml(card.term)}</span>`;
-    }
-}
-
-document.getElementById('btn-check-answer').addEventListener('click', checkTypingAnswer);
-typingInputEl.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-        e.preventDefault();
-        checkTypingAnswer();
-    }
-});
-
 flashcardEl.addEventListener('click', () => flashcardEl.classList.toggle('is-flipped'));
 
 document.getElementById('btn-prev-card').addEventListener('click', () => {
@@ -2942,10 +2910,10 @@ document.getElementById('btn-study-back').addEventListener('click', () => {
 });
 
 // === START APLIKACE ===
-buildHebrewKeyboard();
 populateCreateSelectors();
 populateStudyHub();
 updateLibraryCreateButtons();
+renderManualSlots();
 renderDraftList();
 renderRecent();
 checkSharedSetInUrl();
