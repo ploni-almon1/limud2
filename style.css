@@ -27,20 +27,30 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background-color: var(--bg-app);
     color: var(--text-main);
-    line-height: 1.45;
+    line-height: 1.5;
     min-height: 100vh;
-    padding-bottom: 92px;
+    padding-bottom: 96px;
 }
 
 .icon {
-    width: 20px;
-    height: 20px;
+    width: 19px;
+    height: 19px;
     stroke: currentColor;
-    stroke-width: 2;
+    stroke-width: 1.75;
     fill: none;
     stroke-linecap: round;
     stroke-linejoin: round;
     flex-shrink: 0;
+}
+
+.icon-lg {
+    width: 36px;
+    height: 36px;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .hidden {
@@ -86,11 +96,6 @@ body {
     justify-content: center;
     box-shadow: 0 12px 28px rgba(58, 36, 220, 0.25);
     margin-bottom: 20px;
-}
-
-.auth-welcome-logo svg {
-    width: 38px;
-    height: 38px;
 }
 
 .auth-welcome-title {
@@ -414,7 +419,7 @@ body {
 .app-content {
     max-width: 680px;
     margin: 0 auto;
-    padding: 20px 18px 24px;
+    padding: 24px 18px 28px;
 }
 
 .view {
@@ -437,10 +442,10 @@ body {
     flex: 1;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     background: var(--bg-card);
     border-radius: var(--radius-pill);
-    padding: 11px 16px;
+    padding: 12px 18px;
     box-shadow: var(--shadow-card);
     border: 1px solid transparent;
 }
@@ -504,20 +509,20 @@ body {
     font-size: 30px;
     font-weight: 700;
     letter-spacing: -0.5px;
-    margin-bottom: 6px;
+    margin-bottom: 8px;
 }
 
 .subtitle {
     color: var(--text-muted);
     font-size: 15px;
-    margin-bottom: 18px;
+    margin-bottom: 20px;
 }
 
-/* Seznam sad a složek */
+/* Seznam sad, složek a učebnic – jasné oddělení a sjednocené obrysové ikony */
 .set-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
 }
 
 .set-card {
@@ -527,7 +532,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 14px;
     box-shadow: var(--shadow-card);
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -543,48 +548,45 @@ body {
     align-items: center;
     gap: 14px;
     min-width: 0;
+    flex: 1;
+}
+
+.set-icon-box,
+.folder-icon-box,
+.textbook-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
 .set-icon-box {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
     background: var(--primary-soft);
     color: var(--primary);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
 }
 
 .folder-icon-box {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
     background: rgba(245, 166, 35, 0.14);
     color: #D98200;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
 }
 
 .textbook-icon-box {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
     background: rgba(16, 185, 129, 0.14);
     color: #059669;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
+}
+
+.set-card-info {
+    min-width: 0;
+    flex: 1;
 }
 
 .set-card-info h3 {
     font-size: 16px;
     font-weight: 600;
-    margin-bottom: 3px;
+    margin-bottom: 5px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -595,7 +597,7 @@ body {
     color: var(--text-muted);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
 }
 
@@ -604,7 +606,7 @@ body {
     color: var(--text-main);
     font-size: 11.5px;
     font-weight: 500;
-    padding: 2px 8px;
+    padding: 3px 10px;
     border-radius: var(--radius-pill);
 }
 
@@ -643,18 +645,18 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
 }
 
 .creator-mode-switch {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    gap: 8px;
     background: var(--bg-card);
-    padding: 5px;
+    padding: 6px;
     border-radius: 16px;
     box-shadow: var(--shadow-card);
-    margin-bottom: 14px;
+    margin-bottom: 18px;
 }
 
 .creator-mode-tab {
@@ -677,13 +679,13 @@ body {
 .editor-card {
     background: var(--bg-card);
     border-radius: var(--radius-card);
-    padding: 18px;
+    padding: 20px 18px;
     box-shadow: var(--shadow-card);
-    margin-bottom: 14px;
+    margin-bottom: 18px;
 }
 
 .editor-card-minimal {
-    padding: 16px 18px;
+    padding: 18px;
 }
 
 .quizlet-meta-input {
@@ -757,23 +759,23 @@ body {
 .bubble-subpanel {
     background: var(--bg-subtle);
     border-radius: 14px;
-    padding: 12px;
+    padding: 14px;
 }
 
 .creator-cards-stack {
-    margin-bottom: 14px;
+    margin-bottom: 18px;
 }
 
 .creator-cards-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
 }
 
 .manual-slot-card {
     background: var(--bg-card);
     border-radius: var(--radius-card);
-    padding: 14px 16px 16px;
+    padding: 16px;
     box-shadow: var(--shadow-card);
     border: 1px solid transparent;
 }
@@ -782,7 +784,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
 
 .manual-slot-num {
@@ -802,7 +804,7 @@ body {
 .manual-slot-header-right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
 }
 
 .pos-picker-trigger {
@@ -811,7 +813,7 @@ body {
     color: var(--text-muted);
     font-size: 12px;
     font-weight: 600;
-    padding: 4px 10px;
+    padding: 5px 11px;
     border-radius: var(--radius-pill);
     cursor: pointer;
     transition: all 0.15s ease;
@@ -831,20 +833,20 @@ body {
 .pos-picker-panel {
     background: var(--bg-subtle);
     border-radius: 14px;
-    padding: 10px 12px;
-    margin-bottom: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
 }
 
 .pos-checkbox-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 10px;
+    gap: 8px 12px;
 }
 
 .pos-chip-option {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     font-size: 12.5px;
     color: var(--text-main);
     cursor: pointer;
@@ -860,9 +862,9 @@ body {
 .binyan-row {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 10px;
-    padding-top: 8px;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
     border-top: 1px solid var(--border);
 }
 
@@ -878,7 +880,7 @@ body {
     background: var(--bg-card);
     color: var(--text-main);
     border-radius: 10px;
-    padding: 6px 10px;
+    padding: 7px 10px;
     font-size: 13px;
     outline: none;
 }
@@ -890,7 +892,7 @@ body {
     color: var(--primary);
     font-size: 11px;
     font-weight: 700;
-    padding: 2px 8px;
+    padding: 3px 9px;
     border-radius: var(--radius-pill);
     flex-shrink: 0;
 }
@@ -902,13 +904,13 @@ body {
 .manual-slot-fields {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 14px;
+    gap: 16px;
 }
 
 .manual-slot-field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 5px;
 }
 
 .manual-slot-field label {
@@ -946,14 +948,14 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 
 .editor-card-title {
     font-size: 15px;
     font-weight: 700;
     color: var(--text-main);
-    margin-bottom: 12px;
+    margin-bottom: 14px;
 }
 
 .field-sublabel {
@@ -961,12 +963,12 @@ body {
     font-size: 12.5px;
     font-weight: 500;
     color: var(--text-muted);
-    margin-bottom: 4px;
+    margin-bottom: 6px;
 }
 
 .inline-create-row {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     align-items: center;
 }
 
@@ -1052,16 +1054,16 @@ body {
 .draft-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
 }
 
 .draft-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     background: var(--bg-subtle);
-    padding: 10px 14px;
+    padding: 12px 14px;
     border-radius: 14px;
     cursor: pointer;
     border: 1px solid transparent;
@@ -1110,6 +1112,7 @@ body {
 .draft-item-text {
     display: flex;
     flex-direction: column;
+    gap: 3px;
     min-width: 0;
     flex: 1;
 }
@@ -1134,7 +1137,7 @@ body {
 .draft-item-actions {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 4px;
 }
 
 .text-btn {
@@ -1203,13 +1206,15 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 14px;
+    gap: 12px;
+    margin-bottom: 18px;
 }
 
 .sub-tabs {
     display: flex;
-    gap: 8px;
-    margin-bottom: 14px;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
 }
 
 .sub-tab {
@@ -1233,7 +1238,7 @@ body {
 .hub-mode-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+    gap: 10px;
 }
 
 .hub-mode-grid-two {
@@ -1245,7 +1250,7 @@ body {
     background: var(--bg-subtle);
     color: var(--text-main);
     border-radius: 14px;
-    padding: 10px 8px;
+    padding: 11px 10px;
     font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
@@ -1261,7 +1266,7 @@ body {
 .hub-scope-bubbles {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
+    gap: 12px;
 }
 
 .hub-scope-bubble {
@@ -1270,7 +1275,7 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 7px;
     padding: 14px 8px;
     border-radius: 16px;
     border: 1.5px solid var(--border);
@@ -1283,8 +1288,8 @@ body {
 }
 
 .hub-scope-bubble .icon {
-    width: 20px;
-    height: 20px;
+    width: 19px;
+    height: 19px;
     color: var(--primary);
 }
 
@@ -1318,8 +1323,8 @@ body {
 .hub-selected-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 12px;
+    gap: 8px;
+    margin-top: 14px;
 }
 
 .hub-chip {
@@ -1327,14 +1332,14 @@ body {
     color: var(--primary);
     font-size: 12px;
     font-weight: 600;
-    padding: 4px 10px;
+    padding: 4px 11px;
     border-radius: var(--radius-pill);
 }
 
 .hub-lessons-quick {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
 }
 
 .hub-filter-pills {
@@ -1363,14 +1368,14 @@ body {
 }
 
 .hub-summary {
-    margin-top: 12px;
+    margin-top: 14px;
     font-size: 13px;
     font-weight: 600;
     color: var(--text-muted);
 }
 
 .hub-save-bar {
-    margin-top: 16px;
+    margin-top: 20px;
 }
 
 /* Vyskakovací sheet pro rozsah */
@@ -1444,7 +1449,6 @@ body {
     color: var(--text-muted);
 }
 
-/* Bílé kolečko s fajfkou, které zmodrá až po kliknutí */
 .entity-sheet-check-btn.is-confirmed,
 .entity-sheet-check-btn.is-active-click {
     background: var(--primary);
@@ -1456,8 +1460,8 @@ body {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
+    gap: 14px;
+    margin-bottom: 18px;
 }
 
 .set-detail-left {
@@ -1468,14 +1472,14 @@ body {
 .detail-back-link {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     background: none;
     border: none;
     color: var(--text-muted);
     font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
-    padding: 0 0 6px 0;
+    padding: 0 0 8px 0;
 }
 
 .detail-back-link .icon {
@@ -1491,7 +1495,7 @@ body {
     font-size: 24px;
     font-weight: 700;
     line-height: 1.25;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
     word-break: break-word;
 }
 
@@ -1524,12 +1528,12 @@ body {
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 12px 14px;
-    margin-bottom: 14px;
+    padding: 14px;
+    margin-bottom: 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     font-size: 13px;
     color: var(--text-muted);
     box-shadow: var(--shadow-card);
@@ -1539,8 +1543,8 @@ body {
     background: var(--bg-card);
     border: 1.5px solid var(--primary);
     border-radius: 16px;
-    padding: 12px 14px;
-    margin-bottom: 14px;
+    padding: 14px;
+    margin-bottom: 16px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1578,8 +1582,8 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 14px;
+    gap: 10px;
+    margin-bottom: 16px;
     flex-wrap: wrap;
 }
 
@@ -1592,7 +1596,7 @@ body {
 .filter-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     background: var(--bg-card);
     color: var(--text-muted);
     border: none;
@@ -1704,6 +1708,7 @@ body {
 .mode-switcher {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    gap: 6px;
     background: var(--bg-card);
     padding: 5px;
     border-radius: var(--radius-pill);
@@ -1731,13 +1736,13 @@ body {
 .study-word-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 12px;
 }
 
 .word-list-card {
     background: var(--bg-card);
     border-radius: 18px;
-    padding: 14px 16px;
+    padding: 15px 16px;
     box-shadow: var(--shadow-card);
 }
 
@@ -1745,8 +1750,8 @@ body {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 6px;
+    gap: 12px;
+    margin-bottom: 8px;
 }
 
 .word-list-top.rtl-top-row {
@@ -1798,7 +1803,7 @@ body {
 
 .source-link-tag {
     display: inline-block;
-    margin-top: 5px;
+    margin-top: 6px;
     font-size: 11.5px;
     font-weight: 600;
     color: var(--primary);
@@ -1894,7 +1899,7 @@ body {
 .flashcard-scene {
     perspective: 1000px;
     height: 300px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
 }
 
 .flashcard {
@@ -1983,7 +1988,7 @@ body {
 .leitner-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
+    gap: 12px;
     margin-bottom: 12px;
 }
 
@@ -2035,13 +2040,13 @@ body {
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding: 16px 16px 88px;
+    padding: 16px 16px 92px;
 }
 
 .create-sheet-panel {
     width: 100%;
     max-width: 520px;
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.96);
     border-radius: 24px;
     padding: 16px;
     box-shadow: 0 16px 40px rgba(24, 28, 50, 0.22);
@@ -2052,12 +2057,12 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     padding: 0 4px;
 }
 
 .create-sheet-title {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
     color: var(--text-muted);
     text-transform: uppercase;
@@ -2067,7 +2072,7 @@ body {
 .create-sheet-list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
 }
 
 .create-sheet-option {
@@ -2099,7 +2104,7 @@ body {
     max-width: 520px;
     background: #FFFFFF;
     border-radius: 24px;
-    padding: 14px 16px 18px;
+    padding: 16px 18px 20px;
     box-shadow: 0 18px 42px rgba(24, 28, 50, 0.24);
 }
 
@@ -2143,9 +2148,9 @@ body {
 }
 
 .entity-sheet-icon-box {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
     background: var(--bg-subtle);
     color: var(--primary);
     display: flex;
@@ -2167,7 +2172,7 @@ body {
     outline: none;
 }
 
-/* === SPODNÍ NAVIGACE (4 POLOŽKY) === */
+/* === SPODNÍ NAVIGACE – MODRÁ JEN AKTIVNÍ IKONKA A POPISEK (BEZ POZADÍ KOLEM) === */
 .bottom-nav {
     position: fixed;
     bottom: 14px;
@@ -2190,22 +2195,32 @@ body {
     flex: 1;
     height: 52px;
     border: none;
-    background: transparent;
+    background: transparent !important;
     color: var(--text-muted);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 4px;
     font-size: 11px;
     font-weight: 600;
     border-radius: var(--radius-pill);
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: color 0.15s ease;
+}
+
+.nav-item .icon {
+    width: 19px;
+    height: 19px;
 }
 
 .nav-item.active {
-    background: var(--primary-soft);
+    background: transparent !important;
+    color: var(--primary);
+}
+
+.nav-item.active .icon,
+.nav-item.active span {
     color: var(--primary);
 }
 
@@ -2675,7 +2690,7 @@ body {
 @media (max-width: 480px) {
     .manual-slot-fields {
         grid-template-columns: 1fr;
-        gap: 10px;
+        gap: 12px;
     }
 
     .pos-checkbox-grid {

@@ -15,8 +15,10 @@
         <section id="auth-screen-welcome" class="auth-welcome-screen">
             <div class="auth-welcome-center">
                 <div class="auth-welcome-logo" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                        <path d="M12 2 2 7l10 5 10-5-10-5Zm0 12.5L4.3 10.6 2 11.8l10 5 10-5-2.3-1.2-7.7 3.9Zm0 4.5-7.7-3.9L2 16.3l10 5 10-5-2.3-1.2L12 19Z"/>
+                    <svg class="icon-lg" viewBox="0 0 24 24">
+                        <rect x="5" y="4" width="14" height="10" rx="2"/>
+                        <path d="M7 18h10"/>
+                        <path d="M9 21h6"/>
                     </svg>
                 </div>
                 <h1 class="auth-welcome-title">Limud</h1>
@@ -179,16 +181,16 @@
                 <button type="button" id="tab-mode-import" class="creator-mode-tab" data-creator-tab="import">Import</button>
             </div>
 
-            <!-- 1. KARTA: NÁZEV SADY + POPIS (QUIZLET STYL) + BUBLINY UČEBNICE / SLOŽKA -->
+            <!-- 1. KARTA: NÁZEV SADY + POPIS + BUBLINY UČEBNICE / SLOŽKA -->
             <div class="editor-card editor-card-minimal">
                 <div class="form-group">
                     <input type="text" id="set-title" class="quizlet-meta-input" placeholder="Název sady">
                 </div>
-                <div class="form-group" style="margin-top: 8px;">
+                <div class="form-group" style="margin-top: 10px;">
                     <input type="text" id="set-description" class="quizlet-meta-input is-optional" placeholder="Přidat popis...">
                 </div>
 
-                <div class="target-bubbles-row" style="margin-top: 12px;">
+                <div class="target-bubbles-row" style="margin-top: 14px;">
                     <button type="button" id="btn-toggle-bubble-textbook" class="target-bubble-btn" aria-pressed="false">
                         <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                         <span>Učebnice</span>
@@ -207,7 +209,7 @@
                         </select>
                         <button type="button" id="btn-quick-new-textbook" class="btn-secondary btn-sm">+ Nová</button>
                     </div>
-                    <div id="create-lesson-row" class="form-group" style="margin-top: 10px;">
+                    <div id="create-lesson-row" class="form-group" style="margin-top: 12px;">
                         <label for="set-lesson-input" class="field-sublabel">Lekce</label>
                         <input type="text" id="set-lesson-input" placeholder="Např. Lekce 1">
                     </div>
@@ -227,7 +229,7 @@
             <!-- REŽIM MANUÁLNĚ: OČÍSLOVANÉ KARTIČKY (1, 2, 3...) + SLOVNÍ DRUH / BINJAN -->
             <div id="panel-creator-manual" class="creator-cards-stack">
                 <div id="manual-cards-container" class="creator-cards-list"></div>
-                <button type="button" id="btn-add-manual-slot" class="btn-secondary full-width" style="margin-top: 10px;">
+                <button type="button" id="btn-add-manual-slot" class="btn-secondary full-width" style="margin-top: 12px;">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                     Přidat kartičku
                 </button>
@@ -243,7 +245,7 @@
                     </button>
                 </div>
                 <textarea id="bulk-import-input" class="bulk-textarea" rows="5" placeholder="שָׁלוֹם - ahoj | podst. jm.&#10;לִכְתֹּב - psát | sloveso | Pa'al"></textarea>
-                <button type="button" id="btn-bulk-import" class="btn-secondary full-width" style="margin-top: 10px;">
+                <button type="button" id="btn-bulk-import" class="btn-secondary full-width" style="margin-top: 12px;">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
                     Přidat z textu
                 </button>
@@ -251,7 +253,7 @@
             </div>
 
             <!-- ŘADA SLOVÍČEK (PO IMPORTU, KLIKNUTÍM UPRAVUJEŠ) -->
-            <div id="draft-preview-card" class="editor-card" style="margin-top: 14px;">
+            <div id="draft-preview-card" class="editor-card" style="margin-top: 16px;">
                 <div class="editor-card-header">
                     <span class="editor-card-title" style="margin-bottom: 0;">Slovíčka (<span id="draft-count">0</span>)</span>
                     <button type="button" id="btn-clear-draft" class="text-btn">Vymazat vše</button>
@@ -280,7 +282,7 @@
                 <button type="button" class="sub-tab" data-subtab="sady">Sady</button>
             </div>
 
-            <div class="search-box full-width">
+            <div class="search-box full-width" style="margin-bottom: 18px;">
                 <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                 <input type="search" id="search-library" placeholder="Hledat v knihovně...">
             </div>
@@ -401,7 +403,7 @@
                     </button>
 
                     <button type="button" id="btn-hub-bubble-set" class="hub-scope-bubble" data-hub-bubble="set" aria-pressed="false">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="M12 2 2 7l10 5 10-5-10-5Zm0 12.5L4.3 10.6 2 11.8l10 5 10-5-2.3-1.2-7.7 3.9Zm0 4.5-7.7-3.9L2 16.3l10 5 10-5-2.3-1.2L12 19Z"/></svg>
+                        <svg class="icon" viewBox="0 0 24 24"><rect x="6" y="4" width="13" height="9" rx="2"/><path d="M4 10v7a2 2 0 0 0 2 2h10"/></svg>
                         <span>Sada</span>
                         <span id="hub-badge-set" class="hub-bubble-badge hidden">0</span>
                     </button>
@@ -580,7 +582,7 @@
             </div>
 
             <div id="hub-save-selection-bar" class="hub-save-bar hidden">
-                <button type="button" id="btn-hub-save-as-set" class="btn-secondary full-width">Uložit výběr jako novou sadu</button>
+                <button type="button" id="btn-hub-save-as-set" class="btn-primary full-width">Uložit výběr jako novou sadu</button>
             </div>
         </section>
 
@@ -598,9 +600,7 @@
             <div class="create-sheet-list">
                 <button type="button" id="btn-sheet-new-set" class="create-sheet-option">
                     <span class="set-icon-box">
-                        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
-                            <path d="M12 2 2 7l10 5 10-5-10-5Zm0 12.5L4.3 10.6 2 11.8l10 5 10-5-2.3-1.2-7.7 3.9Zm0 4.5-7.7-3.9L2 16.3l10 5 10-5-2.3-1.2L12 19Z"/>
-                        </svg>
+                        <svg class="icon" viewBox="0 0 24 24"><rect x="6" y="4" width="13" height="9" rx="2"/><path d="M4 10v7a2 2 0 0 0 2 2h10"/></svg>
                     </span>
                     <span>SADA</span>
                 </button>
@@ -701,10 +701,10 @@
                 </button>
             </div>
 
-            <div class="form-group" style="margin-bottom: 10px;">
+            <div class="form-group" style="margin-bottom: 12px;">
                 <input type="text" id="filtered-set-title" class="quizlet-meta-input" placeholder="Název sady">
             </div>
-            <div class="form-group" style="margin-bottom: 14px;">
+            <div class="form-group" style="margin-bottom: 16px;">
                 <input type="text" id="filtered-set-desc" class="quizlet-meta-input is-optional" placeholder="Popis (nepovinné)...">
             </div>
 
@@ -712,7 +712,7 @@
                 <button type="button" id="btn-fmodal-folder" class="target-bubble-btn">Složka</button>
                 <button type="button" id="btn-fmodal-textbook" class="target-bubble-btn">Učebnice</button>
             </div>
-            <div id="fmodal-selected-summary" class="field-sublabel" style="margin-bottom: 14px;">Bez zařazení do složky nebo učebnice</div>
+            <div id="fmodal-selected-summary" class="field-sublabel" style="margin-bottom: 16px;">Bez zařazení do složky nebo učebnice</div>
 
             <button type="button" id="btn-confirm-filtered-save" class="btn-primary full-width">Uložit</button>
         </div>
@@ -863,7 +863,7 @@
         <div class="modal-card terms-modal-card">
             <h2 class="terms-modal-title">Zpracování osobních údajů a podmínky používání</h2>
             <div class="terms-modal-body">
-                <p><strong>Poslední aktualizace:</strong> říjen 2026</p>
+                <p><strong>Poslední aktualizace:</strong> prosinec 2026</p>
                 <h3>1. Úvodní ustanovení</h3>
                 <p>Tyto podmínky upravují používání webové aplikace Limud pro tvorbu a procvičování slovních sad.</p>
                 <h3>2. Zpracování osobních údajů</h3>
@@ -886,8 +886,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
-    <!-- APLIKAČNÍ SKRIPTY -->
-    <script src="js/hebrew.js"></script>
+    <!-- APLIKAČNÍ SKRIPT -->
     <script src="js/app.js"></script>
 </body>
 </html>
