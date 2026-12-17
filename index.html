@@ -731,9 +731,9 @@
         </div>
     </div>
 
-    <!-- MODÁLNÍ OKNO PRO ZAŘAZENÍ SADY DO UČEBNICE / SLOŽEK -->
+    <!-- MODÁLNÍ OKNO PRO ZAŘAZENÍ SADY DO UČEBNICE / SLOŽEK (MODERNÍ) -->
     <div id="folder-assign-modal" class="modal hidden">
-        <div class="modal-card">
+        <div class="modal-card modern-assign-card">
             <div class="modal-header">
                 <h3>Zařadit sadu</h3>
                 <button type="button" id="btn-close-folder-assign" class="close-btn" aria-label="Zavřít">
@@ -741,28 +741,37 @@
                 </button>
             </div>
 
-            <div class="form-group" style="margin-bottom: 14px;">
-                <label for="assign-textbook-select" class="field-sublabel">Učebnice</label>
-                <div class="inline-create-row">
-                    <select id="assign-textbook-select">
-                        <option value="">Bez učebnice</option>
-                    </select>
-                    <button type="button" id="btn-assign-new-textbook" class="btn-secondary btn-sm">+ Nová</button>
+            <div class="modern-assign-stack">
+                <!-- UČEBNICE -->
+                <div class="modern-picker-group">
+                    <button type="button" id="btn-assign-toggle-textbook" class="modern-picker-trigger" aria-expanded="false">
+                        <span class="modern-picker-label">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                            <span id="assign-textbook-label">Učebnice</span>
+                        </span>
+                        <svg class="icon chevron-icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="assign-textbook-panel" class="modern-picker-panel hidden">
+                        <div id="assign-textbook-list" class="modern-picker-list"></div>
+                    </div>
+                </div>
+
+                <!-- SLOŽKA -->
+                <div class="modern-picker-group">
+                    <button type="button" id="btn-assign-toggle-folder" class="modern-picker-trigger" aria-expanded="false">
+                        <span class="modern-picker-label">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+                            <span id="assign-folder-label">Složka</span>
+                        </span>
+                        <svg class="icon chevron-icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div id="assign-folder-panel" class="modern-picker-panel hidden">
+                        <div id="assign-folder-list" class="modern-picker-list"></div>
+                    </div>
                 </div>
             </div>
 
-            <div id="assign-lesson-row" class="form-group hidden" style="margin-bottom: 14px;">
-                <label for="assign-lesson-input" class="field-sublabel">Lekce v učebnici</label>
-                <input type="text" id="assign-lesson-input" placeholder="Např. Lekce 1">
-            </div>
-
-            <label class="field-sublabel" style="display: block; margin-bottom: 6px;">Složky</label>
-            <div class="quick-folder-row">
-                <input type="text" id="input-new-folder-modal" placeholder="Rychle vytvořit novou složku...">
-                <button type="button" id="btn-create-folder-modal" class="btn-secondary btn-sm">Přidat</button>
-            </div>
-            <div id="folder-assign-list" class="modal-choice-list"></div>
-            <button type="button" id="btn-save-folder-assign" class="btn-primary full-width">Uložit zařazení</button>
+            <button type="button" id="btn-save-folder-assign" class="btn-primary full-width" style="margin-top: 16px;">Uložit zařazení</button>
         </div>
     </div>
 

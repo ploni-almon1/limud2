@@ -2800,3 +2800,305 @@ body {
     background-color: #ffedd5;
     border: 1px solid #fed7aa;
 }
+/* =========================================================
+   KOMPLETNÍ SJEDNOCENÉ ÚPRAVY – LIMUD (style.css)
+   ========================================================= */
+
+/* 1. Minimalisticky šedé tagy slovních druhů */
+.pos-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    color: #5f6368;
+    background-color: #f1f3f4;
+    border: 1px solid #e0e3e7;
+    white-space: nowrap;
+}
+
+.pos-tag-card {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #5f6368;
+    background-color: #f1f3f4;
+    border-color: #e0e3e7;
+}
+
+@media (prefers-color-scheme: dark) {
+    .pos-tag,
+    .pos-tag-card {
+        color: #b8bec6;
+        background-color: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.12);
+    }
+}
+
+/* 2. Větší font překladu v seznamu i na kartičce */
+.word-list-translation {
+    font-size: 17px;
+    line-height: 1.4;
+}
+
+.card-translation {
+    font-size: 26px;
+    line-height: 1.35;
+}
+
+/* 3. Mezery a zaoblení položek v rozbalovacím menu */
+.dropdown-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+}
+
+.dropdown-menu.hidden {
+    display: none;
+}
+
+.dropdown-menu .dropdown-item,
+.dropdown-menu .dropdown-item.active {
+    border-radius: 10px;
+}
+
+/* 4. Kulatý tenký modrý okraj kolem profilovky */
+.profile-btn.is-logged-in,
+.profile-avatar-lg,
+.user-result-avatar {
+    border-radius: 50%;
+    border: 1.5px solid var(--primary, #3A24DC);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.profile-btn.is-logged-in img,
+.profile-avatar-lg img,
+.user-result-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* 5. Řádek pod názvem sady: profilovka + klikací autor, počet slov, učebnice/složka */
+.study-meta-row {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    vertical-align: middle;
+}
+
+.study-meta-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    color: inherit;
+}
+
+.study-meta-author-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.study-meta-author-btn:hover .study-meta-author-name,
+.study-meta-author-btn:focus-visible .study-meta-author-name {
+    color: var(--primary, #3A24DC);
+    text-decoration: underline;
+}
+
+.study-meta-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--primary, #3A24DC);
+    color: #fff;
+    border: 1.5px solid var(--primary, #3A24DC);
+    flex-shrink: 0;
+}
+
+.study-meta-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.study-meta-part {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* 6. Barevné tagy u sady: zelená učebnice, oranžová složka */
+.set-tag-pill.is-textbook {
+    color: #166534;
+    background-color: #dcfce7;
+    border: 1px solid #bbf7d0;
+}
+
+.set-tag-pill.is-folder {
+    color: #9a3412;
+    background-color: #ffedd5;
+    border: 1px solid #fed7aa;
+}
+
+/* 7. Moderní zaoblené rozklikávací okno „Zařadit sadu“ */
+.modern-assign-card {
+    border-radius: 20px;
+}
+
+.modern-assign-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.modern-picker-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.modern-picker-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.modern-picker-trigger:hover,
+.modern-picker-trigger[aria-expanded="true"] {
+    border-color: var(--primary, #3A24DC);
+    background: #f1f5f9;
+}
+
+.modern-picker-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.modern-picker-panel {
+    border-radius: 14px;
+    border: 1.5px solid #e2e8f0;
+    background: #ffffff;
+    padding: 6px;
+}
+
+.modern-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.modern-picker-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modern-picker-item:hover {
+    background: #f1f5f9;
+}
+
+.modern-picker-item.is-create {
+    color: var(--primary, #3A24DC);
+    font-weight: 600;
+    background: rgba(58, 36, 220, 0.06);
+}
+
+.modern-picker-item.is-selected {
+    background: rgba(58, 36, 220, 0.12);
+    color: var(--primary, #3A24DC);
+    font-weight: 600;
+}
+
+/* 8. Sjednocení moderního zaobleného vzhledu v sekci „Vytvořit sadu“ */
+#bubble-textbook-panel,
+#bubble-folder-panel {
+    border-radius: 16px;
+    padding: 14px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+}
+
+#bubble-textbook-panel select,
+#bubble-folder-panel select,
+#bubble-textbook-panel input[type="text"],
+#bubble-folder-panel input[type="text"] {
+    width: 100%;
+    border-radius: 12px !important;
+    border: 1.5px solid #e2e8f0 !important;
+    background-color: #ffffff !important;
+    padding: 10px 12px !important;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+#bubble-textbook-panel select:focus,
+#bubble-folder-panel select:focus,
+#bubble-textbook-panel input[type="text"]:focus,
+#bubble-folder-panel input[type="text"]:focus {
+    border-color: var(--primary, #3A24DC) !important;
+    box-shadow: 0 0 0 3px rgba(58, 36, 220, 0.12);
+}
+
+#bubble-textbook-panel .btn-secondary,
+#bubble-folder-panel .btn-secondary {
+    border-radius: 12px;
+}
+
+/* 9. Modré zvýraznění aktivních přepínacích tlačítek (Manuálně/Import i Knihovna) */
+.mode-switcher .mode-btn.active,
+.creator-mode-switch .creator-mode-tab.active,
+.sub-tabs .sub-tab.active {
+    background-color: var(--primary, #3A24DC);
+    color: #ffffff;
+    border-color: var(--primary, #3A24DC);
+}
+
+.mode-switcher .mode-btn.active svg,
+.creator-mode-switch .creator-mode-tab.active svg,
+.sub-tabs .sub-tab.active svg {
+    color: #ffffff;
+    stroke: #ffffff;
+}

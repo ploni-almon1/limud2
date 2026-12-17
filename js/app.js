@@ -2957,6 +2957,42 @@ function getSetContainerLabel(set) {
     return '';
 }
 
+async function openAuthorProfileByName(authorName) {
+    if (!authorName) return;
+
+    if (authorName === currentUserName || authorName === 'Já') {
+        openPublicUserProfile({
+            uid: currentUser ? currentUser.uid : 'me',
+            displayName: currentUserName,
+            email: currentUser ? (currentUser.email || '') : '',
+            photoURL: currentUserPhoto || '',
+            sets: allSets
+        });
+        return;
+    }
+
+    let found = cachedPublicUsers.find(
+        u => normalizeForSearch(u.displayName) === normalizeForSearch(authorName)
+    );
+
+    if (!found && db && navigator.onLine) {
+        try {
+            await loadPublicUsersForSearch();
+            found = cachedPublicUsers.find(
+                u => normalizeForSearch(u.displayName) === normalizeForSearch(authorName)
+            );
+        } catch (err) {
+            console.error('Chyba načítání autora:', err);
+        }
+    }
+
+    if (found) {
+        openPublicUserProfile(found);
+    } else {
+        showToast(`Profil uživatele „${authorName}“ nebyl nalezen.`);
+    }
+}
+
 function formatStudyMeta(detailText) {
     const author = (currentSet && currentSet.author) ? currentSet.author : currentUserName;
     const isOwnSet = !isViewingExternalSet && (!currentSet || !currentSet.author || currentSet.author === currentUserName);
@@ -2974,12 +3010,22 @@ function formatStudyMeta(detailText) {
 
     return `
         <span class="study-meta-row">
-            <span class="study-meta-author">${avatarHtml}<span>${escapeHtml(author)}</span></span>
+            <button type="button" class="study-meta-author study-meta-author-btn" data-author-name="${escapeHtml(author)}">
+                ${avatarHtml}
+                <span class="study-meta-author-name">${escapeHtml(author)}</span>
+            </button>
             <span class="study-meta-part">${escapeHtml(detailText)}</span>
             ${containerHtml}
         </span>
     `;
 }
+
+document.getElementById('study-progress')?.addEventListener('click', (e) => {
+    const authorBtn = e.target.closest('.study-meta-author-btn');
+    if (!authorBtn) return;
+    e.stopPropagation();
+    openAuthorProfileByName(authorBtn.dataset.authorName);
+});
 
 function renderSetHeaderDetails() {
     if (!currentSet) return;
@@ -3552,90 +3598,175 @@ function deleteCard(index) {
     renderStudyView();
 }
 
-// === MODÁLNÍ OKNO: ZAŘAZENÍ SADY DO UČEBNICE A SLOŽEK ===
+// === MODÁLNÍ OKNO: ZAŘAZENÍ SADY DO UČEBNICE A SLOŽEK (MODERNÍ) ===
 const folderAssignModal = document.getElementById('folder-assign-modal');
-const assignTextbookSelect = document.getElementById('assign-textbook-select');
-const assignLessonRow = document.getElementById('assign-lesson-row');
-const assignLessonInput = document.getElementById('assign-lesson-input');
+const btnAssignToggleTb = document.getElementById('btn-assign-toggle-textbook');
+const btnAssignToggleFolder = document.getElementById('btn-assign-toggle-folder');
+const assignTbPanel = document.getElementById('assign-textbook-panel');
+const assignFolderPanel = document.getElementById('assign-folder-panel');
+const assignTbLabel = document.getElementById('assign-textbook-label');
+const assignFolderLabel = document.getElementById('assign-folder-label');
+const assignTbList = document.getElementById('assign-textbook-list');
+const assignFolderList = document.getElementById('assign-folder-list');
 
-function renderAssignTextbookSelector() {
-    if (!assignTextbookSelect) return;
-    assignTextbookSelect.innerHTML = '<option value="">Bez učebnice</option>';
-    allTextbooks.forEach(tb => {
-        const opt = document.createElement('option');
-        opt.value = tb.id;
-        opt.textContent = tb.title;
-        assignTextbookSelect.appendChild(opt);
-    });
-    assignTextbookSelect.value = (currentSet && currentSet.textbookId) ? currentSet.textbookId : '';
-    if (assignLessonInput) assignLessonInput.value = (currentSet && currentSet.lessonLabel) ? currentSet.lessonLabel : '';
-    assignLessonRow?.classList.toggle('hidden', !assignTextbookSelect.value);
-}
+let assignDraftTextbookId = '';
+let assignDraftFolderIds = [];
 
-assignTextbookSelect?.addEventListener('change', () => {
-    assignLessonRow?.classList.toggle('hidden', !assignTextbookSelect.value);
-});
-
-document.getElementById('btn-assign-new-textbook').addEventListener('click', () => openEntityCreateSheet('textbook'));
-
-function renderFolderAssignList() {
-    const list = document.getElementById('folder-assign-list');
-    list.innerHTML = '';
-
-    if (allFolders.length === 0) {
-        list.innerHTML = '<div class="empty-state" style="padding: 12px 0;">Zatím nemáš žádné složky.</div>';
-        return;
+function updateAssignLabels() {
+    const tb = allTextbooks.find(t => t.id === assignDraftTextbookId);
+    if (assignTbLabel) {
+        assignTbLabel.textContent = tb ? `Učebnice: ${tb.title}` : 'Učebnice';
     }
 
-    allFolders.forEach(folder => {
-        const label = document.createElement('label');
-        label.className = 'modal-choice-item';
-        const checked = (currentSet.folderIds || []).includes(folder.id) ? 'checked' : '';
-        label.innerHTML = `<input type="checkbox" value="${folder.id}" ${checked}><span>${escapeHtml(folder.name)}</span>`;
-        list.appendChild(label);
+    if (assignFolderLabel) {
+        if (assignDraftFolderIds.length === 0) {
+            assignFolderLabel.textContent = 'Složka';
+        } else if (assignDraftFolderIds.length === 1) {
+            const f = allFolders.find(item => item.id === assignDraftFolderIds[0]);
+            assignFolderLabel.textContent = f ? `Složka: ${f.name}` : 'Složka';
+        } else {
+            assignFolderLabel.textContent = `Složky (${assignDraftFolderIds.length})`;
+        }
+    }
+}
+
+function renderAssignTextbookList() {
+    if (!assignTbList) return;
+    assignTbList.innerHTML = '';
+
+    // 1. První položka: Vytvořit novou učebnici
+    const createBtn = document.createElement('button');
+    createBtn.type = 'button';
+    createBtn.className = 'modern-picker-item is-create';
+    createBtn.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Vytvořit novou učebnici</span>`;
+    createBtn.addEventListener('click', () => {
+        const name = prompt('Název nové učebnice:');
+        if (!name || !name.trim()) return;
+        const newTb = { id: 'tb-' + Date.now(), title: name.trim(), lastOpened: Date.now() };
+        allTextbooks.unshift(newTb);
+        saveTextbooks(allTextbooks);
+        assignDraftTextbookId = newTb.id;
+        updateAssignLabels();
+        renderAssignTextbookList();
+        populateCreateSelectors();
+    });
+    assignTbList.appendChild(createBtn);
+
+    // 2. Bez učebnice
+    const noneBtn = document.createElement('button');
+    noneBtn.type = 'button';
+    noneBtn.className = `modern-picker-item${!assignDraftTextbookId ? ' is-selected' : ''}`;
+    noneBtn.innerHTML = `<span>Bez učebnice</span>`;
+    noneBtn.addEventListener('click', () => {
+        assignDraftTextbookId = '';
+        updateAssignLabels();
+        renderAssignTextbookList();
+    });
+    assignTbList.appendChild(noneBtn);
+
+    // 3. Existující učebnice
+    allTextbooks.forEach(tb => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `modern-picker-item${assignDraftTextbookId === tb.id ? ' is-selected' : ''}`;
+        item.innerHTML = `<span>${escapeHtml(tb.title)}</span>`;
+        item.addEventListener('click', () => {
+            assignDraftTextbookId = tb.id;
+            updateAssignLabels();
+            renderAssignTextbookList();
+        });
+        assignTbList.appendChild(item);
     });
 }
 
-document.getElementById('btn-set-assign-folder').addEventListener('click', () => {
+function renderAssignFolderList() {
+    if (!assignFolderList) return;
+    assignFolderList.innerHTML = '';
+
+    // 1. První položka: Vytvořit novou složku
+    const createBtn = document.createElement('button');
+    createBtn.type = 'button';
+    createBtn.className = 'modern-picker-item is-create';
+    createBtn.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Vytvořit novou složku</span>`;
+    createBtn.addEventListener('click', () => {
+        const name = prompt('Název nové složky:');
+        if (!name || !name.trim()) return;
+        const newFolder = { id: 'folder-' + Date.now(), name: name.trim(), lastOpened: Date.now() };
+        allFolders.unshift(newFolder);
+        saveFolders(allFolders);
+        if (!assignDraftFolderIds.includes(newFolder.id)) {
+            assignDraftFolderIds.push(newFolder.id);
+        }
+        updateAssignLabels();
+        renderAssignFolderList();
+        populateCreateSelectors();
+    });
+    assignFolderList.appendChild(createBtn);
+
+    // 2. Existující složky
+    allFolders.forEach(folder => {
+        const selected = assignDraftFolderIds.includes(folder.id);
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `modern-picker-item${selected ? ' is-selected' : ''}`;
+        item.innerHTML = `<span>${escapeHtml(folder.name)}</span>`;
+        item.addEventListener('click', () => {
+            if (assignDraftFolderIds.includes(folder.id)) {
+                assignDraftFolderIds = assignDraftFolderIds.filter(id => id !== folder.id);
+            } else {
+                assignDraftFolderIds.push(folder.id);
+            }
+            updateAssignLabels();
+            renderAssignFolderList();
+        });
+        assignFolderList.appendChild(item);
+    });
+}
+
+btnAssignToggleTb?.addEventListener('click', () => {
+    const isHidden = assignTbPanel.classList.toggle('hidden');
+    btnAssignToggleTb.setAttribute('aria-expanded', String(!isHidden));
+});
+
+btnAssignToggleFolder?.addEventListener('click', () => {
+    const isHidden = assignFolderPanel.classList.toggle('hidden');
+    btnAssignToggleFolder.setAttribute('aria-expanded', String(!isHidden));
+});
+
+document.getElementById('btn-set-assign-folder')?.addEventListener('click', () => {
     if (!currentSet) return;
     if (isViewingExternalSet || isHubFilteredSession) {
         openFilteredSaveModal();
         return;
     }
-    renderAssignTextbookSelector();
-    renderFolderAssignList();
-    folderAssignModal.classList.remove('hidden');
+    assignDraftTextbookId = currentSet.textbookId || '';
+    assignDraftFolderIds = Array.isArray(currentSet.folderIds) ? [...currentSet.folderIds] : [];
+
+    assignTbPanel?.classList.add('hidden');
+    assignFolderPanel?.classList.add('hidden');
+    btnAssignToggleTb?.setAttribute('aria-expanded', 'false');
+    btnAssignToggleFolder?.setAttribute('aria-expanded', 'false');
+
+    updateAssignLabels();
+    renderAssignTextbookList();
+    renderAssignFolderList();
+    folderAssignModal?.classList.remove('hidden');
 });
 
-document.getElementById('btn-create-folder-modal').addEventListener('click', () => {
-    const input = document.getElementById('input-new-folder-modal');
-    const name = input.value.trim();
-    if (!name) return;
-    const newFolder = { id: 'folder-' + Date.now(), name, lastOpened: Date.now() };
-    allFolders.unshift(newFolder);
-    saveFolders(allFolders);
-    if (!Array.isArray(currentSet.folderIds)) currentSet.folderIds = [];
-    if (!currentSet.folderIds.includes(newFolder.id)) currentSet.folderIds.push(newFolder.id);
-    saveSets(allSets);
-    input.value = '';
-    renderFolderAssignList();
+document.getElementById('btn-close-folder-assign')?.addEventListener('click', () => {
+    folderAssignModal?.classList.add('hidden');
 });
 
-document.getElementById('btn-close-folder-assign').addEventListener('click', () => folderAssignModal.classList.add('hidden'));
-document.getElementById('btn-save-folder-assign').addEventListener('click', () => {
+document.getElementById('btn-save-folder-assign')?.addEventListener('click', () => {
     if (currentSet) {
-        const selectedTbId = assignTextbookSelect ? assignTextbookSelect.value : '';
-        currentSet.textbookId = selectedTbId;
-        currentSet.lessonLabel = selectedTbId && assignLessonInput ? assignLessonInput.value.trim() : '';
-
-        const checkedBoxes = document.querySelectorAll('#folder-assign-list input[type="checkbox"]:checked');
-        currentSet.folderIds = Array.from(checkedBoxes).map(cb => cb.value);
-
+        currentSet.textbookId = assignDraftTextbookId || '';
+        currentSet.lessonLabel = '';
+        currentSet.folderIds = [...assignDraftFolderIds];
         saveSets(allSets);
         renderStudyView();
         showToast('Zařazení sady uloženo.');
     }
-    folderAssignModal.classList.add('hidden');
+    folderAssignModal?.classList.add('hidden');
 });
 
 document.getElementById('btn-set-duplicate').addEventListener('click', () => {
