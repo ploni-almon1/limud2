@@ -2701,7 +2701,7 @@ document.getElementById('btn-quick-new-folder').addEventListener('click', () => 
 const btnCopyPrompt = document.getElementById('btn-copy-prompt');
 if (btnCopyPrompt) {
     btnCopyPrompt.addEventListener('click', async () => {
-        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad | slovní druh | binjan (u slovesa uveď binjan např. Pa\'al, Pi\'el, Hitpa\'el, Hif\'il, Nif\'al, Pu\'al, Huf\'al; u ostatních slovních druhů nech binjan prázdný). Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
+        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Pokud obsahuje nevokalizovanou formu i vokalizovanou, zachoveh beze změny obě. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad | slovní druh | binjan (u slovesa uveď binjan např. Pa\'al, Pi\'el, Hitpa\'el, Hif\'il, Nif\'al, Pu\'al, Huf\'al; u ostatních slovních druhů nech binjan prázdný). Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
         try {
             await navigator.clipboard.writeText(promptText);
             const btnSpan = btnCopyPrompt.querySelector('span');
