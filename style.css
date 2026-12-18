@@ -2669,45 +2669,36 @@ body {
     color: var(--primary);
 }
 
-/* === VEŘEJNÝ PROFIL UŽIVATELE === */
-.pub-profile-top-row {
+/* === VEŘEJNÝ PROFIL UŽIVATELE (#view-public-user) === */
+#view-public-user .pub-top-bar,
+#view-public-user .pub-profile-top-row {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 10px;
     margin-bottom: 14px;
 }
 
-.pub-back-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: none;
+#view-public-user .pub-hero,
+#view-public-user .pub-profile-hero {
     background: var(--bg-card);
-    color: var(--text-main);
-    box-shadow: var(--shadow-card);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-}
-
-.pub-profile-hero {
-    background: var(--bg-card);
-    border-radius: 22px;
+    border-radius: var(--radius-card);
     padding: 20px;
     box-shadow: var(--shadow-card);
-    margin-bottom: 18px;
+    margin-bottom: 16px;
 }
 
-.pub-hero-head {
+#view-public-user .pub-hero-main,
+#view-public-user .pub-hero-head {
     display: flex;
     align-items: center;
     gap: 16px;
+    flex-wrap: wrap;
 }
 
-.pub-avatar {
-    width: 68px;
-    height: 68px;
+#view-public-user .pub-avatar {
+    width: 72px;
+    height: 72px;
     border-radius: 50%;
     background: var(--primary);
     color: #FFFFFF;
@@ -2721,19 +2712,19 @@ body {
     flex-shrink: 0;
 }
 
-.pub-avatar img {
+#view-public-user .pub-avatar img {
     width: 100%;
     height: 100%;
     object-fit: cover;
     display: block;
 }
 
-.pub-hero-info {
+#view-public-user .pub-hero-info {
     min-width: 0;
     flex: 1;
 }
 
-.pub-name-row {
+#view-public-user .pub-name-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2741,109 +2732,162 @@ body {
     flex-wrap: wrap;
 }
 
-.pub-name {
+#view-public-user .pub-name {
     font-size: 22px;
     font-weight: 700;
     color: var(--text-main);
     margin: 0;
 }
 
-.pub-follow-btn {
-    border: none;
-    border-radius: 999px;
-    padding: 8px 18px;
-    font-size: 13.5px;
-    font-weight: 700;
-    cursor: pointer;
-    background: var(--primary);
-    color: #FFFFFF;
-    transition: all 0.15s ease;
-    box-shadow: 0 4px 12px rgba(58, 36, 220, 0.2);
+#view-public-user .pub-actions-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
-.pub-follow-btn.is-following {
-    background: var(--bg-subtle);
-    color: var(--text-main);
-    border: 1px solid var(--border);
-    box-shadow: none;
-}
-
-.pub-badges-row {
+#view-public-user .pub-badges,
+#view-public-user .pub-badges-row {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
     margin-top: 8px;
 }
 
-.pub-badge {
+#view-public-user .pub-badge {
     display: inline-flex;
     align-items: center;
     padding: 3px 10px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.01em;
+    background: var(--primary-soft);
+    color: var(--primary);
 }
 
-.pub-badge-student {
+#view-public-user .pub-badge-student {
     background: #dbeafe;
     color: #1d4ed8;
 }
 
-.pub-badge-teacher {
+#view-public-user .pub-badge-teacher {
     background: #dcfce7;
     color: #15803d;
 }
 
-.pub-badge-developer {
+#view-public-user .pub-badge-developer {
     background: #f3e8ff;
     color: #7e22ce;
 }
 
-.pub-stats-row {
+#view-public-user .pub-btn-follow,
+#view-public-user .pub-follow-btn,
+#view-public-user .pub-btn-requests,
+#view-public-user .pub-requests-btn {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 8px 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    background: var(--bg-card);
+    color: var(--text-main);
+    box-shadow: var(--shadow-card);
+    transition: all 0.15s ease;
+}
+
+#view-public-user .pub-btn-follow:not(.is-following),
+#view-public-user .pub-follow-btn:not(.is-following) {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFFFFF;
+}
+
+#view-public-user .pub-btn-follow:hover,
+#view-public-user .pub-follow-btn:hover,
+#view-public-user .pub-btn-requests:hover,
+#view-public-user .pub-requests-btn:hover {
+    background: var(--bg-subtle);
+}
+
+#view-public-user .pub-btn-follow:not(.is-following):hover,
+#view-public-user .pub-follow-btn:not(.is-following):hover {
+    background: var(--primary-hover);
+}
+
+#view-public-user .pub-btn-close,
+#view-public-user .pub-back-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-card);
+    color: var(--text-main);
+    box-shadow: var(--shadow-card);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+#view-public-user .pub-btn-close:hover,
+#view-public-user .pub-back-btn:hover {
+    background: var(--bg-subtle);
+}
+
+#view-public-user .pub-stats,
+#view-public-user .pub-stats-row {
     display: flex;
     align-items: center;
-    gap: 18px;
+    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 14px;
     padding-top: 14px;
     border-top: 1px solid var(--border);
 }
 
-.pub-stat-btn {
-    background: none;
-    border: none;
-    padding: 0;
+#view-public-user .pub-stat-btn {
+    background: var(--bg-subtle);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    padding: 7px 13px;
     font-family: inherit;
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--text-muted);
     cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
 }
 
-.pub-stat-btn strong {
+#view-public-user .pub-stat-btn strong {
     color: var(--text-main);
     font-weight: 700;
 }
 
-.pub-stat-btn:hover strong {
-    color: var(--primary);
+#view-public-user .pub-stat-btn:hover {
+    border-color: var(--border);
+    color: var(--text-main);
 }
 
-.pub-tabs-bar {
+#view-public-user .pub-tabs,
+#view-public-user .pub-tabs-bar {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
     background: var(--bg-card);
     padding: 5px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     box-shadow: var(--shadow-card);
     margin-bottom: 16px;
 }
 
-.pub-tab-btn {
+#view-public-user .pub-tab,
+#view-public-user .pub-tab-btn {
     border: none;
     background: transparent;
     padding: 10px 8px;
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     font-size: 13.5px;
     font-weight: 600;
     color: var(--text-muted);
@@ -2851,36 +2895,98 @@ body {
     transition: all 0.15s ease;
 }
 
-.pub-tab-btn.active {
+#view-public-user .pub-tab.active,
+#view-public-user .pub-tab-btn.active {
     background: var(--primary);
     color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(58, 36, 220, 0.22);
 }
 
-.pub-content-list {
+#view-public-user .pub-tab-content,
+#view-public-user .pub-content-list {
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
 
-.pub-follow-panel {
-    background: var(--bg-card);
-    border-radius: 20px;
-    padding: 16px;
-    box-shadow: var(--shadow-card);
+/* Modální okno seznamů sledování / žádostí */
+#follow-list-modal .modal-card {
+    max-width: 460px;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
 }
 
-.pub-follow-panel-head {
+#follow-list-modal-body {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+}
+
+.follow-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 12px;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--bg-subtle);
 }
 
-.pub-follow-panel-title {
-    font-size: 15px;
+.follow-row-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+    text-align: left;
+    min-width: 0;
+    flex: 1;
+}
+
+.follow-row-user:hover {
+    color: var(--primary);
+}
+
+.follow-row-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1.5px solid var(--primary);
+    font-size: 14px;
     font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
 }
 
+.follow-row-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.follow-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+/* Fotka / ořez profilu */
 .file-picker-box {
     display: flex;
     align-items: center;

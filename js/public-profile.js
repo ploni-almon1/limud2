@@ -9,6 +9,13 @@
         }[m]));
     }
 
+    const SVG_ICONS = {
+        set: `<svg class="icon" viewBox="0 0 24 24"><path d="M12.65 7.65a2 2 0 0 1 2.629-1.046l5.51 2.374a2 2 0 0 1 1.046 2.628l-3.957 9.184a2 2 0 0 1-2.628 1.046l-5.51-2.374a2 2 0 0 1-1.046-2.628z"/><path d="M18 7.777V4a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v10a2 2 0 0 0 1.137 1.805"/><path d="m8 4.389-4.364.809a2 2 0 0 0-1.602 2.33l1.822 9.833a2 2 0 0 0 2.331 1.602l2.542-.47"/></svg>`,
+        folder: `<svg class="icon" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`,
+        textbook: `<svg class="icon" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
+        chevron: `<svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>`
+    };
+
     function createPublicProfileController(options) {
         const {
             db: initialDb,
@@ -48,6 +55,16 @@
         const listModalTitleEl = document.getElementById('follow-list-modal-title');
         const listModalBodyEl = document.getElementById('follow-list-modal-body');
 
+        function ensureFollowService() {
+            if (!db && global.firebase && global.firebase.apps && global.firebase.apps.length && typeof global.firebase.firestore === 'function') {
+                db = global.firebase.firestore();
+            }
+            if (!followService && global.LimudFollow) {
+                followService = global.LimudFollow.createFollowService(db);
+            }
+            return followService;
+        }
+
         function setDb(nextDb) {
             db = nextDb || null;
             followService = global.LimudFollow ? global.LimudFollow.createFollowService(db) : null;
@@ -69,30 +86,32 @@
                 norm.map(k => {
                     const meta = BADGE_META[k];
                     const label = meta ? meta.label : k;
-                    return `<span class="pub-badge">${escapeHtml(label)}</span>`;
+                    return `<span class="pub-badge pub-badge-${escapeHtml(k)}">${escapeHtml(label)}</span>`;
                 }).join('')
             }</div>`;
         }
 
+        function isCurrentUsersProfile(profile) {
+            const me = getCurrentUser ? getCurrentUser() : null;
+            return !!(me && me.uid && profile && profile.uid === me.uid);
+        }
+
         function getProfileItems(profile, tab) {
-            const sets = Array.isArray(profile.sets) ? profile.sets : [];
-            const textbooks = Array.isArray(profile.textbooks) ? profile.textbooks : [];
-            const folders = Array.isArray(profile.folders) ? profile.folders : [];
-            const isMe = !!(getCurrentUser && getCurrentUser()?.uid && profile.uid === getCurrentUser().uid);
+            const isMe = isCurrentUsersProfile(profile);
+            const profileSets = Array.isArray(profile.sets) ? profile.sets : [];
+            const profileTextbooks = Array.isArray(profile.textbooks) ? profile.textbooks : [];
+            const profileFolders = Array.isArray(profile.folders) ? profile.folders : [];
 
             if (tab === 'textbooks') {
-                if (textbooks.length > 0) return textbooks;
                 if (isMe && typeof getAllTextbooks === 'function') return getAllTextbooks();
-                return [];
+                return profileTextbooks;
             }
             if (tab === 'folders') {
-                if (folders.length > 0) return folders;
                 if (isMe && typeof getAllFolders === 'function') return getAllFolders();
-                return [];
+                return profileFolders;
             }
-            if (sets.length > 0) return sets;
             if (isMe && typeof getAllSets === 'function') return getAllSets();
-            return [];
+            return profileSets;
         }
 
         function renderFollowButton() {
@@ -100,12 +119,14 @@
             if (!btn || !activeProfile) return;
 
             const me = getCurrentUser ? getCurrentUser() : null;
-            if (!me || !followService || followStatus === 'self') {
+            const service = ensureFollowService();
+            if (!me || !service || followStatus === 'self' || isCurrentUsersProfile(activeProfile)) {
                 btn.classList.add('hidden');
                 return;
             }
             btn.classList.remove('hidden');
             btn.dataset.status = followStatus;
+            btn.classList.toggle('is-following', followStatus === 'following' || followStatus === 'requested');
 
             if (followStatus === 'following') btn.textContent = 'Sleduji';
             else if (followStatus === 'requested') btn.textContent = 'Žádost odeslána';
@@ -117,7 +138,7 @@
             if (!container || !activeProfile) return;
 
             const items = getProfileItems(activeProfile, activeTab);
-            const allProfileSets = Array.isArray(activeProfile.sets) ? activeProfile.sets : [];
+            const allProfileSets = getProfileItems(activeProfile, 'sets');
             container.innerHTML = '';
 
             if (!items.length) {
@@ -133,13 +154,13 @@
                     const count = allProfileSets.filter(s => String(s.textbookId || '') === String(item.id)).length;
                     card.innerHTML = `
                         <div class="set-card-left">
-                            <div class="textbook-icon-box">📘</div>
+                            <div class="textbook-icon-box">${SVG_ICONS.textbook}</div>
                             <div class="set-card-info">
                                 <h3>${escapeHtml(item.title)}</h3>
                                 <div class="set-card-meta"><span>${count} sad</span></div>
                             </div>
                         </div>
-                        <span>›</span>
+                        ${SVG_ICONS.chevron}
                     `;
                     card.addEventListener('click', () => onOpenTextbook?.(item.id, activeProfile));
                 } else if (activeTab === 'folders') {
@@ -148,26 +169,26 @@
                     ).length;
                     card.innerHTML = `
                         <div class="set-card-left">
-                            <div class="folder-icon-box">📁</div>
+                            <div class="folder-icon-box">${SVG_ICONS.folder}</div>
                             <div class="set-card-info">
                                 <h3>${escapeHtml(item.name)}</h3>
                                 <div class="set-card-meta"><span>${count} sad</span></div>
                             </div>
                         </div>
-                        <span>›</span>
+                        ${SVG_ICONS.chevron}
                     `;
                     card.addEventListener('click', () => onOpenFolder?.(item.id, activeProfile));
                 } else {
                     const cardsCount = Array.isArray(item.cards) ? item.cards.length : 0;
                     card.innerHTML = `
                         <div class="set-card-left">
-                            <div class="set-icon-box">🃏</div>
+                            <div class="set-icon-box">${SVG_ICONS.set}</div>
                             <div class="set-card-info">
                                 <h3>${escapeHtml(item.title)}</h3>
                                 <div class="set-card-meta"><span>${cardsCount} slovíček</span></div>
                             </div>
                         </div>
-                        <span>›</span>
+                        ${SVG_ICONS.chevron}
                     `;
                     card.addEventListener('click', () => onOpenSet?.(item, activeProfile));
                 }
@@ -196,9 +217,8 @@
             if (followingEl) followingEl.textContent = String(counts.followingCount);
 
             const reqBtn = document.getElementById('pub-btn-requests');
-            const me = getCurrentUser ? getCurrentUser() : null;
             if (reqBtn) {
-                const isMe = !!(me && activeProfile.uid === me.uid);
+                const isMe = isCurrentUsersProfile(activeProfile);
                 reqBtn.classList.toggle('hidden', !isMe);
                 reqBtn.textContent = `Žádosti (${counts.pendingCount})`;
             }
@@ -208,7 +228,7 @@
         }
 
         async function hydrateProfileFromFirestoreIfNeeded(profile) {
-            if (!db || !profile || !profile.uid) return profile;
+            if (!db || !profile || !profile.uid || isCurrentUsersProfile(profile)) return profile;
             const hasAnyContent =
                 (Array.isArray(profile.sets) && profile.sets.length > 0) ||
                 (Array.isArray(profile.textbooks) && profile.textbooks.length > 0) ||
@@ -244,7 +264,7 @@
                 badges: normalizeBadges(profileData.badges)
             };
             activeTab = preferredTab;
-            followStatus = 'none';
+            followStatus = isCurrentUsersProfile(activeProfile) ? 'self' : 'none';
             counts = { followersCount: 0, followingCount: 0, pendingCount: 0 };
 
             document.querySelectorAll('#view-public-user .pub-tab').forEach(btn => {
@@ -261,12 +281,13 @@
             renderHeader();
 
             const me = getCurrentUser ? getCurrentUser() : null;
-            if (!followService || !activeProfile.uid) return;
+            const service = ensureFollowService();
+            if (!service || !activeProfile.uid) return;
 
             try {
                 const [state, relCounts] = await Promise.all([
-                    followService.getFollowState(me?.uid, activeProfile.uid),
-                    followService.getRelationCounts(activeProfile.uid)
+                    service.getFollowState(me?.uid, activeProfile.uid),
+                    service.getRelationCounts(activeProfile.uid)
                 ]);
                 followStatus = state.status;
                 counts = relCounts;
@@ -338,15 +359,16 @@
                     : (kind === 'following' ? 'Sleduji' : 'Sledující');
             }
 
-            if (!followService) {
+            const service = ensureFollowService();
+            if (!service) {
                 listModalBodyEl.innerHTML = '<div class="empty-state">Sledování není dostupné.</div>';
                 return;
             }
 
             try {
                 const rows = isOwnRequests
-                    ? await followService.listIncomingRequests(activeProfile.uid)
-                    : await followService.listRelations(activeProfile.uid, kind);
+                    ? await service.listIncomingRequests(activeProfile.uid)
+                    : await service.listRelations(activeProfile.uid, kind);
 
                 if (!rows.length) {
                     listModalBodyEl.innerHTML = '<div class="empty-state">Zatím tu nikdo není.</div>';
@@ -381,7 +403,7 @@
                         approveBtn.textContent = 'Schválit';
                         approveBtn.addEventListener('click', async () => {
                             try {
-                                await followService.approveFollowRequest(me, row);
+                                await service.approveFollowRequest(me, row);
                                 onToast?.('Žádost schválena.');
                                 await openProfile(activeProfile, activeTab);
                                 await openRelationModal('requests');
@@ -397,7 +419,7 @@
                         declineBtn.textContent = 'Odmítnout';
                         declineBtn.addEventListener('click', async () => {
                             try {
-                                await followService.declineFollowRequest(me.uid, uid);
+                                await service.declineFollowRequest(me.uid, uid);
                                 onToast?.('Žádost odmítnuta.');
                                 await openProfile(activeProfile, activeTab);
                                 await openRelationModal('requests');
@@ -430,19 +452,20 @@
                 onToast?.('Pro sledování se musíš přihlásit.');
                 return;
             }
-            if (!activeProfile || !followService || me.uid === activeProfile.uid) return;
+            const service = ensureFollowService();
+            if (!activeProfile || !service || me.uid === activeProfile.uid) return;
 
             try {
                 if (followStatus === 'none') {
-                    await followService.sendFollowRequest(me, activeProfile.uid);
+                    await service.sendFollowRequest(me, activeProfile.uid);
                     followStatus = 'requested';
                     onToast?.('Žádost o sledování odeslána.');
                 } else if (followStatus === 'requested') {
-                    await followService.cancelFollowRequest(me.uid, activeProfile.uid);
+                    await service.cancelFollowRequest(me.uid, activeProfile.uid);
                     followStatus = 'none';
                     onToast?.('Žádost zrušena.');
                 } else if (followStatus === 'following') {
-                    await followService.unfollowUser(me.uid, activeProfile.uid);
+                    await service.unfollowUser(me.uid, activeProfile.uid);
                     followStatus = 'none';
                     counts.followersCount = Math.max(0, counts.followersCount - 1);
                     onToast?.('Přestal jsi uživatele sledovat.');
