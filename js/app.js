@@ -282,6 +282,46 @@ function syncOwnSetsAuthorName(previousName = '') {
     }
 }
 
+// Staré sady nemají authorUid, jen uložené jméno autora (často moje dřívější přezdívka).
+// Když takové jméno dnes nepatří žádnému jinému uživateli, je to moje sada → doplníme uid
+// a aktuální jméno. Patří-li jinému uživateli, doplníme jeho uid (jméno se pak taky samo aktualizuje).
+let legacyAuthorMigrationRunning = false;
+async function migrateLegacyAuthors() {
+    if (!currentUser || !db || !navigator.onLine || legacyAuthorMigrationRunning) return;
+    const names = new Set();
+    allSets.forEach(s => {
+        if (!s.authorUid && s.author && s.author !== 'Já' && s.author !== currentUserName) names.add(s.author);
+    });
+    if (!names.size) return;
+
+    legacyAuthorMigrationRunning = true;
+    try {
+        const resolved = {};
+        for (const name of names) {
+            const snap = await db.collection('users').where('displayName', '==', name).limit(3).get();
+            const other = snap.docs.find(d => d.id !== currentUser.uid);
+            resolved[name] = other ? other.id : currentUser.uid;
+        }
+        let changed = false;
+        allSets.forEach(s => {
+            if (s.authorUid || !(s.author in resolved)) return;
+            const uid = resolved[s.author];
+            s.authorUid = uid;
+            if (uid === currentUser.uid) s.author = currentUserName;
+            changed = true;
+        });
+        if (changed) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
+            scheduleCloudSync();
+            refreshActiveViewAfterSync();
+        }
+    } catch (err) {
+        console.error('Migrace autorů sad selhala:', err);
+    } finally {
+        legacyAuthorMigrationRunning = false;
+    }
+}
+
 function loadSets() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
@@ -775,6 +815,13 @@ document.getElementById('btn-remove-profile-photo')?.addEventListener('click', (
     if (photoCropBox) photoCropBox.classList.add('hidden');
     showToast('Fotka bude po uložení odstraněna.');
 });
+function updateProfileSaveReady() {
+    const btn = document.getElementById('btn-save-edit-profile');
+    if (btn && editProfileNameInput) btn.disabled = !editProfileNameInput.value.trim();
+}
+editProfileNameInput?.addEventListener('input', updateProfileSaveReady);
+document.getElementById('btn-open-edit-profile')?.addEventListener('click', () => setTimeout(updateProfileSaveReady, 0));
+
 document.getElementById('btn-save-edit-profile')?.addEventListener('click', async () => {
     const newName = editProfileNameInput ? editProfileNameInput.value.trim() : '';
     if (!newName) {
@@ -1185,6 +1232,7 @@ if (auth) {
                     localStorage.setItem(TEXTBOOKS_STORAGE_KEY, JSON.stringify(allTextbooks));
                     updateProfileUI(user);
                     refreshActiveViewAfterSync();
+                    migrateLegacyAuthors();
 
                     if (!data.displayName) {
                         docRef.set({ uid: user.uid, displayName: fallbackName, email: user.email || '' }, { merge: true }).catch(() => {});
@@ -1255,58 +1303,73 @@ function closeCreateSheet() {
     syncNavHighlight();
 }
 
-function openEntityCreateSheet(kind) {
-    entitySheetKind = kind === 'folder' ? 'folder' : 'textbook';
+let entitySheetSubmit = null;
+const entitySheetConfirmBtn = document.getElementById('btn-entity-sheet-confirm');
+
+function updateEntitySheetReady() {
+    const ready = !!(entitySheetInput && entitySheetInput.value.trim());
+    if (!entitySheetConfirmBtn) return;
+    entitySheetConfirmBtn.disabled = !ready;
+    entitySheetConfirmBtn.classList.toggle('is-ready', ready);
+}
+
+// Obecný dialog pro zadání názvu (vytvoření i přejmenování)
+function openNameSheet({ heading, placeholder, iconHtml, value = '', onSubmit }) {
     closeCreateSheet();
     if (!entitySheetBackdrop) return;
-
-    if (entitySheetKind === 'folder') {
-        entitySheetHeading.textContent = 'Nová složka';
-        entitySheetInput.placeholder = 'Název složky';
-        entitySheetIcon.innerHTML = FOLDER_OUTLINE_ICON;
-    } else {
-        entitySheetHeading.textContent = 'Nová učebnice';
-        entitySheetInput.placeholder = 'Název učebnice';
-        entitySheetIcon.innerHTML = TEXTBOOK_OUTLINE_ICON;
-    }
-
-    entitySheetInput.value = '';
+    entitySheetHeading.textContent = heading;
+    entitySheetInput.placeholder = placeholder;
+    entitySheetIcon.innerHTML = iconHtml;
+    entitySheetInput.value = value;
+    entitySheetSubmit = onSubmit;
+    updateEntitySheetReady();
     entitySheetBackdrop.classList.remove('hidden');
-    setTimeout(() => entitySheetInput.focus(), 30);
+    setTimeout(() => {
+        entitySheetInput.focus();
+        entitySheetInput.select();
+    }, 30);
+}
+
+function openEntityCreateSheet(kind) {
+    entitySheetKind = kind === 'folder' ? 'folder' : 'textbook';
+    const isFolder = entitySheetKind === 'folder';
+    openNameSheet({
+        heading: isFolder ? 'Nová složka' : 'Nová učebnice',
+        placeholder: isFolder ? 'Název složky' : 'Název učebnice',
+        iconHtml: isFolder ? FOLDER_OUTLINE_ICON : TEXTBOOK_OUTLINE_ICON,
+        onSubmit: (val) => {
+            if (isFolder) {
+                allFolders.unshift({ id: 'folder-' + Date.now(), name: val, lastOpened: Date.now() });
+                saveFolders(allFolders);
+                showToast('Složka vytvořena.');
+            } else {
+                allTextbooks.unshift({ id: 'tb-' + Date.now(), title: val, lastOpened: Date.now() });
+                saveTextbooks(allTextbooks);
+                showToast('Učebnice vytvořena.');
+            }
+            populateCreateSelectors();
+            const activeView = document.querySelector('.view.active');
+            if (activeView && activeView.id === 'view-knihovna') {
+                renderLibrary(document.getElementById('search-library').value);
+            } else if (activeView && activeView.id === 'view-uceni-hub') {
+                renderStudyHub();
+            }
+        }
+    });
 }
 
 function closeEntityCreateSheet() {
     if (!entitySheetBackdrop) return;
     entitySheetBackdrop.classList.add('hidden');
+    entitySheetSubmit = null;
 }
 
 function confirmEntityCreateSheet() {
     const val = entitySheetInput ? entitySheetInput.value.trim() : '';
-    if (!val) {
-        showToast(entitySheetKind === 'folder' ? 'Zadej název složky.' : 'Zadej název učebnice.');
-        if (entitySheetInput) entitySheetInput.focus();
-        return;
-    }
-
-    if (entitySheetKind === 'folder') {
-        allFolders.unshift({ id: 'folder-' + Date.now(), name: val, lastOpened: Date.now() });
-        saveFolders(allFolders);
-        closeEntityCreateSheet();
-        showToast('Složka vytvořena.');
-    } else {
-        allTextbooks.unshift({ id: 'tb-' + Date.now(), title: val, lastOpened: Date.now() });
-        saveTextbooks(allTextbooks);
-        closeEntityCreateSheet();
-        showToast('Učebnice vytvořena.');
-    }
-
-    populateCreateSelectors();
-    const activeView = document.querySelector('.view.active');
-    if (activeView && activeView.id === 'view-knihovna') {
-        renderLibrary(document.getElementById('search-library').value);
-    } else if (activeView && activeView.id === 'view-uceni-hub') {
-        renderStudyHub();
-    }
+    if (!val) return; // bez názvu nejde potvrdit
+    const submit = entitySheetSubmit;
+    closeEntityCreateSheet();
+    if (submit) submit(val);
 }
 
 if (btnNavCreateSheet) {
@@ -1341,6 +1404,7 @@ document.getElementById('btn-sheet-new-textbook').addEventListener('click', () =
 document.getElementById('btn-entity-sheet-cancel').addEventListener('click', closeEntityCreateSheet);
 document.getElementById('btn-entity-sheet-confirm').addEventListener('click', confirmEntityCreateSheet);
 if (entitySheetInput) {
+    entitySheetInput.addEventListener('input', updateEntitySheetReady);
     entitySheetInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -2229,12 +2293,19 @@ document.getElementById('btn-textbook-back').addEventListener('click', () => {
 
 document.getElementById('btn-textbook-rename').addEventListener('click', () => {
     if (!currentTextbook) return;
-    const newTitle = prompt('Nový název učebnice:', currentTextbook.title);
-    if (!newTitle || !newTitle.trim()) return;
-    currentTextbook.title = newTitle.trim();
-    saveTextbooks(allTextbooks);
-    document.getElementById('textbook-detail-title').textContent = currentTextbook.title;
-    showToast('Učebnice přejmenována.');
+    openNameSheet({
+        heading: 'Přejmenovat učebnici',
+        placeholder: 'Název učebnice',
+        iconHtml: TEXTBOOK_OUTLINE_ICON,
+        value: currentTextbook.title,
+        onSubmit: (newTitle) => {
+            if (!currentTextbook) return;
+            currentTextbook.title = newTitle;
+            saveTextbooks(allTextbooks);
+            document.getElementById('textbook-detail-title').textContent = currentTextbook.title;
+            showToast('Učebnice přejmenována.');
+        }
+    });
 });
 
 document.getElementById('btn-textbook-delete').addEventListener('click', () => {
@@ -2294,12 +2365,19 @@ document.getElementById('btn-folder-back').addEventListener('click', () => {
 
 document.getElementById('btn-folder-rename').addEventListener('click', () => {
     if (!currentFolder) return;
-    const newName = prompt('Nový název složky:', currentFolder.name);
-    if (!newName || !newName.trim()) return;
-    currentFolder.name = newName.trim();
-    saveFolders(allFolders);
-    document.getElementById('folder-detail-title').textContent = currentFolder.name;
-    showToast('Složka přejmenována.');
+    openNameSheet({
+        heading: 'Přejmenovat složku',
+        placeholder: 'Název složky',
+        iconHtml: FOLDER_OUTLINE_ICON,
+        value: currentFolder.name,
+        onSubmit: (newName) => {
+            if (!currentFolder) return;
+            currentFolder.name = newName;
+            saveFolders(allFolders);
+            document.getElementById('folder-detail-title').textContent = currentFolder.name;
+            showToast('Složka přejmenována.');
+        }
+    });
 });
 
 document.getElementById('btn-folder-delete').addEventListener('click', () => {
@@ -2701,7 +2779,7 @@ document.getElementById('btn-quick-new-folder').addEventListener('click', () => 
 const btnCopyPrompt = document.getElementById('btn-copy-prompt');
 if (btnCopyPrompt) {
     btnCopyPrompt.addEventListener('click', async () => {
-        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Pokud obsahuje nevokalizovanou formu i vokalizovanou, zachoveh beze změny obě. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad | slovní druh | binjan (u slovesa uveď binjan např. Pa\'al, Pi\'el, Hitpa\'el, Hif\'il, Nif\'al, Pu\'al, Huf\'al; u ostatních slovních druhů nech binjan prázdný). Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
+        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad | slovní druh | binjan (u slovesa uveď binjan např. Pa\'al, Pi\'el, Hitpa\'el, Hif\'il, Nif\'al, Pu\'al, Huf\'al; u ostatních slovních druhů nech binjan prázdný). Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
         try {
             await navigator.clipboard.writeText(promptText);
             const btnSpan = btnCopyPrompt.querySelector('span');
@@ -2967,7 +3045,8 @@ btnSaveSet?.addEventListener('click', () => {
 
     if (!title) {
         showToast('Zadej prosím název sady.');
-        setTitleInput?.focus();
+        setTitleInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => setTitleInput?.focus({ preventScroll: true }), 350);
         return;
     }
 
@@ -3257,6 +3336,21 @@ async function openAuthorProfileByName(authorName, authorUid = '', fallbackSet =
 
     if (found) {
         openPublicUserProfile(found);
+        return;
+    }
+
+    // sada leží v mé vlastní knihovně a autora nelze určit → je moje
+    if (!authorUid && !fallbackSet && !isViewingExternalSet && currentSet && allSets.some(s => s.id === currentSet.id)) {
+        openPublicUserProfile({
+            uid: currentUser ? currentUser.uid : 'me',
+            displayName: currentUserName,
+            email: currentUser ? (currentUser.email || '') : '',
+            photoURL: currentUserPhoto || '',
+            badges: currentUserBadges,
+            sets: allSets,
+            textbooks: allTextbooks,
+            folders: allFolders
+        });
         return;
     }
 
@@ -3944,15 +4038,20 @@ function renderAssignTextbookList() {
     createBtn.className = 'modern-picker-item is-create';
     createBtn.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Vytvořit novou učebnici</span>`;
     createBtn.addEventListener('click', () => {
-        const name = prompt('Název nové učebnice:');
-        if (!name || !name.trim()) return;
-        const newTb = { id: 'tb-' + Date.now(), title: name.trim(), lastOpened: Date.now() };
-        allTextbooks.unshift(newTb);
-        saveTextbooks(allTextbooks);
-        assignDraftTextbookId = newTb.id;
-        updateAssignLabels();
-        renderAssignTextbookList();
-        populateCreateSelectors();
+        openNameSheet({
+            heading: 'Nová učebnice',
+            placeholder: 'Název učebnice',
+            iconHtml: TEXTBOOK_OUTLINE_ICON,
+            onSubmit: (name) => {
+                const newTb = { id: 'tb-' + Date.now(), title: name, lastOpened: Date.now() };
+                allTextbooks.unshift(newTb);
+                saveTextbooks(allTextbooks);
+                assignDraftTextbookId = newTb.id;
+                updateAssignLabels();
+                renderAssignTextbookList();
+                populateCreateSelectors();
+            }
+        });
     });
     assignTbList.appendChild(createBtn);
 
@@ -3980,17 +4079,22 @@ function renderAssignFolderList() {
     createBtn.className = 'modern-picker-item is-create';
     createBtn.innerHTML = `<svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Vytvořit novou složku</span>`;
     createBtn.addEventListener('click', () => {
-        const name = prompt('Název nové složky:');
-        if (!name || !name.trim()) return;
-        const newFolder = { id: 'folder-' + Date.now(), name: name.trim(), lastOpened: Date.now() };
-        allFolders.unshift(newFolder);
-        saveFolders(allFolders);
-        if (!assignDraftFolderIds.includes(newFolder.id)) {
-            assignDraftFolderIds.push(newFolder.id);
-        }
-        updateAssignLabels();
-        renderAssignFolderList();
-        populateCreateSelectors();
+        openNameSheet({
+            heading: 'Nová složka',
+            placeholder: 'Název složky',
+            iconHtml: FOLDER_OUTLINE_ICON,
+            onSubmit: (name) => {
+                const newFolder = { id: 'folder-' + Date.now(), name, lastOpened: Date.now() };
+                allFolders.unshift(newFolder);
+                saveFolders(allFolders);
+                if (!assignDraftFolderIds.includes(newFolder.id)) {
+                    assignDraftFolderIds.push(newFolder.id);
+                }
+                updateAssignLabels();
+                renderAssignFolderList();
+                populateCreateSelectors();
+            }
+        });
     });
     assignFolderList.appendChild(createBtn);
 

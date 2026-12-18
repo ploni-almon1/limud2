@@ -1530,6 +1530,27 @@ body {
     background: var(--bg-subtle);
 }
 
+.entity-sheet-check-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.entity-sheet-check-btn:disabled:hover {
+    background: #FFFFFF;
+}
+
+.edit-save-btn:disabled {
+    background: var(--border);
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+/* Dialog pro pojmenování musí být nad okny (modal má z-index 260) */
+#entity-create-sheet-backdrop {
+    z-index: 300;
+}
+
 .entity-sheet-check-btn.is-ready,
 .entity-sheet-check-btn.is-confirmed,
 .entity-sheet-check-btn.is-active-click {
@@ -1540,16 +1561,22 @@ body {
 
 /* === DETAIL SADY / SLOŽKY / UČEBNICE === */
 .set-detail-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 14px;
+    position: relative;
+    display: block;
     margin-bottom: 18px;
 }
 
 .set-detail-left {
     min-width: 0;
-    flex: 1;
+    width: 100%;
+}
+
+/* ⋮ je v řádku se „Zpět“ a nezabírá místo názvu */
+.set-detail-header > .dropdown {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 5;
 }
 
 .detail-back-link {
@@ -1562,7 +1589,9 @@ body {
     font-size: 13.5px;
     font-weight: 600;
     cursor: pointer;
-    padding: 0 0 8px 0;
+    padding: 0;
+    min-height: 40px;
+    margin-bottom: 4px;
 }
 
 .detail-back-link:hover {
@@ -1648,8 +1677,8 @@ body {
 }
 
 .detail-dots-btn {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
     border: none;
     background: var(--bg-card);
@@ -2676,14 +2705,18 @@ body {
 /* === VEŘEJNÝ PROFIL UŽIVATELE (#view-public-user) === */
 #view-public-user .pub-profile-card {
     position: relative;
-    padding: 8px 2px 4px;
+    padding: 0 2px 4px;
     margin-bottom: 18px;
 }
 
+#view-public-user .pub-top-row {
+    display: flex;
+    justify-content: flex-end;
+    min-height: 36px;
+    margin-bottom: 6px;
+}
+
 #view-public-user .pub-btn-close {
-    position: absolute;
-    top: 0;
-    right: 0;
     width: 36px;
     height: 36px;
     border-radius: 50%;
@@ -2705,7 +2738,6 @@ body {
     display: flex;
     align-items: center;
     gap: 20px;
-    padding-right: 44px;
 }
 
 #view-public-user .pub-avatar {
@@ -2738,6 +2770,7 @@ body {
 }
 
 #view-public-user .pub-name {
+    text-align: left;
     font-size: 26px;
     font-weight: 700;
     line-height: 1.15;
@@ -3211,4 +3244,19 @@ body {
     .pos-checkbox-grid {
         grid-template-columns: 1fr;
     }
+}
+
+
+/* === PLOVOUCÍ TLAČÍTKO ULOŽIT SADU (vytváření / úprava) === */
+.creator-save-bar {
+    position: sticky;
+    bottom: 90px;
+    z-index: 120;
+    margin-top: 24px;
+    padding: 10px 0 4px;
+    background: linear-gradient(to top, var(--bg-app) 65%, rgba(238, 242, 249, 0));
+}
+
+.creator-save-bar .btn-primary {
+    width: 100%;
 }

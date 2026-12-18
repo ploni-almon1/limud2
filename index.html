@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#3A24DC">
     <title>Limud – Učení slovíček</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=20261218">
 </head>
 <body>
 
@@ -263,7 +263,9 @@
                 </div>
             </div>
 
-            <button type="button" id="btn-save-set" class="btn-primary full-width" style="margin-top: 24px;">Uložit sadu</button>
+            <div class="creator-save-bar">
+                <button type="button" id="btn-save-set" class="btn-primary full-width">Uložit sadu</button>
+            </div>
         </section>
 
         <!-- OBRAZOVKA 3: KNIHOVNA -->
@@ -359,21 +361,23 @@
         <!-- OBRAZOVKA 3D: VEŘEJNÝ PROFIL UŽIVATELE -->
         <section id="view-public-user" class="view">
             <div class="pub-profile-card">
-                <div class="pub-header">
-                    <div class="pub-avatar-col">
-                        <div id="pub-avatar" class="pub-avatar">U</div>
-                        <button id="pub-btn-follow" type="button" class="btn-primary btn-sm hidden">Sledovat</button>
-                    </div>
-
-                    <div class="pub-info-col">
-                        <h1 id="pub-name" class="pub-name">Jméno uživatele</h1>
-                        <div id="pub-badges-wrap" class="pub-badges"></div>
-                        <button id="pub-btn-requests" type="button" class="btn-secondary btn-sm hidden" style="margin-top: 8px;">Žádosti (0)</button>
-                    </div>
-
-                    <button id="pub-btn-close" type="button" class="close-btn" aria-label="Zavřít profil">
+                <div class="pub-top-row">
+                    <button id="pub-btn-close" type="button" class="pub-btn-close" aria-label="Zavřít profil">
                         <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                     </button>
+                </div>
+
+                <div class="pub-header">
+                    <div id="pub-avatar" class="pub-avatar">U</div>
+                    <div class="pub-info-col">
+                        <h1 id="pub-name" class="pub-name">Jméno uživatele</h1>
+                        <div id="pub-badges-wrap"></div>
+                    </div>
+                </div>
+
+                <div class="pub-actions-row">
+                    <button id="pub-btn-follow" type="button" class="pub-btn-follow hidden">Sledovat</button>
+                    <button id="pub-btn-requests" type="button" class="pub-btn-requests hidden">Žádosti (0)</button>
                 </div>
 
                 <div class="pub-stats">
@@ -943,8 +947,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
     <!-- APLIKAČNÍ SKRIPTY -->
-    <script src="js/follow-requests.js"></script>
-    <script src="js/public-profile.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/follow-requests.js?v=20261218"></script>
+    <script src="js/public-profile.js?v=20261218"></script>
+    <script src="js/app.js?v=20261218"></script>
 </body>
 </html>

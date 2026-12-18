@@ -51,6 +51,35 @@
         let counts = { followersCount: 0, followingCount: 0, pendingCount: 0 };
 
         const viewEl = document.getElementById('view-public-user');
+
+        // Hlavičku profilu si skládáme tady, aby vzhled nezávisel na starší verzi index.html v cache.
+        (function ensureHeaderMarkup() {
+            const card = viewEl && viewEl.querySelector('.pub-profile-card');
+            if (!card || card.querySelector('.pub-top-row')) return;
+            card.innerHTML = `
+                <div class="pub-top-row">
+                    <button id="pub-btn-close" type="button" class="pub-btn-close" aria-label="Zavřít profil">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+                <div class="pub-header">
+                    <div id="pub-avatar" class="pub-avatar">U</div>
+                    <div class="pub-info-col">
+                        <h1 id="pub-name" class="pub-name">Jméno uživatele</h1>
+                        <div id="pub-badges-wrap"></div>
+                    </div>
+                </div>
+                <div class="pub-actions-row">
+                    <button id="pub-btn-follow" type="button" class="pub-btn-follow hidden">Sledovat</button>
+                    <button id="pub-btn-requests" type="button" class="pub-btn-requests hidden">Žádosti (0)</button>
+                </div>
+                <div class="pub-stats">
+                    <div class="pub-stat"><strong id="pub-count-sets">0</strong><span>Vytvořené sety</span></div>
+                    <button id="pub-stat-followers" type="button" class="pub-stat pub-stat-btn"><strong id="pub-count-followers">0</strong><span>Sledujících</span></button>
+                    <button id="pub-stat-following" type="button" class="pub-stat pub-stat-btn"><strong id="pub-count-following">0</strong><span>Sleduji</span></button>
+                </div>
+            `;
+        })();
         const listModalEl = document.getElementById('follow-list-modal');
         const listModalTitleEl = document.getElementById('follow-list-modal-title');
         const listModalBodyEl = document.getElementById('follow-list-modal-body');
@@ -120,7 +149,8 @@
 
             const me = getCurrentUser ? getCurrentUser() : null;
             const service = ensureFollowService();
-            if (!me || !service || followStatus === 'self' || isCurrentUsersProfile(activeProfile)) {
+            const isPlaceholderProfile = String(activeProfile.uid || '').startsWith('shared:');
+            if (!me || !service || followStatus === 'self' || isCurrentUsersProfile(activeProfile) || isPlaceholderProfile) {
                 btn.classList.add('hidden');
                 return;
             }
@@ -128,7 +158,7 @@
             btn.dataset.status = followStatus;
             btn.classList.toggle('is-following', followStatus === 'following' || followStatus === 'requested');
 
-            if (followStatus === 'following') btn.textContent = 'Sleduji';
+            if (followStatus === 'following') btn.textContent = 'Sleduji ✓';
             else if (followStatus === 'requested') btn.textContent = 'Žádost odeslána';
             else btn.textContent = 'Sledovat';
         }
@@ -219,7 +249,7 @@
             const reqBtn = document.getElementById('pub-btn-requests');
             if (reqBtn) {
                 const isMe = isCurrentUsersProfile(activeProfile);
-                reqBtn.classList.toggle('hidden', !isMe);
+                reqBtn.classList.toggle('hidden', !(isMe && counts.pendingCount > 0));
                 reqBtn.textContent = `Žádosti (${counts.pendingCount})`;
             }
 
