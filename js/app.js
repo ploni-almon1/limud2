@@ -178,6 +178,7 @@ const DEFAULT_SETS = [
         title: 'Lekce 1 – Základy (ukázka)',
         description: '',
         author: 'Já',
+        authorUid: '',
         lang: 'he',
         textbookId: '',
         lessonLabel: '',
@@ -233,6 +234,7 @@ function normalizeSetsArray(sets) {
         if (!set.author) {
             set.author = currentUserName;
         }
+        set.authorUid = set.authorUid ? String(set.authorUid) : '';
         set.description = set.description ? String(set.description) : '';
         set.textbookId = set.textbookId ? String(set.textbookId) : '';
         set.lessonLabel = set.lessonLabel ? String(set.lessonLabel) : '';
@@ -254,6 +256,28 @@ function normalizeSetsArray(sets) {
         set.lang = detectSetLang(set);
         return set;
     });
+}
+
+function syncOwnSetsAuthorName() {
+    if (!currentUser) return;
+    let changed = false;
+    allSets.forEach(s => {
+        const isMineByUid = s.authorUid && s.authorUid === currentUser.uid;
+        const isMineLegacy = !s.authorUid && (s.author === 'Já' || !s.author);
+        if (isMineByUid || isMineLegacy) {
+            if (s.authorUid !== currentUser.uid) {
+                s.authorUid = currentUser.uid;
+                changed = true;
+            }
+            if (s.author !== currentUserName) {
+                s.author = currentUserName;
+                changed = true;
+            }
+        }
+    });
+    if (changed) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
+    }
 }
 
 function loadSets() {
@@ -289,6 +313,7 @@ function scheduleCloudSync() {
     if (!currentUser || !db || !navigator.onLine) return;
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(() => {
+        syncOwnSetsAuthorName();
         const displayName = currentUserName && currentUserName !== 'Já'
             ? currentUserName
             : (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Uživatel'));
@@ -765,6 +790,8 @@ document.getElementById('btn-save-edit-profile')?.addEventListener('click', asyn
         currentUserPhoto = exportCroppedAvatarDataUrl(240);
     }
 
+    syncOwnSetsAuthorName();
+
     if (currentUser && typeof currentUser.updateProfile === 'function') {
         try {
             await currentUser.updateProfile({ displayName: currentUserName });
@@ -777,6 +804,7 @@ document.getElementById('btn-save-edit-profile')?.addEventListener('click', asyn
     document.getElementById('profile-user-name').textContent = currentUserName;
 
     scheduleCloudSync();
+    refreshActiveViewAfterSync();
     setProfileEditMode(false);
     showToast('Profil uložen.');
 });
@@ -941,6 +969,7 @@ const publicProfileCtrl = window.LimudPublicProfile
         onOpenSet: (setObj, profileObj) => {
             const copy = JSON.parse(JSON.stringify(setObj));
             copy.author = profileObj?.displayName || copy.author || 'Uživatel';
+            copy.authorUid = profileObj?.uid || copy.authorUid || '';
             returnViewFromStudy = 'view-public-user';
             openExternalStudyMode(copy, { isHubSession: false });
         },
@@ -948,17 +977,55 @@ const publicProfileCtrl = window.LimudPublicProfile
     })
     : null;
 
+function renderFallbackPublicProfile(userObj) {
+    const nameEl = document.getElementById('pub-name');
+    const avatarEl = document.getElementById('pub-avatar');
+    const badgesEl = document.getElementById('pub-badges');
+    const followingEl = document.getElementById('pub-following-count');
+    const followersEl = document.getElementById('pub-followers-count');
+    const listEl = document.getElementById('pub-content-list');
+
+    const displayName = userObj.displayName || 'Uživatel';
+    if (nameEl) nameEl.textContent = displayName;
+    if (avatarEl) renderAvatarElement(avatarEl, displayName, userObj.photoURL || '');
+
+    if (badgesEl) {
+        const badges = Array.isArray(userObj.badges) ? userObj.badges : [];
+        const labelMap = { student: 'Student', teacher: 'Učitel', developer: 'Developer' };
+        badgesEl.innerHTML = badges
+            .map(b => `<span class="pub-badge pub-badge-${escapeHtml(b)}">${escapeHtml(labelMap[b] || b)}</span>`)
+            .join('');
+    }
+
+    const sets = Array.isArray(userObj.sets) ? userObj.sets : [];
+    if (followingEl) followingEl.textContent = '0';
+    if (followersEl) followersEl.textContent = '0';
+
+    if (listEl) {
+        listEl.innerHTML = '';
+        if (sets.length === 0) {
+            listEl.innerHTML = '<div class="empty-state">Tento uživatel zatím nemá žádné veřejné sady.</div>';
+        } else {
+            sets.forEach(s => listEl.appendChild(createExternalSetCardElement(s, 'view-public-user')));
+        }
+    }
+}
+
 function openPublicUserProfile(userObj) {
     currentPublicProfile = userObj;
     showView('view-public-user');
 
-    if (publicProfileCtrl) {
+    if (publicProfileCtrl && document.getElementById('pub-follow-btn')) {
         publicProfileCtrl.openProfile(userObj, 'textbooks');
     } else {
-        const titleEl = document.getElementById('pub-name');
-        if (titleEl) titleEl.textContent = userObj.displayName || 'Uživatel';
+        renderFallbackPublicProfile(userObj);
     }
 }
+
+document.getElementById('btn-pub-back')?.addEventListener('click', () => {
+    currentPublicProfile = null;
+    showView('view-prehled');
+});
 
 function createExternalSetCardElement(set, sourceView) {
     const card = document.createElement('div');
@@ -1040,8 +1107,19 @@ async function checkSharedSetInUrl() {
             showToast('Sdílená sada nebyla nalezena.');
             return;
         }
-        const sharedSet = snap.data();
+        const sharedSet = snap.data() || {};
         sharedSet.cards = Array.isArray(sharedSet.cards) ? sharedSet.cards : [];
+
+        if (sharedSet.authorUid) {
+            try {
+                const authorSnap = await db.collection('users').doc(sharedSet.authorUid).get();
+                if (authorSnap.exists) {
+                    const authorData = authorSnap.data() || {};
+                    if (authorData.displayName) sharedSet.author = authorData.displayName;
+                }
+            } catch {}
+        }
+
         returnViewFromStudy = 'view-prehled';
         closeAuthGate();
         openExternalStudyMode(sharedSet, { isHubSession: false });
@@ -1081,6 +1159,7 @@ if (auth) {
                     allSets = normalizeSetsArray(data.sets || []);
                     allFolders = normalizeFoldersArray(data.folders || []);
                     allTextbooks = normalizeTextbooksArray(data.textbooks || []);
+                    syncOwnSetsAuthorName();
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
                     localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(allFolders));
                     localStorage.setItem(TEXTBOOKS_STORAGE_KEY, JSON.stringify(allTextbooks));
@@ -1091,9 +1170,7 @@ if (auth) {
                         docRef.set({ uid: user.uid, displayName: fallbackName, email: user.email || '' }, { merge: true }).catch(() => {});
                     }
                 } else {
-                    allSets.forEach(s => {
-                        if (!s.author || s.author === 'Já') s.author = currentUserName;
-                    });
+                    syncOwnSetsAuthorName();
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(allSets));
                     docRef.set({
                         uid: user.uid,
@@ -1345,7 +1422,7 @@ subTabs.forEach(tab => {
     });
 });
 
-// === 2B. ČTVRTÁ ZÁLOŽKA: UČENÍ HUB (BUBLINY ROZSAHU + SHEET + SLOVNÍ DRUHY / BINJANY) ===
+// === 2B. ČTVRTÁ ZÁLOŽKA: UČENÍ HUB ===
 const hubState = {
     mode: 'list',
     selectedByTextbook: new Map(),
@@ -1572,7 +1649,6 @@ function renderStudyHub() {
     }
 }
 
-/* ---------- VYSKAKOVACÍ SHEET PRO ROZSAH ---------- */
 function setPickerConfirmVisualState(confirmed) {
     const btnConfirm = document.getElementById('btn-hub-picker-confirm');
     if (!btnConfirm) return;
@@ -1920,6 +1996,7 @@ document.getElementById('btn-hub-start')?.addEventListener('click', () => {
         title: buildHubSessionTitle(),
         description: '',
         author: currentUserName,
+        authorUid: currentUser ? currentUser.uid : '',
         lang: 'other',
         textbookId: '',
         lessonLabel: '',
@@ -2897,6 +2974,8 @@ btnSaveSet?.addEventListener('click', () => {
             existing.textbookId = selectedTextbookId;
             existing.lessonLabel = lessonLabel;
             existing.folderIds = selectedFolderId ? [selectedFolderId] : [];
+            if (currentUser && !existing.authorUid) existing.authorUid = currentUser.uid;
+            if (currentUser && existing.authorUid === currentUser.uid) existing.author = currentUserName;
             existing.cards = combinedCards.map(c => ({
                 ...c,
                 pos: c.pos || (c.binyan ? 'verb' : ''),
@@ -2918,6 +2997,7 @@ btnSaveSet?.addEventListener('click', () => {
         title,
         description,
         author: currentUserName,
+        authorUid: currentUser ? currentUser.uid : '',
         lang: detectedLang,
         textbookId: selectedTextbookId,
         lessonLabel,
@@ -3000,10 +3080,23 @@ function getSetContainerLabel(set) {
     return '';
 }
 
-async function openAuthorProfileByName(authorName) {
-    if (!authorName) return;
+function isCurrentSetOwnedByMe() {
+    if (!currentSet || isViewingExternalSet || isHubFilteredSession) return false;
+    if (currentUser && currentSet.authorUid) {
+        return currentSet.authorUid === currentUser.uid;
+    }
+    return !currentSet.author || currentSet.author === 'Já' || currentSet.author === currentUserName;
+}
 
-    if (authorName === currentUserName || authorName === 'Já') {
+async function openAuthorProfileByName(authorName, authorUid = '') {
+    const cleanName = String(authorName || '').trim();
+    if (!cleanName && !authorUid) return;
+
+    const isMe =
+        (authorUid && currentUser && authorUid === currentUser.uid) ||
+        (!authorUid && isCurrentSetOwnedByMe());
+
+    if (isMe) {
         openPublicUserProfile({
             uid: currentUser ? currentUser.uid : 'me',
             displayName: currentUserName,
@@ -3017,16 +3110,43 @@ async function openAuthorProfileByName(authorName) {
         return;
     }
 
-    let found = cachedPublicUsers.find(
-        u => normalizeForSearch(u.displayName) === normalizeForSearch(authorName)
-    );
+    const findInCache = () => {
+        if (authorUid) {
+            const byUid = cachedPublicUsers.find(u => String(u.uid) === String(authorUid));
+            if (byUid) return byUid;
+        }
+        return cachedPublicUsers.find(
+            u => normalizeForSearch(u.displayName) === normalizeForSearch(cleanName)
+        ) || null;
+    };
+
+    let found = findInCache();
 
     if (!found && db && navigator.onLine) {
         try {
             await loadPublicUsersForSearch();
-            found = cachedPublicUsers.find(
-                u => normalizeForSearch(u.displayName) === normalizeForSearch(authorName)
-            );
+            found = findInCache();
+
+            if (!found && cleanName) {
+                const snap = await db.collection('users')
+                    .where('displayName', '==', cleanName)
+                    .limit(1)
+                    .get();
+                if (!snap.empty) {
+                    const doc = snap.docs[0];
+                    const data = doc.data() || {};
+                    found = {
+                        uid: doc.id,
+                        displayName: data.displayName || cleanName,
+                        email: data.email || '',
+                        photoURL: data.photoURL || '',
+                        badges: window.LimudFollow ? window.LimudFollow.normalizeBadges(data.badges || []) : [],
+                        sets: normalizeSetsArray(data.sets || []),
+                        textbooks: normalizeTextbooksArray(data.textbooks || []),
+                        folders: normalizeFoldersArray(data.folders || [])
+                    };
+                }
+            }
         } catch (err) {
             console.error('Chyba načítání autora:', err);
         }
@@ -3034,14 +3154,31 @@ async function openAuthorProfileByName(authorName) {
 
     if (found) {
         openPublicUserProfile(found);
-    } else {
-        showToast(`Profil uživatele „${authorName}“ nebyl nalezen.`);
+        return;
     }
+
+    if (isViewingExternalSet && currentSet) {
+        openPublicUserProfile({
+            uid: authorUid || `shared:${normalizeForSearch(cleanName)}`,
+            displayName: cleanName || 'Uživatel',
+            email: '',
+            photoURL: '',
+            badges: [],
+            sets: [currentSet],
+            textbooks: [],
+            folders: []
+        });
+        return;
+    }
+
+    showToast(`Profil uživatele „${cleanName}“ nebyl nalezen.`);
 }
 
 function formatStudyMeta(detailText) {
-    const author = (currentSet && currentSet.author) ? currentSet.author : currentUserName;
-    const isOwnSet = !isViewingExternalSet && (!currentSet || !currentSet.author || currentSet.author === currentUserName);
+    const isOwnSet = isCurrentSetOwnedByMe();
+    const author = isOwnSet
+        ? currentUserName
+        : ((currentSet && currentSet.author) ? currentSet.author : currentUserName);
     const photo = isOwnSet ? currentUserPhoto : '';
     const initial = (author || 'U').charAt(0).toUpperCase();
 
@@ -3070,7 +3207,10 @@ document.getElementById('study-progress')?.addEventListener('click', (e) => {
     const authorBtn = e.target.closest('.study-meta-author-btn');
     if (!authorBtn) return;
     e.stopPropagation();
-    openAuthorProfileByName(authorBtn.dataset.authorName);
+    openAuthorProfileByName(
+        authorBtn.dataset.authorName,
+        currentSet && currentSet.authorUid ? currentSet.authorUid : ''
+    );
 });
 
 function renderSetHeaderDetails() {
@@ -3198,6 +3338,7 @@ function openStudyMode(setId) {
 function openExternalStudyMode(externalSet, options = {}) {
     currentSet = JSON.parse(JSON.stringify(externalSet));
     currentSet.description = currentSet.description || '';
+    currentSet.authorUid = currentSet.authorUid || '';
     currentSet.textbookId = '';
     currentSet.lessonLabel = '';
     currentSet.cards = (currentSet.cards || []).map(c => ({
@@ -3403,6 +3544,7 @@ function saveFilteredCardsAsNewSet(title, description, folderId = '', textbookId
         title,
         description,
         author: currentUserName,
+        authorUid: currentUser ? currentUser.uid : '',
         lang: detectSetLang({ cards: copiedCards }),
         textbookId: textbookId || '',
         lessonLabel: '',
@@ -3469,12 +3611,17 @@ document.getElementById('btn-set-share').addEventListener('click', async () => {
         return;
     }
 
+    const isOwn = isCurrentSetOwnedByMe();
+    const authorName = isOwn ? currentUserName : (currentSet.author || currentUserName);
+    const authorUid = isOwn ? (currentUser ? currentUser.uid : '') : (currentSet.authorUid || '');
+
     const shareId = 'sh_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     try {
         await db.collection('sharedSets').doc(shareId).set({
             title: currentSet.title,
             description: currentSet.description || '',
-            author: currentSet.author || currentUserName,
+            author: authorName,
+            authorUid,
             lang: detectSetLang(currentSet),
             cards: currentSet.cards.map(c => ({
                 term: c.term,
@@ -3680,7 +3827,6 @@ function renderAssignTextbookList() {
     if (!assignTbList) return;
     assignTbList.innerHTML = '';
 
-    // 1. První položka: Vytvořit novou učebnici
     const createBtn = document.createElement('button');
     createBtn.type = 'button';
     createBtn.className = 'modern-picker-item is-create';
@@ -3698,7 +3844,6 @@ function renderAssignTextbookList() {
     });
     assignTbList.appendChild(createBtn);
 
-    // 2. Existující učebnice (opětovným kliknutím na vybranou ji lze odznačit)
     allTextbooks.forEach(tb => {
         const selected = assignDraftTextbookId === tb.id;
         const item = document.createElement('button');
@@ -3718,7 +3863,6 @@ function renderAssignFolderList() {
     if (!assignFolderList) return;
     assignFolderList.innerHTML = '';
 
-    // 1. První položka: Vytvořit novou složku
     const createBtn = document.createElement('button');
     createBtn.type = 'button';
     createBtn.className = 'modern-picker-item is-create';
@@ -3738,7 +3882,6 @@ function renderAssignFolderList() {
     });
     assignFolderList.appendChild(createBtn);
 
-    // 2. Existující složky
     allFolders.forEach(folder => {
         const selected = assignDraftFolderIds.includes(folder.id);
         const item = document.createElement('button');
@@ -3810,6 +3953,7 @@ document.getElementById('btn-set-duplicate').addEventListener('click', () => {
     copy.id = 'set-' + Date.now();
     copy.title = currentSet.title + ' (kopie)';
     copy.author = isViewingExternalSet ? (currentSet.author || currentUserName) : currentUserName;
+    copy.authorUid = isViewingExternalSet ? (currentSet.authorUid || '') : (currentUser ? currentUser.uid : '');
     copy.folderIds = [];
     copy.lastStudied = Date.now();
     allSets.unshift(copy);
