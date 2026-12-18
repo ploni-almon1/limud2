@@ -2347,7 +2347,9 @@ body {
 .modal {
     position: fixed;
     inset: 0;
-    background: rgba(24, 28, 50, 0.45);
+    background: rgba(24, 28, 50, 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3322,4 +3324,164 @@ body {
 .profile-requests-list .follow-row {
     background: var(--bg-card);
     flex-wrap: wrap;
+}
+
+
+/* === JEDNOTNÉ POZADÍ OKEN: ZTMAVENÍ + BLUR (modal i spodní sheety) === */
+.modal,
+.create-sheet-backdrop {
+    background: rgba(24, 28, 50, 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* === JEDNOTNÝ POSOUVACÍ PŘEPÍNAČ (jako v profilu uživatele) === */
+.seg-tabs.seg-tabs,
+#view-public-user .pub-tabs.seg-tabs {
+    --seg-pad: 6px;
+    --seg-gap: 6px;
+    --seg-index: 0;
+    --seg-count: 3;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--seg-count), minmax(0, 1fr));
+    gap: var(--seg-gap);
+    padding: var(--seg-pad);
+    background: var(--bg-card);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-card);
+    margin-bottom: 18px;
+}
+
+.seg-tabs.seg-tabs::before {
+    content: '';
+    position: absolute;
+    top: var(--seg-pad);
+    bottom: var(--seg-pad);
+    left: var(--seg-pad);
+    width: calc((100% - 2 * var(--seg-pad) - (var(--seg-count) - 1) * var(--seg-gap)) / var(--seg-count));
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    box-shadow: 0 4px 12px rgba(58, 36, 220, 0.22);
+    transform: translateX(calc(var(--seg-index) * (100% + var(--seg-gap))));
+    transition: transform 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: none;
+}
+
+.seg-tabs.seg-tabs > button,
+#view-public-user .pub-tabs.seg-tabs > .pub-tab {
+    position: relative;
+    z-index: 1;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 12px 8px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.seg-tabs.seg-tabs > button.active,
+#view-public-user .pub-tabs.seg-tabs > .pub-tab.active {
+    color: #FFFFFF !important;
+}
+
+/* Bubliny Učebnice / Složka při vytváření sady – modré po kliknutí */
+.target-bubble-btn.is-active,
+.target-bubble-btn.is-selected,
+.target-bubble-btn[aria-pressed="true"] {
+    background: var(--primary) !important;
+    border-color: var(--primary) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 16px rgba(58, 36, 220, 0.22);
+}
+
+.target-bubble-btn.is-active svg,
+.target-bubble-btn[aria-pressed="true"] svg {
+    stroke: #FFFFFF;
+    color: #FFFFFF;
+}
+
+/* === NALEZENÝ POJEM Z VYHLEDÁVÁNÍ === */
+.set-card-hit {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.word-list-card.search-hit {
+    animation: searchHitPulse 2.6s ease;
+}
+
+@keyframes searchHitPulse {
+    0%, 65% {
+        box-shadow: 0 0 0 3px var(--primary), 0 10px 26px rgba(58, 36, 220, 0.28);
+    }
+    100% {
+        box-shadow: var(--shadow-card);
+    }
+}
+
+/* === OZNÁMENÍ: ČÍSLO V ROHU PROFILOVÉHO OBRÁZKU === */
+.profile-btn,
+.profile-btn.is-logged-in {
+    overflow: visible;
+    position: relative;
+}
+
+.profile-btn img {
+    border-radius: 50%;
+}
+
+.profile-btn.has-notification::after {
+    content: attr(data-badge);
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: auto;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #EF4444;
+    border: 2px solid #FFFFFF;
+    box-sizing: border-box;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    text-align: center;
+    pointer-events: none;
+}
+
+/* Žádost: jméno na celou šířku, tlačítka na dalším řádku (Odmítnout vlevo, Potvrdit vpravo) */
+.profile-requests-list .follow-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.profile-requests-list .follow-row-user {
+    width: 100%;
+    min-width: 0;
+}
+
+.profile-requests-list .follow-row-user > span:last-child {
+    overflow-wrap: anywhere;
+}
+
+.profile-requests-list .request-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+}
+
+.profile-requests-list .request-actions .btn-sm {
+    flex: 1;
+    max-width: 50%;
 }

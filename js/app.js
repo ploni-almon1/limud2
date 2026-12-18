@@ -49,6 +49,52 @@ const BINYAN_OPTIONS = [
     { key: 'hufal', label: "Huf'al – הֻפְעַל", tag: "Huf'al" }
 ];
 
+const GENDER_OPTIONS = [
+    { key: 'm', label: 'Mužský rod', abbr: 'm.', exportText: 'mužský rod' },
+    { key: 'f', label: 'Ženský rod', abbr: 'ž.', exportText: 'ženský rod' },
+    { key: 'n', label: 'Střední rod', abbr: 'stř.', exportText: 'střední rod' },
+    { key: 'mf', label: 'Mužský i ženský', abbr: 'm./ž.', exportText: 'mužský i ženský rod' }
+];
+
+function getGenderOption(key) {
+    return GENDER_OPTIONS.find(g => g.key === key) || null;
+}
+
+function normalizeGender(raw) {
+    const key = String(raw || '').trim();
+    return GENDER_OPTIONS.some(g => g.key === key) ? key : '';
+}
+
+function stripDiacriticsLower(text) {
+    return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+// Rozpozná rod z textu importu: "mužský rod", "ženský", "m.", "ž.", "stř.", "זכר", "נקבה", "m/ž" ...
+function resolveGenderByText(raw) {
+    const q = stripDiacriticsLower(raw).replace(/[.,;()]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!q) return '';
+    const hasHebM = q.includes('זכר');
+    const hasHebF = q.includes('נקבה');
+    const hasM = /(^|\s)(muzsk\w*|masc\w*|m|mr)(\s|$)/.test(q) || hasHebM;
+    const hasF = /(^|\s)(zensk\w*|fem\w*|f|z|zr)(\s|$)/.test(q) || hasHebF;
+    const hasN = /(^|\s)(stredn\w*|neutr\w*|str|sr)(\s|$)/.test(q);
+    const both = /(^|\s)oboj\w*(\s|$)/.test(q) || /(^|\s)m\s*[\/&]\s*[zf](\s|$)/.test(q) || /(^|\s)[zf]\s*[\/&]\s*m(\s|$)/.test(q);
+    if (both || (hasM && hasF)) return 'mf';
+    if (hasM) return 'm';
+    if (hasF) return 'f';
+    if (hasN) return 'n';
+    return '';
+}
+
+function stripGenderWords(raw) {
+    return stripDiacriticsLower(raw)
+        .replace(/[.,;()]/g, ' ')
+        .replace(/זכר|נקבה/g, ' ')
+        .replace(/(^|\s)(muzsk\w*|zensk\w*|stredn\w*|masc\w*|fem\w*|neutr\w*|oboj\w*|rod|r|m|f|z|zr|mr|str|sr|i|a)(?=\s|$)/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 function getPosOption(key) {
     return POS_OPTIONS.find(p => p.key === key) || null;
 }
@@ -118,10 +164,13 @@ function getCardDisplayTag(card, hidePos = false) {
 
     if (pos) {
         const pOpt = getPosOption(pos);
-        return pOpt ? pOpt.abbr : pos;
+        const base = pOpt ? pOpt.abbr : pos;
+        const gOpt = pos === 'noun' ? getGenderOption(card.gender) : null;
+        return gOpt ? `${base} · ${gOpt.abbr}` : base;
     }
 
-    return '';
+    const gOnly = getGenderOption(card.gender);
+    return gOnly ? gOnly.abbr : '';
 }
 
 function formatCardMetaForExport(card) {
@@ -134,6 +183,8 @@ function formatCardMetaForExport(card) {
         const bOpt = getBinyanOption(card.binyan);
         parts.push(bOpt ? bOpt.tag : card.binyan);
     }
+    const gOpt = getGenderOption(card.gender);
+    if (gOpt) parts.push(gOpt.exportText);
     return parts.join(' | ');
 }
 
@@ -249,6 +300,7 @@ function normalizeSetsArray(sets) {
                 ...card,
                 pos,
                 binyan,
+                gender: normalizeGender(card.gender),
                 sourceSetId: card.sourceSetId ? String(card.sourceSetId) : '',
                 sourceSetTitle: card.sourceSetTitle ? String(card.sourceSetTitle) : '',
                 starred: !!card.starred,
@@ -452,7 +504,7 @@ function renderAvatarElement(containerEl, name, photoDataUrl) {
     if (!containerEl) return;
     const initial = (name || 'U').charAt(0).toUpperCase();
     if (photoDataUrl) {
-        containerEl.innerHTML = `<img src="${photoDataUrl}" alt="${escapeHtml(name || 'Profil')}">`;
+        containerEl.innerHTML = `<img src="${photoDataUrl}" alt="${escapeHtml(name || 'Profil')}" referrerpolicy="no-referrer">`;
     } else {
         containerEl.textContent = initial;
     }
@@ -471,6 +523,7 @@ const termsModal = document.getElementById('terms-modal');
 const btnOpenProfile = document.getElementById('btn-open-profile');
 
 function openAuthScreen(screenName) {
+    if (typeof authGateEl !== 'undefined' && authGateEl) authGateEl.scrollTop = 0;
     if (!authGateEl) return;
     loginErrorEl.classList.add('hidden');
     registerErrorEl.classList.add('hidden');
@@ -969,7 +1022,7 @@ function renderUsersSearchResults(filter = '') {
         item.className = 'user-result-item';
         const initial = userObj.displayName.charAt(0).toUpperCase();
         const avatarHtml = userObj.photoURL
-            ? `<img src="${userObj.photoURL}" alt="${escapeHtml(userObj.displayName)}">`
+            ? `<img src="${userObj.photoURL}" alt="${escapeHtml(userObj.displayName)}" referrerpolicy="no-referrer">`
             : escapeHtml(initial);
         item.innerHTML = `
             <div class="user-result-left">
@@ -1136,6 +1189,7 @@ function followErrorMessage(err, fallback) {
 function renderFollowNotifications() {
     const count = pendingFollowRequests.length;
     btnOpenProfile.classList.toggle('has-notification', count > 0);
+    btnOpenProfile.dataset.badge = count > 9 ? '9+' : String(count);
 
     const section = document.getElementById('profile-requests-section');
     const list = document.getElementById('profile-requests-list');
@@ -1150,7 +1204,7 @@ function renderFollowNotifications() {
         const name = req.fromName || 'Uživatel';
         const initial = name.charAt(0).toUpperCase();
         const avatar = req.fromPhotoURL
-            ? `<img src="${escapeHtml(req.fromPhotoURL)}" alt="${escapeHtml(name)}">`
+            ? `<img src="${escapeHtml(req.fromPhotoURL)}" alt="${escapeHtml(name)}" referrerpolicy="no-referrer">`
             : escapeHtml(initial);
 
         const row = document.createElement('div');
@@ -1160,9 +1214,9 @@ function renderFollowNotifications() {
                 <span class="follow-row-avatar">${avatar}</span>
                 <span>${escapeHtml(name)}</span>
             </button>
-            <div class="follow-row-actions">
-                <button type="button" class="btn-primary btn-sm js-req-approve">Potvrdit</button>
+            <div class="follow-row-actions request-actions">
                 <button type="button" class="btn-secondary btn-sm js-req-decline">Odmítnout</button>
+                <button type="button" class="btn-primary btn-sm js-req-approve">Potvrdit</button>
             </div>
         `;
 
@@ -1215,6 +1269,21 @@ function renderFollowNotifications() {
         });
 
         list.appendChild(row);
+
+        // aktuální jméno a fotka přímo z profilu (i pro přihlášení přes Google)
+        fetchPublicUserByUid(req.fromUid).then(profile => {
+            if (!profile) return;
+            req.fromName = profile.displayName || req.fromName;
+            req.fromPhotoURL = profile.photoURL || req.fromPhotoURL || '';
+            const nameEl = row.querySelector('.follow-row-user > span:last-child');
+            if (nameEl) nameEl.textContent = req.fromName || 'Uživatel';
+            const avEl = row.querySelector('.follow-row-avatar');
+            if (avEl) {
+                avEl.innerHTML = req.fromPhotoURL
+                    ? `<img src="${escapeHtml(req.fromPhotoURL)}" alt="${escapeHtml(req.fromName || '')}" referrerpolicy="no-referrer">`
+                    : escapeHtml((req.fromName || 'U').charAt(0).toUpperCase());
+            }
+        });
     });
 }
 
@@ -1562,10 +1631,27 @@ if (entitySheetBackdrop) {
 
 let isNavigatingBack = false;
 
+function scrollPageToTop() {
+    try {
+        window.scrollTo(0, 0);
+        if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+    } catch {}
+}
+
+if ('scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual';
+}
+scrollPageToTop();
+window.addEventListener('load', scrollPageToTop);
+window.addEventListener('pageshow', scrollPageToTop);
+
 function showView(viewId) {
     const prevView = document.querySelector('.view.active')?.id || 'view-prehled';
     closeCreateSheet();
     views.forEach(v => v.classList.toggle('active', v.id === viewId));
+    scrollPageToTop();
     syncNavHighlight();
 
     const hideBottomNav = (
@@ -1700,6 +1786,7 @@ function getHubScopeCardsPool() {
                 context: c.context || '',
                 pos: c.pos || (c.binyan ? 'verb' : ''),
                 binyan: c.binyan || '',
+                gender: normalizeGender(c.gender),
                 sourceSetId: c.sourceSetId || setObj.id,
                 sourceSetTitle: c.sourceSetTitle || setObj.title || '',
                 starred: !!c.starred,
@@ -1869,7 +1956,7 @@ function renderStudyHub() {
     const summaryEl = document.getElementById('hub-selection-summary');
     if (summaryEl) {
         const scopeLabel = selectedSetIds.size > 0
-            ? `${selectedSetIds.size} sad / lekcí`
+            ? `${selectedSetIds.size} sad`
             : 'všechny sady';
         summaryEl.textContent = `Vybráno: ${scopeLabel} • ${filteredCards.length} slovíček`;
     }
@@ -1906,7 +1993,7 @@ function getHubPickerItems() {
         return allTextbooks.map(tb => ({
             id: String(tb.id),
             title: tb.title,
-            subtitle: `${getSetsForTextbookSorted(tb.id).length} lekcí / sad`
+            subtitle: `${getSetsForTextbookSorted(tb.id).length} sad`
         }));
     }
 
@@ -1976,7 +2063,7 @@ function renderHubPicker() {
         stepEl.classList.add('hidden');
     } else if (picker.type === 'textbook-lessons') {
         const tb = getTextbookById(picker.queueIds[picker.stepIndex]);
-        titleEl.textContent = tb ? tb.title : 'Lekce učebnice';
+        titleEl.textContent = tb ? tb.title : 'Sady učebnice';
         stepEl.textContent = `Učebnice ${picker.stepIndex + 1} z ${picker.queueIds.length}`;
         stepEl.classList.toggle('hidden', picker.queueIds.length <= 1);
     } else if (picker.type === 'folders') {
@@ -2280,10 +2367,51 @@ function createTextbookCardElement(tb) {
     return card;
 }
 
-function createSetCardElement(set, sourceView = 'view-prehled') {
+// Najde nejlepší shodu hledaného výrazu mezi slovíčky sady (pojem / překlad / kontext)
+function findBestMatchingCardIndex(set, normalizedQuery) {
+    if (!normalizedQuery || !set || !Array.isArray(set.cards)) return -1;
+    let bestIdx = -1;
+    let bestScore = 0;
+    set.cards.forEach((c, idx) => {
+        const t = normalizeForSearch(c.term);
+        const tr = normalizeForSearch(c.translation);
+        const ctx = normalizeForSearch(c.context);
+        let score = 0;
+        if (t === normalizedQuery || tr === normalizedQuery) score = 4;
+        else if (t.includes(normalizedQuery) || tr.includes(normalizedQuery)) score = 3;
+        else if (ctx.includes(normalizedQuery)) score = 1;
+        if (score > bestScore) {
+            bestScore = score;
+            bestIdx = idx;
+        }
+    });
+    return bestIdx;
+}
+
+function applyPendingSearchFocus() {
+    const focus = pendingSearchFocus;
+    pendingSearchFocus = null;
+    if (!focus || !currentSet || currentSet.id !== focus.setId) return;
+
+    setTimeout(() => {
+        const el = document.querySelector(`#mode-list [data-card-idx="${focus.cardIndex}"]`);
+        if (!el) return;
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el.classList.add('search-hit');
+        setTimeout(() => el.classList.remove('search-hit'), 2800);
+    }, 140);
+}
+
+function createSetCardElement(set, sourceView = 'view-prehled', searchQuery = '') {
     const card = document.createElement('div');
     card.className = 'set-card';
     const tb = getTextbookById(set.textbookId);
+
+    const matchIdx = findBestMatchingCardIndex(set, searchQuery);
+    const matchedCard = matchIdx >= 0 ? set.cards[matchIdx] : null;
+    const hitHtml = matchedCard
+        ? `<span class="set-card-hit">Nalezeno: <bdi>${escapeHtml(matchedCard.term)}</bdi></span>`
+        : '';
 
     let tagsHtml = '';
     if (tb) {
@@ -2307,6 +2435,7 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
                     ${tagsHtml}
                     <span>${set.cards.length} slovíček</span>
                 </div>
+                ${hitHtml ? `<div class="set-card-meta">${hitHtml}</div>` : ''}
             </div>
         </div>
         <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
@@ -2314,6 +2443,7 @@ function createSetCardElement(set, sourceView = 'view-prehled') {
 
     card.addEventListener('click', () => {
         returnViewFromStudy = sourceView;
+        pendingSearchFocus = matchIdx >= 0 ? { setId: set.id, cardIndex: matchIdx } : null;
         openStudyMode(set.id);
     });
 
@@ -2361,7 +2491,7 @@ function renderRecent(filter = '') {
 
     matchedTextbooks.forEach(tb => container.appendChild(createTextbookCardElement(tb)));
     matchedFolders.forEach(folder => container.appendChild(createFolderCardElement(folder, 'view-prehled')));
-    matchedSets.forEach(set => container.appendChild(createSetCardElement(set, 'view-prehled')));
+    matchedSets.forEach(set => container.appendChild(createSetCardElement(set, 'view-prehled', query)));
 }
 
 function renderLibrary(filter = '') {
@@ -2395,7 +2525,7 @@ function renderLibrary(filter = '') {
         container.innerHTML = '<div class="empty-state centered">Tvoje knihovna sad je prázdná.</div>';
         return;
     }
-    filteredSets.forEach(set => container.appendChild(createSetCardElement(set, 'view-knihovna')));
+    filteredSets.forEach(set => container.appendChild(createSetCardElement(set, 'view-knihovna', query)));
 }
 
 document.getElementById('search-home').addEventListener('input', (e) => renderRecent(e.target.value));
@@ -2415,7 +2545,7 @@ function openTextbookDetail(textbookId) {
     const setsInTb = getSetsForTextbookSorted(currentTextbook.id);
 
     document.getElementById('textbook-detail-title').textContent = currentTextbook.title;
-    document.getElementById('textbook-detail-meta').textContent = `${setsInTb.length} lekcí / sad`;
+    document.getElementById('textbook-detail-meta').textContent = `${setsInTb.length} sad`;
 
     const setsContainer = document.getElementById('textbook-sets-list');
     setsContainer.innerHTML = '';
@@ -2607,10 +2737,11 @@ let currentCreatorTab = 'manual';
 let isBubbleTextbookActive = false;
 let isBubbleFolderActive = false;
 let pendingEntityAutoSelect = null;
+let pendingSearchFocus = null;
 let openPosPickerIndex = null;
 let manualSlots = [
-    { term: '', translation: '', pos: '', binyan: '' },
-    { term: '', translation: '', pos: '', binyan: '' }
+    { term: '', translation: '', pos: '', binyan: '', gender: '' },
+    { term: '', translation: '', pos: '', binyan: '', gender: '' }
 ];
 
 function syncDraftCardVisibility() {
@@ -2628,9 +2759,8 @@ function setBubbleState(kind, active) {
         if (bubbleTextbookPanel) {
             bubbleTextbookPanel.classList.toggle('hidden', !isBubbleTextbookActive);
         }
-        if (!isBubbleTextbookActive) {
-            if (setTextbookSelect) setTextbookSelect.value = '';
-            if (setLessonInput) setLessonInput.value = '';
+        if (isBubbleTextbookActive && setTextbookSelect && !setTextbookSelect.value && allTextbooks.length) {
+            setTextbookSelect.value = allTextbooks[0].id;
         }
     } else if (kind === 'folder') {
         isBubbleFolderActive = !!active;
@@ -2641,8 +2771,8 @@ function setBubbleState(kind, active) {
         if (bubbleFolderPanel) {
             bubbleFolderPanel.classList.toggle('hidden', !isBubbleFolderActive);
         }
-        if (!isBubbleFolderActive) {
-            if (setFolderSelect) setFolderSelect.value = '';
+        if (isBubbleFolderActive && setFolderSelect && !setFolderSelect.value && allFolders.length) {
+            setFolderSelect.value = allFolders[0].id;
         }
     }
 }
@@ -2698,6 +2828,12 @@ function renderManualSlots() {
             return `<option value="${b.key}" ${sel}>${escapeHtml(b.label)}</option>`;
         }).join('');
 
+        const isNoun = slot.pos === 'noun';
+        const genderOptsHtml = '<option value="">-- Rod --</option>' + GENDER_OPTIONS.map(g => {
+            const sel = slot.gender === g.key ? 'selected' : '';
+            return `<option value="${g.key}" ${sel}>${escapeHtml(g.label)}</option>`;
+        }).join('');
+
         const cardEl = document.createElement('div');
         cardEl.className = 'manual-slot-card';
         cardEl.innerHTML = `
@@ -2719,6 +2855,10 @@ function renderManualSlots() {
                 <div class="binyan-row ${isVerb ? '' : 'hidden'}">
                     <label>Binjan:</label>
                     <select class="binyan-select">${binyanOptsHtml}</select>
+                </div>
+                <div class="binyan-row gender-row ${isNoun ? '' : 'hidden'}">
+                    <label>Rod:</label>
+                    <select class="gender-select">${genderOptsHtml}</select>
                 </div>
             </div>
             <div class="manual-slot-fields">
@@ -2743,9 +2883,11 @@ function renderManualSlots() {
                 if (cb.checked) {
                     slot.pos = cb.value;
                     if (slot.pos !== 'verb') slot.binyan = '';
+                    if (slot.pos !== 'noun') slot.gender = '';
                 } else if (slot.pos === cb.value) {
                     slot.pos = '';
                     slot.binyan = '';
+                    slot.gender = '';
                 }
                 renderManualSlots();
             });
@@ -2756,6 +2898,14 @@ function renderManualSlots() {
             binyanSel.addEventListener('change', (e) => {
                 slot.binyan = e.target.value;
                 if (slot.binyan && !slot.pos) slot.pos = 'verb';
+                renderManualSlots();
+            });
+        }
+
+        const genderSel = cardEl.querySelector('.gender-select');
+        if (genderSel) {
+            genderSel.addEventListener('change', (e) => {
+                slot.gender = e.target.value;
                 renderManualSlots();
             });
         }
@@ -2787,7 +2937,7 @@ function renderManualSlots() {
 }
 
 btnAddManualSlot?.addEventListener('click', () => {
-    manualSlots.push({ term: '', translation: '', pos: '', binyan: '' });
+    manualSlots.push({ term: '', translation: '', pos: '', binyan: '', gender: '' });
     renderManualSlots();
 });
 
@@ -2805,6 +2955,7 @@ function collectFilledManualSlots() {
                 context: '',
                 pos,
                 binyan,
+                gender: pos === 'noun' ? normalizeGender(slot.gender) : '',
                 starred: false,
                 leitnerBox: 1,
                 lastReviewed: 0
@@ -2830,8 +2981,8 @@ function startNewSetCreator() {
     openPosPickerIndex = null;
     draftCards = [];
     manualSlots = [
-        { term: '', translation: '', pos: '', binyan: '' },
-        { term: '', translation: '', pos: '', binyan: '' }
+        { term: '', translation: '', pos: '', binyan: '', gender: '' },
+        { term: '', translation: '', pos: '', binyan: '', gender: '' }
     ];
     if (creatorPageTitle) creatorPageTitle.textContent = 'Vytvořit sadu';
     btnCancelEditSet?.classList.add('hidden');
@@ -2856,7 +3007,7 @@ function openSetInCreatorForEdit(setObj) {
     openPosPickerIndex = null;
     draftCards = (setObj.cards || []).map(c => ({ ...c }));
     manualSlots = draftCards.length > 0
-        ? draftCards.map(c => ({ term: c.term, translation: c.translation, pos: c.pos || '', binyan: c.binyan || '' }))
+        ? draftCards.map(c => ({ term: c.term, translation: c.translation, pos: c.pos || '', binyan: c.binyan || '', gender: normalizeGender(c.gender) }))
         : [{ term: '', translation: '', pos: '', binyan: '' }];
 
     if (creatorPageTitle) creatorPageTitle.textContent = 'Upravit sadu';
@@ -2892,26 +3043,34 @@ btnCancelEditSet?.addEventListener('click', () => {
 function populateCreateSelectors(forceTbId = null, forceFolderId = null) {
     if (setTextbookSelect) {
         const targetTb = forceTbId !== null ? forceTbId : setTextbookSelect.value;
-        setTextbookSelect.innerHTML = '<option value="">-- Vyber učebnici --</option>';
+        setTextbookSelect.innerHTML = '';
         allTextbooks.forEach(tb => {
             const opt = document.createElement('option');
             opt.value = tb.id;
             opt.textContent = tb.title;
             setTextbookSelect.appendChild(opt);
         });
-        setTextbookSelect.value = (targetTb && allTextbooks.some(tb => tb.id === targetTb)) ? targetTb : '';
+        if (allTextbooks.length === 0) {
+            setTextbookSelect.innerHTML = '<option value="" disabled selected>Zatím žádná učebnice – vytvoř novou</option>';
+        } else {
+            setTextbookSelect.value = (targetTb && allTextbooks.some(tb => tb.id === targetTb)) ? targetTb : allTextbooks[0].id;
+        }
     }
 
     if (setFolderSelect) {
         const targetFolder = forceFolderId !== null ? forceFolderId : setFolderSelect.value;
-        setFolderSelect.innerHTML = '<option value="">-- Vyber složku --</option>';
+        setFolderSelect.innerHTML = '';
         allFolders.forEach(folder => {
             const opt = document.createElement('option');
             opt.value = folder.id;
             opt.textContent = folder.name;
             setFolderSelect.appendChild(opt);
         });
-        setFolderSelect.value = (targetFolder && allFolders.some(f => f.id === targetFolder)) ? targetFolder : '';
+        if (allFolders.length === 0) {
+            setFolderSelect.innerHTML = '<option value="" disabled selected>Zatím žádná složka – vytvoř novou</option>';
+        } else {
+            setFolderSelect.value = (targetFolder && allFolders.some(f => f.id === targetFolder)) ? targetFolder : allFolders[0].id;
+        }
     }
 }
 
@@ -2921,7 +3080,7 @@ document.getElementById('btn-quick-new-folder').addEventListener('click', () => 
 const btnCopyPrompt = document.getElementById('btn-copy-prompt');
 if (btnCopyPrompt) {
     btnCopyPrompt.addEventListener('click', async () => {
-        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad | slovní druh | binjan (u slovesa uveď binjan např. Pa\'al, Pi\'el, Hitpa\'el, Hif\'il, Nif\'al, Pu\'al, Huf\'al; u ostatních slovních druhů nech binjan prázdný). Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
+        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad | slovní druh | binjan | rod (u slovesa uveď binjan např. Pa\'al, Pi\'el, Hitpa\'el, Hif\'il, Nif\'al, Pu\'al, Huf\'al; u podstatných jmen uveď rod: mužský rod nebo ženský rod; u ostatních slovních druhů nech binjan i rod prázdný). Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
         try {
             await navigator.clipboard.writeText(promptText);
             const btnSpan = btnCopyPrompt.querySelector('span');
@@ -2934,20 +3093,27 @@ if (btnCopyPrompt) {
 }
 
 function parseMetaParts(metaTail) {
-    if (!metaTail) return { pos: '', binyan: '' };
+    if (!metaTail) return { pos: '', binyan: '', gender: '' };
     const chunks = String(metaTail).split('|').map(s => s.trim()).filter(Boolean);
     let pos = '';
     let binyan = '';
+    let gender = '';
 
     chunks.forEach(ch => {
-        const bMatch = resolveBinyanByText(ch);
-        const pMatch = resolvePosByText(ch);
+        const g = resolveGenderByText(ch);
+        if (g && !gender) gender = g;
+        const rest = g ? stripGenderWords(ch) : ch;
+
+        const bMatch = rest ? resolveBinyanByText(rest) : '';
+        const pMatch = rest ? resolvePosByText(rest) : '';
         if (bMatch && !binyan) binyan = bMatch;
         if (pMatch && !pos) pos = pMatch;
     });
 
     if (binyan && !pos) pos = 'verb';
-    return { pos, binyan };
+    if (gender && !pos && !binyan) pos = 'noun';
+    if (pos !== 'noun') gender = '';
+    return { pos, binyan, gender };
 }
 
 function repairWrappedLines(rawLines) {
@@ -3004,7 +3170,7 @@ function buildCardFromPair(rawTerm, rawRest) {
     const pipeSplit = String(rawRest || '').split('|').map(s => s.trim());
     const translation = pipeSplit[0] || '';
     const metaTail = pipeSplit.slice(1).join(' | ').trim();
-    const { pos, binyan } = parseMetaParts(metaTail);
+    const { pos, binyan, gender } = parseMetaParts(metaTail);
 
     if (!term || !translation) return null;
     return {
@@ -3013,6 +3179,7 @@ function buildCardFromPair(rawTerm, rawRest) {
         context: '',
         pos,
         binyan,
+        gender,
         starred: false,
         leitnerBox: 1,
         lastReviewed: 0
@@ -3201,7 +3368,7 @@ btnSaveSet?.addEventListener('click', () => {
     }
 
     const selectedTextbookId = (isBubbleTextbookActive && setTextbookSelect) ? setTextbookSelect.value : '';
-    const lessonLabel = (selectedTextbookId && setLessonInput) ? setLessonInput.value.trim() : '';
+    const lessonLabel = '';
     const selectedFolderId = (isBubbleFolderActive && setFolderSelect) ? setFolderSelect.value : '';
 
     const detectedLang = detectSetLang({ cards: combinedCards });
@@ -3213,7 +3380,7 @@ btnSaveSet?.addEventListener('click', () => {
             existing.description = description;
             existing.lang = detectedLang;
             existing.textbookId = selectedTextbookId;
-            existing.lessonLabel = lessonLabel;
+            existing.lessonLabel = selectedTextbookId ? (existing.lessonLabel || '') : '';
             existing.folderIds = selectedFolderId ? [selectedFolderId] : [];
             if (currentUser && !existing.authorUid) existing.authorUid = currentUser.uid;
             if (currentUser && existing.authorUid === currentUser.uid) existing.author = currentUserName;
@@ -3291,6 +3458,16 @@ function getCardBox(card) {
     return val >= 1 && val <= LEITNER_MAX_BOX ? val : 1;
 }
 
+const TERM_COLLATOR = new Intl.Collator(['he', 'cs', 'en'], { numeric: true, sensitivity: 'base' });
+
+function termSortKey(term) {
+    return String(term || '')
+        .normalize('NFD')
+        .replace(/[\u0591-\u05C7]/g, '')
+        .replace(/[^\p{L}\p{N}\s]/gu, '')
+        .trim();
+}
+
 function getActiveCards() {
     if (!currentSet) return [];
     let list = filterStarredOnly
@@ -3298,7 +3475,8 @@ function getActiveCards() {
         : [...currentSet.cards];
 
     if (sortOption === 'alpha') {
-        list.sort((a, b) => a.translation.localeCompare(b.translation, 'cs'));
+        // abeceda podle POJMU (bez niqqudu a interpunkce), ne podle překladu
+        list.sort((a, b) => TERM_COLLATOR.compare(termSortKey(a.term), termSortKey(b.term)));
     }
     return list;
 }
@@ -3395,7 +3573,7 @@ function refreshAuthorLinks(uid) {
         const avatarEl = el.querySelector('.js-author-avatar');
         if (avatarEl) {
             avatarEl.innerHTML = info.photoURL
-                ? `<img src="${escapeHtml(info.photoURL)}" alt="${escapeHtml(info.displayName)}">`
+                ? `<img src="${escapeHtml(info.photoURL)}" alt="${escapeHtml(info.displayName)}" referrerpolicy="no-referrer">`
                 : escapeHtml((info.displayName || 'U').charAt(0).toUpperCase());
         }
     });
@@ -3527,7 +3705,7 @@ function formatStudyMeta(detailText) {
     const initial = (author || 'U').charAt(0).toUpperCase();
 
     const avatarHtml = photo
-        ? `<span class="study-meta-avatar js-author-avatar"><img src="${escapeHtml(photo)}" alt="${escapeHtml(author)}"></span>`
+        ? `<span class="study-meta-avatar js-author-avatar"><img src="${escapeHtml(photo)}" alt="${escapeHtml(author)}" referrerpolicy="no-referrer"></span>`
         : `<span class="study-meta-avatar js-author-avatar">${escapeHtml(initial)}</span>`;
 
     const containerName = getSetContainerLabel(currentSet);
@@ -3678,6 +3856,7 @@ function openStudyMode(setId) {
     updateStarredCount();
     showView('view-uceni');
     setStudyMode('list');
+    applyPendingSearchFocus();
 }
 
 function openExternalStudyMode(externalSet, options = {}) {
@@ -3976,7 +4155,8 @@ document.getElementById('btn-set-share').addEventListener('click', async () => {
                 translation: c.translation,
                 context: c.context || '',
                 pos: c.pos || '',
-                binyan: c.binyan || ''
+                binyan: c.binyan || '',
+                gender: normalizeGender(c.gender)
             })),
             createdAt: Date.now()
         });
@@ -4052,6 +4232,7 @@ function renderListMode(cards) {
     cards.forEach(card => {
         const el = document.createElement('div');
         el.className = 'word-list-card';
+        el.dataset.cardIdx = String(currentSet.cards.indexOf(card));
         const isRtl = isRtlText(card.term);
         const tagText = getCardDisplayTag(card, hideCardPos);
 
@@ -4495,3 +4676,27 @@ renderManualSlots();
 renderDraftList();
 renderRecent();
 checkSharedSetInUrl();
+
+
+// === SJEDNOCENÝ POSOUVACÍ PŘEPÍNAČ (knihovna, vytvoření sady, profil, režimy učení) ===
+function syncSegTabs(container) {
+    const buttons = Array.from(container.children).filter(el => el.tagName === 'BUTTON');
+    container.style.setProperty('--seg-count', String(buttons.length || 1));
+    const idx = buttons.findIndex(b => b.classList.contains('active'));
+    container.style.setProperty('--seg-index', String(idx < 0 ? 0 : idx));
+}
+
+function initSegTabs() {
+    document.querySelectorAll('.mode-switcher, .pub-tabs').forEach(container => {
+        if (container.dataset.segInit) return;
+        container.dataset.segInit = '1';
+        container.classList.add('seg-tabs');
+        syncSegTabs(container);
+        new MutationObserver(() => syncSegTabs(container)).observe(container, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class']
+        });
+    });
+}
+initSegTabs();

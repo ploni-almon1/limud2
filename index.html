@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#3A24DC">
     <title>Limud – Učení slovíček</title>
-    <link rel="stylesheet" href="style.css?v=20261219">
+    <link rel="stylesheet" href="style.css?v=20261220">
 </head>
 <body>
 
@@ -204,23 +204,15 @@
                 <div id="bubble-textbook-panel" class="bubble-subpanel hidden" style="margin-top: 12px;">
                     <label for="set-textbook-select" class="field-sublabel">Učebnice</label>
                     <div class="inline-create-row">
-                        <select id="set-textbook-select">
-                            <option value="">-- Vyber učebnici --</option>
-                        </select>
+                        <select id="set-textbook-select"></select>
                         <button type="button" id="btn-quick-new-textbook" class="btn-secondary btn-sm">+ Nová</button>
-                    </div>
-                    <div id="create-lesson-row" class="form-group" style="margin-top: 12px;">
-                        <label for="set-lesson-input" class="field-sublabel">Lekce</label>
-                        <input type="text" id="set-lesson-input" placeholder="Např. Lekce 1">
                     </div>
                 </div>
 
                 <div id="bubble-folder-panel" class="bubble-subpanel hidden" style="margin-top: 12px;">
                     <label for="set-folder-select" class="field-sublabel">Složka</label>
                     <div class="inline-create-row">
-                        <select id="set-folder-select">
-                            <option value="">-- Vyber složku --</option>
-                        </select>
+                        <select id="set-folder-select"></select>
                         <button type="button" id="btn-quick-new-folder" class="btn-secondary btn-sm">+ Nová</button>
                     </div>
                 </div>
@@ -244,7 +236,7 @@
                         <span>Prompt</span>
                     </button>
                 </div>
-                <textarea id="bulk-import-input" class="bulk-textarea" rows="5" placeholder="שָׁלוֹם - ahoj | podst. jm.&#10;לִכְתֹּב - psát | sloveso | Pa'al"></textarea>
+                <textarea id="bulk-import-input" class="bulk-textarea" rows="5" placeholder="שָׁלוֹם - ahoj | podst. jm. | mužský rod&#10;לִכְתֹּב - psát | sloveso | Pa'al"></textarea>
                 <button type="button" id="btn-bulk-import" class="btn-secondary full-width" style="margin-top: 12px;">
                     <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
                     Přidat z textu
@@ -301,7 +293,7 @@
                         <span>Zpět do knihovny</span>
                     </button>
                     <h1 id="textbook-detail-title" class="set-detail-title">Název učebnice</h1>
-                    <p id="textbook-detail-meta" class="set-detail-meta" style="margin-bottom: 0;">0 lekcí / sad</p>
+                    <p id="textbook-detail-meta" class="set-detail-meta" style="margin-bottom: 0;">0 sad</p>
                 </div>
                 <div class="dropdown">
                     <button type="button" id="btn-textbook-menu" class="detail-dots-btn" data-dropdown="menu-textbook-detail" aria-label="Možnosti učebnice">
@@ -435,7 +427,7 @@
                 </div>
 
                 <div id="hub-selected-scope-chips" class="hub-selected-chips"></div>
-                <div id="hub-selection-summary" class="hub-summary">Vybráno: 0 sad / lekcí • 0 slovíček</div>
+                <div id="hub-selection-summary" class="hub-summary">Vybráno: 0 sad • 0 slovíček</div>
             </div>
 
             <!-- KARTA 2: SLOVNÍ DRUHY A SLOVESNÉ KMENY -->
@@ -956,8 +948,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
     <!-- APLIKAČNÍ SKRIPTY -->
-    <script src="js/follow-requests.js?v=20261219"></script>
-    <script src="js/public-profile.js?v=20261219"></script>
-    <script src="js/app.js?v=20261219"></script>
+    <script src="js/follow-requests.js?v=20261220"></script>
+    <script src="js/public-profile.js?v=20261220"></script>
+    <script src="js/app.js?v=20261220"></script>
 </body>
 </html>

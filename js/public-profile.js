@@ -103,7 +103,7 @@
             const name = (user && user.displayName) || 'Uživatel';
             const initial = name.charAt(0).toUpperCase();
             if (user && user.photoURL) {
-                return `<img src="${escapeHtml(user.photoURL)}" alt="${escapeHtml(name)}">`;
+                return `<img src="${escapeHtml(user.photoURL)}" alt="${escapeHtml(name)}" referrerpolicy="no-referrer">`;
             }
             return escapeHtml(initial);
         }
