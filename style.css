@@ -3260,3 +3260,66 @@ body {
 .creator-save-bar .btn-primary {
     width: 100%;
 }
+
+
+/* === OZNÁMENÍ O ŽÁDOSTECH O SLEDOVÁNÍ === */
+.profile-btn {
+    position: relative;
+}
+
+.profile-btn.has-notification::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #EF4444;
+    border: 2px solid #FFFFFF;
+    box-sizing: border-box;
+}
+
+.profile-requests-section {
+    margin: 4px 0 16px;
+    padding: 12px;
+    border-radius: 16px;
+    background: var(--primary-soft);
+    border: 1px solid rgba(58, 36, 220, 0.18);
+}
+
+.profile-requests-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 10px;
+}
+
+.profile-requests-count {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #EF4444;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-requests-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.profile-requests-list .follow-row {
+    background: var(--bg-card);
+    flex-wrap: wrap;
+}

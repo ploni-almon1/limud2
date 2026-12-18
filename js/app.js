@@ -13,6 +13,9 @@ let auth = null;
 let db = null;
 let currentUser = null;
 let unsubscribeUserDoc = null;
+let unsubscribeFollowRequests = null;
+let pendingFollowRequests = [];
+let followRequestsFirstSnapshot = true;
 let cloudSyncTimer = null;
 
 if (typeof firebase !== 'undefined') {
@@ -1118,6 +1121,139 @@ function createExternalSetCardElement(set, sourceView) {
     return card;
 }
 
+// ───── OZNÁMENÍ O ŽÁDOSTECH O SLEDOVÁNÍ ─────
+function getFollowSvc() {
+    return window.LimudFollow && db ? window.LimudFollow.createFollowService(db) : null;
+}
+
+function followErrorMessage(err, fallback) {
+    if (err && err.code === 'permission-denied') {
+        return 'Firestore pravidla tuto akci zamítla (permission-denied). Viz firestore.rules.';
+    }
+    return fallback;
+}
+
+function renderFollowNotifications() {
+    const count = pendingFollowRequests.length;
+    btnOpenProfile.classList.toggle('has-notification', count > 0);
+
+    const section = document.getElementById('profile-requests-section');
+    const list = document.getElementById('profile-requests-list');
+    const countEl = document.getElementById('profile-requests-count');
+    if (!section || !list) return;
+
+    section.classList.toggle('hidden', count === 0);
+    if (countEl) countEl.textContent = String(count);
+    list.innerHTML = '';
+
+    pendingFollowRequests.forEach(req => {
+        const name = req.fromName || 'Uživatel';
+        const initial = name.charAt(0).toUpperCase();
+        const avatar = req.fromPhotoURL
+            ? `<img src="${escapeHtml(req.fromPhotoURL)}" alt="${escapeHtml(name)}">`
+            : escapeHtml(initial);
+
+        const row = document.createElement('div');
+        row.className = 'follow-row';
+        row.innerHTML = `
+            <button type="button" class="follow-row-user">
+                <span class="follow-row-avatar">${avatar}</span>
+                <span>${escapeHtml(name)}</span>
+            </button>
+            <div class="follow-row-actions">
+                <button type="button" class="btn-primary btn-sm js-req-approve">Potvrdit</button>
+                <button type="button" class="btn-secondary btn-sm js-req-decline">Odmítnout</button>
+            </div>
+        `;
+
+        row.querySelector('.follow-row-user').addEventListener('click', async () => {
+            profileModal.classList.add('hidden');
+            const fresh = await fetchPublicUserByUid(req.fromUid);
+            openPublicUserProfile(fresh || {
+                uid: req.fromUid, displayName: name, email: '',
+                photoURL: req.fromPhotoURL || '', badges: [], sets: [], textbooks: [], folders: []
+            });
+        });
+
+        const svc = getFollowSvc();
+        const approveBtn = row.querySelector('.js-req-approve');
+        const declineBtn = row.querySelector('.js-req-decline');
+
+        approveBtn.addEventListener('click', async () => {
+            if (!svc || !currentUser) return;
+            approveBtn.disabled = true;
+            declineBtn.disabled = true;
+            try {
+                await svc.approveFollowRequest({
+                    uid: currentUser.uid,
+                    displayName: currentUserName,
+                    email: currentUser.email || '',
+                    photoURL: currentUserPhoto || ''
+                }, req);
+                showToast(`${name} tě teď sleduje.`);
+            } catch (err) {
+                console.error('Chyba schválení žádosti:', err);
+                showToast(followErrorMessage(err, 'Žádost se nepodařilo schválit.'));
+                approveBtn.disabled = false;
+                declineBtn.disabled = false;
+            }
+        });
+
+        declineBtn.addEventListener('click', async () => {
+            if (!svc || !currentUser) return;
+            approveBtn.disabled = true;
+            declineBtn.disabled = true;
+            try {
+                await svc.declineFollowRequest(currentUser.uid, req.fromUid);
+                showToast('Žádost odmítnuta.');
+            } catch (err) {
+                console.error('Chyba odmítnutí žádosti:', err);
+                showToast(followErrorMessage(err, 'Žádost se nepodařilo odmítnout.'));
+                approveBtn.disabled = false;
+                declineBtn.disabled = false;
+            }
+        });
+
+        list.appendChild(row);
+    });
+}
+
+function stopFollowRequestsListener() {
+    if (unsubscribeFollowRequests) {
+        unsubscribeFollowRequests();
+        unsubscribeFollowRequests = null;
+    }
+    pendingFollowRequests = [];
+    followRequestsFirstSnapshot = true;
+    renderFollowNotifications();
+}
+
+function startFollowRequestsListener() {
+    stopFollowRequestsListener();
+    const svc = getFollowSvc();
+    if (!svc || !currentUser) return;
+
+    unsubscribeFollowRequests = svc.subscribeIncomingRequests(
+        currentUser.uid,
+        (rows) => {
+            const knownIds = new Set(pendingFollowRequests.map(r => r.id));
+            const fresh = rows.filter(r => !knownIds.has(r.id));
+            pendingFollowRequests = rows;
+            renderFollowNotifications();
+            if (!followRequestsFirstSnapshot && fresh.length) {
+                showToast(`Nová žádost o sledování od ${fresh[0].fromName || 'uživatele'}.`);
+            }
+            followRequestsFirstSnapshot = false;
+        },
+        (err) => {
+            console.error('Chyba načítání žádostí o sledování:', err);
+            if (err && err.code === 'permission-denied') {
+                showToast('Žádosti o sledování nelze číst – zkontroluj Firestore pravidla (firestore.rules).');
+            }
+        }
+    );
+}
+
 function updateProfileUI(user) {
     if (user) {
         const displayName = currentUserName && currentUserName !== 'Já'
@@ -1207,6 +1343,12 @@ if (auth) {
 
         currentUser = user;
         updateProfileUI(user);
+
+        if (user && db) {
+            startFollowRequestsListener();
+        } else {
+            stopFollowRequestsListener();
+        }
 
         if (user && db) {
             closeAuthGate();

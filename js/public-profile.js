@@ -309,17 +309,18 @@
             const service = ensureFollowService();
             if (!service || !activeProfile.uid) return;
 
-            try {
-                const [state, relCounts] = await Promise.all([
-                    service.getFollowState(me?.uid, activeProfile.uid),
-                    service.getRelationCounts(activeProfile.uid)
-                ]);
-                followStatus = state.status;
-                counts = relCounts;
-                renderHeader();
-            } catch (err) {
-                console.error('Chyba načítání stavu sledování:', err);
-            }
+            const isMe = isCurrentUsersProfile(activeProfile);
+            const [stateRes, countsRes] = await Promise.allSettled([
+                isMe || !me
+                    ? Promise.resolve({ status: isMe ? 'self' : 'none' })
+                    : service.getFollowState(me.uid, activeProfile.uid),
+                service.getRelationCounts(activeProfile.uid, isMe)
+            ]);
+            if (stateRes.status === 'fulfilled') followStatus = stateRes.value.status;
+            else console.error('Chyba načítání stavu sledování:', stateRes.reason);
+            if (countsRes.status === 'fulfilled') counts = countsRes.value;
+            else console.error('Chyba načítání počtů:', countsRes.reason);
+            renderHeader();
         }
 
         async function resolveAndOpenUser(uid, fallbackName, fallbackPhoto) {
@@ -525,7 +526,11 @@
                 renderHeader();
             } catch (err) {
                 console.error('Chyba akce sledování:', err);
-                onToast?.('Akci se nepodařilo dokončit.');
+                if (err && err.code === 'permission-denied') {
+                    onToast?.('Firestore pravidla tuto akci zamítla (permission-denied). Viz firestore.rules.');
+                } else {
+                    onToast?.('Akci se nepodařilo dokončit.');
+                }
             }
         });
 

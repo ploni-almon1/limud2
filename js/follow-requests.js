@@ -138,12 +138,17 @@
             return snap.docs.map(d => ({ uid: d.id, ...d.data() }));
         }
 
-        async function getRelationCounts(uid) {
+        // Čekající žádosti smí číst jen jejich příjemce, proto je u cizího profilu nenačítáme.
+        async function getRelationCounts(uid, includePending = false) {
             if (!db || !uid) return { followersCount: 0, followingCount: 0, pendingCount: 0 };
+            const safe = (promise) => promise.catch(err => {
+                console.error('Chyba načítání počtů sledování:', err);
+                return [];
+            });
             const [followers, following, pending] = await Promise.all([
-                listRelations(uid, 'followers'),
-                listRelations(uid, 'following'),
-                listIncomingRequests(uid)
+                safe(listRelations(uid, 'followers')),
+                safe(listRelations(uid, 'following')),
+                includePending ? safe(listIncomingRequests(uid)) : Promise.resolve([])
             ]);
             return {
                 followersCount: followers.length,
@@ -152,7 +157,25 @@
             };
         }
 
+        // Živý odběr nových žádostí (oznámení)
+        function subscribeIncomingRequests(uid, onChange, onError) {
+            if (!db || !uid) return () => {};
+            return db.collection('followRequests')
+                .doc(uid)
+                .collection('incoming')
+                .where('status', '==', 'pending')
+                .onSnapshot(snap => {
+                    const rows = snap.docs
+                        .map(d => ({ id: d.id, ...d.data() }))
+                        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    onChange(rows);
+                }, err => {
+                    if (onError) onError(err);
+                });
+        }
+
         return {
+            subscribeIncomingRequests,
             getFollowState,
             sendFollowRequest,
             cancelFollowRequest,
