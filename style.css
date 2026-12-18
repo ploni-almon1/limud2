@@ -1609,6 +1609,10 @@ body {
     cursor: pointer;
 }
 
+.study-meta-author-btn .study-meta-author-name {
+    color: var(--primary);
+}
+
 .study-meta-author-btn:hover .study-meta-author-name,
 .study-meta-author-btn:focus-visible .study-meta-author-name {
     color: var(--primary);
@@ -2670,44 +2674,52 @@ body {
 }
 
 /* === VEŘEJNÝ PROFIL UŽIVATELE (#view-public-user) === */
-#view-public-user .pub-top-bar,
-#view-public-user .pub-profile-top-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 14px;
+#view-public-user .pub-profile-card {
+    position: relative;
+    padding: 8px 2px 4px;
+    margin-bottom: 18px;
 }
 
-#view-public-user .pub-hero,
-#view-public-user .pub-profile-hero {
+#view-public-user .pub-btn-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
     background: var(--bg-card);
-    border-radius: var(--radius-card);
-    padding: 20px;
+    color: var(--text-muted);
     box-shadow: var(--shadow-card);
-    margin-bottom: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
 }
 
-#view-public-user .pub-hero-main,
-#view-public-user .pub-hero-head {
+#view-public-user .pub-btn-close:hover {
+    color: var(--text-main);
+}
+
+#view-public-user .pub-header {
     display: flex;
     align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
+    gap: 20px;
+    padding-right: 44px;
 }
 
 #view-public-user .pub-avatar {
-    width: 72px;
-    height: 72px;
+    width: 84px;
+    height: 84px;
     border-radius: 50%;
     background: var(--primary);
     color: #FFFFFF;
-    font-size: 26px;
+    font-size: 32px;
     font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 2px solid var(--primary);
+    border: 3px solid var(--primary);
     overflow: hidden;
     flex-shrink: 0;
 }
@@ -2717,51 +2729,37 @@ body {
     height: 100%;
     object-fit: cover;
     display: block;
+    background: #FFFFFF;
 }
 
-#view-public-user .pub-hero-info {
+#view-public-user .pub-info-col {
     min-width: 0;
     flex: 1;
 }
 
-#view-public-user .pub-name-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
 #view-public-user .pub-name {
-    font-size: 22px;
+    font-size: 26px;
     font-weight: 700;
+    line-height: 1.15;
     color: var(--text-main);
     margin: 0;
+    overflow-wrap: anywhere;
 }
 
-#view-public-user .pub-actions-row {
+#view-public-user .pub-badges {
     display: flex;
-    align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
-    flex-wrap: wrap;
-}
-
-#view-public-user .pub-badges,
-#view-public-user .pub-badges-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
+    margin-top: 10px;
 }
 
 #view-public-user .pub-badge {
     display: inline-flex;
     align-items: center;
-    padding: 3px 10px;
+    padding: 4px 14px;
     border-radius: var(--radius-pill);
-    font-size: 11.5px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
+    font-size: 13px;
+    font-weight: 600;
     background: var(--primary-soft);
     color: var(--primary);
 }
@@ -2781,132 +2779,132 @@ body {
     color: #7e22ce;
 }
 
-#view-public-user .pub-btn-follow,
-#view-public-user .pub-follow-btn,
-#view-public-user .pub-btn-requests,
-#view-public-user .pub-requests-btn {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    padding: 8px 16px;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    background: var(--bg-card);
-    color: var(--text-main);
-    box-shadow: var(--shadow-card);
-    transition: all 0.15s ease;
-}
-
-#view-public-user .pub-btn-follow:not(.is-following),
-#view-public-user .pub-follow-btn:not(.is-following) {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #FFFFFF;
-}
-
-#view-public-user .pub-btn-follow:hover,
-#view-public-user .pub-follow-btn:hover,
-#view-public-user .pub-btn-requests:hover,
-#view-public-user .pub-requests-btn:hover {
-    background: var(--bg-subtle);
-}
-
-#view-public-user .pub-btn-follow:not(.is-following):hover,
-#view-public-user .pub-follow-btn:not(.is-following):hover {
-    background: var(--primary-hover);
-}
-
-#view-public-user .pub-btn-close,
-#view-public-user .pub-back-btn {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    border: none;
-    background: var(--bg-card);
-    color: var(--text-main);
-    box-shadow: var(--shadow-card);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-}
-
-#view-public-user .pub-btn-close:hover,
-#view-public-user .pub-back-btn:hover {
-    background: var(--bg-subtle);
-}
-
-#view-public-user .pub-stats,
-#view-public-user .pub-stats-row {
+#view-public-user .pub-actions-row {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 14px;
-    padding-top: 14px;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+#view-public-user .pub-btn-follow,
+#view-public-user .pub-btn-requests {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 8px 18px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.75);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-card);
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#view-public-user .pub-btn-follow:hover,
+#view-public-user .pub-btn-requests:hover {
+    background: var(--bg-card);
+    color: var(--text-main);
+}
+
+#view-public-user .pub-btn-follow.is-following {
+    background: var(--primary-soft);
+    border-color: transparent;
+    color: var(--primary);
+}
+
+#view-public-user .pub-stats {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 16px;
     border-top: 1px solid var(--border);
 }
 
-#view-public-user .pub-stat-btn {
-    background: var(--bg-subtle);
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    padding: 7px 13px;
-    font-family: inherit;
-    font-size: 13px;
+#view-public-user .pub-stat {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 15px;
     color: var(--text-muted);
-    cursor: pointer;
-    transition: border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
 }
 
-#view-public-user .pub-stat-btn strong {
-    color: var(--text-main);
+#view-public-user .pub-stat strong {
+    font-size: 18px;
     font-weight: 700;
+    color: var(--text-main);
+}
+
+#view-public-user .pub-stat-btn {
+    background: none;
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 6px 10px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease;
 }
 
 #view-public-user .pub-stat-btn:hover {
-    border-color: var(--border);
-    color: var(--text-main);
+    background: var(--primary-soft);
 }
 
-#view-public-user .pub-tabs,
-#view-public-user .pub-tabs-bar {
+#view-public-user .pub-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
     background: var(--bg-card);
-    padding: 5px;
+    padding: 6px;
     border-radius: var(--radius-pill);
     box-shadow: var(--shadow-card);
     margin-bottom: 16px;
 }
 
-#view-public-user .pub-tab,
-#view-public-user .pub-tab-btn {
+#view-public-user .pub-tab {
     border: none;
     background: transparent;
-    padding: 10px 8px;
+    padding: 12px 8px;
     border-radius: var(--radius-pill);
-    font-size: 13.5px;
+    font-family: inherit;
+    font-size: 15px;
     font-weight: 600;
     color: var(--text-muted);
     cursor: pointer;
     transition: all 0.15s ease;
 }
 
-#view-public-user .pub-tab.active,
-#view-public-user .pub-tab-btn.active {
+#view-public-user .pub-tab.active {
     background: var(--primary);
     color: #FFFFFF;
     box-shadow: 0 4px 12px rgba(58, 36, 220, 0.22);
 }
 
-#view-public-user .pub-tab-content,
-#view-public-user .pub-content-list {
+#view-public-user #pub-tab-content {
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+/* Jméno autora jako odkaz na jeho veřejný profil (karty sad apod.) */
+.author-link {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--primary);
+    cursor: pointer;
+    text-align: left;
+}
+
+.author-link:hover,
+.author-link:focus-visible {
+    text-decoration: underline;
 }
 
 /* Modální okno seznamů sledování / žádostí */

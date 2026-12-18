@@ -229,11 +229,6 @@
 
         async function hydrateProfileFromFirestoreIfNeeded(profile) {
             if (!db || !profile || !profile.uid || isCurrentUsersProfile(profile)) return profile;
-            const hasAnyContent =
-                (Array.isArray(profile.sets) && profile.sets.length > 0) ||
-                (Array.isArray(profile.textbooks) && profile.textbooks.length > 0) ||
-                (Array.isArray(profile.folders) && profile.folders.length > 0);
-            if (hasAnyContent) return profile;
 
             try {
                 const snap = await db.collection('users').doc(profile.uid).get();
@@ -346,6 +341,31 @@
             onToast?.('Profil uživatele se nepodařilo načíst.');
         }
 
+        // Ve sledujících / sleduji / žádostech jsou uložené kopie jména a fotky z doby sledování.
+        // Před vykreslením je přepíšeme aktuálními údaji z profilu uživatele.
+        async function refreshRowIdentities(rows, isRequests) {
+            if (!db || !rows.length) return;
+            await Promise.all(rows.map(async row => {
+                const uid = isRequests ? row.fromUid : row.uid;
+                if (!uid) return;
+                try {
+                    const snap = await db.collection('users').doc(uid).get();
+                    if (!snap.exists) return;
+                    const data = snap.data() || {};
+                    if (data.displayName) {
+                        if (isRequests) row.fromName = data.displayName;
+                        else row.displayName = data.displayName;
+                    }
+                    if (typeof data.photoURL === 'string') {
+                        if (isRequests) row.fromPhotoURL = data.photoURL;
+                        else row.photoURL = data.photoURL;
+                    }
+                } catch (err) {
+                    console.error('Chyba dočtení uživatele ze seznamu:', err);
+                }
+            }));
+        }
+
         async function openRelationModal(kind) {
             if (!activeProfile || !listModalEl || !listModalBodyEl) return;
             listModalBodyEl.innerHTML = '<div class="empty-state">Načítám…</div>';
@@ -374,6 +394,8 @@
                     listModalBodyEl.innerHTML = '<div class="empty-state">Zatím tu nikdo není.</div>';
                     return;
                 }
+
+                await refreshRowIdentities(rows, isOwnRequests);
 
                 listModalBodyEl.innerHTML = '';
                 rows.forEach(row => {

@@ -258,12 +258,14 @@ function normalizeSetsArray(sets) {
     });
 }
 
-function syncOwnSetsAuthorName() {
+function syncOwnSetsAuthorName(previousName = '') {
     if (!currentUser) return;
     let changed = false;
     allSets.forEach(s => {
         const isMineByUid = s.authorUid && s.authorUid === currentUser.uid;
-        const isMineLegacy = !s.authorUid && (s.author === 'Já' || !s.author);
+        const isMineLegacy = !s.authorUid && (
+            s.author === 'Já' || !s.author || (previousName && s.author === previousName)
+        );
         if (isMineByUid || isMineLegacy) {
             if (s.authorUid !== currentUser.uid) {
                 s.authorUid = currentUser.uid;
@@ -373,6 +375,9 @@ let draftCards = [];
 let editingDraftIndex = null;
 let editingSetId = null;
 let cachedPublicUsers = [];
+// uid autora -> { displayName, photoURL } (aktuální údaje z Firestore, vyhrávají nad jménem uloženým u sady)
+const authorInfoCache = {};
+const pendingAuthorFetches = {};
 
 // === TOAST OZNÁMENÍ ===
 let toastTimer = null;
@@ -778,6 +783,7 @@ document.getElementById('btn-save-edit-profile')?.addEventListener('click', asyn
         return;
     }
 
+    const previousUserName = currentUserName;
     currentUserName = newName;
     const selectedBadges = Array.from(document.querySelectorAll('.profile-badge-cb:checked')).map(cb => cb.value);
     currentUserBadges = window.LimudFollow
@@ -790,7 +796,7 @@ document.getElementById('btn-save-edit-profile')?.addEventListener('click', asyn
         currentUserPhoto = exportCroppedAvatarDataUrl(240);
     }
 
-    syncOwnSetsAuthorName();
+    syncOwnSetsAuthorName(previousUserName);
 
     if (currentUser && typeof currentUser.updateProfile === 'function') {
         try {
@@ -1033,18 +1039,29 @@ document.getElementById('btn-pub-back')?.addEventListener('click', () => {
 function createExternalSetCardElement(set, sourceView) {
     const card = document.createElement('div');
     card.className = 'set-card';
+    const authorUid = set.authorUid ? String(set.authorUid) : '';
+    const authorName = getAuthorInfo(set).displayName;
     card.innerHTML = `
         <div class="set-card-left">
             <div class="set-icon-box">${SET_OUTLINE_ICON}</div>
             <div class="set-card-info">
                 <h3>${escapeHtml(set.title)}</h3>
                 <div class="set-card-meta">
-                    <span>Autor: ${escapeHtml(set.author || 'Neznámý')} • ${set.cards.length} slovíček</span>
+                    <span>Autor: <button type="button" class="author-link"
+                        data-author-uid="${escapeHtml(authorUid)}"
+                        data-author-name="${escapeHtml(authorName)}"><span class="js-author-name">${escapeHtml(authorName)}</span></button> • ${set.cards.length} slovíček</span>
                 </div>
             </div>
         </div>
         <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>
     `;
+
+    const authorBtn = card.querySelector('.author-link');
+    authorBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openAuthorProfileByName(authorBtn.dataset.authorName, authorUid, set);
+    });
+    if (authorUid && !authorInfoCache[authorUid]) hydrateAuthorInfo(authorUid);
 
     card.addEventListener('click', () => {
         returnViewFromStudy = sourceView;
@@ -3091,13 +3108,101 @@ function isCurrentSetOwnedByMe() {
     return !currentSet.author || currentSet.author === 'Já' || currentSet.author === currentUserName;
 }
 
-async function openAuthorProfileByName(authorName, authorUid = '') {
+function mapUserDocToProfile(uid, data, fallbackName = '') {
+    return {
+        uid,
+        displayName: data.displayName || (data.email ? data.email.split('@')[0] : (fallbackName || 'Uživatel')),
+        email: data.email || '',
+        photoURL: data.photoURL || '',
+        badges: window.LimudFollow ? window.LimudFollow.normalizeBadges(data.badges || []) : [],
+        sets: normalizeSetsArray(data.sets || []),
+        textbooks: normalizeTextbooksArray(data.textbooks || []),
+        folders: normalizeFoldersArray(data.folders || [])
+    };
+}
+
+// Vždy čerstvý profil ze Firestore podle uid (jméno se může mezitím změnit)
+async function fetchPublicUserByUid(uid) {
+    if (!db || !uid || !navigator.onLine) return null;
+    try {
+        const snap = await db.collection('users').doc(String(uid)).get();
+        if (!snap.exists) return null;
+        const profile = mapUserDocToProfile(snap.id, snap.data() || {});
+        authorInfoCache[profile.uid] = {
+            displayName: profile.displayName,
+            photoURL: profile.photoURL || ''
+        };
+        if (!currentUser || profile.uid !== currentUser.uid) {
+            const idx = cachedPublicUsers.findIndex(u => String(u.uid) === profile.uid);
+            if (idx >= 0) cachedPublicUsers[idx] = profile;
+            else cachedPublicUsers.push(profile);
+        }
+        return profile;
+    } catch (err) {
+        console.error('Chyba načítání autora:', err);
+        return null;
+    }
+}
+
+// Aktuální jméno + fotka autora sady (podle authorUid; jméno uložené u sady je jen záloha)
+function getAuthorInfo(set, fallbackName = 'Neznámý') {
+    const uid = set && set.authorUid ? String(set.authorUid) : '';
+    if (uid && currentUser && uid === currentUser.uid) {
+        return { displayName: currentUserName, photoURL: currentUserPhoto || '' };
+    }
+    if (uid) {
+        const cached = authorInfoCache[uid] || cachedPublicUsers.find(u => String(u.uid) === uid);
+        if (cached && cached.displayName) {
+            return { displayName: cached.displayName, photoURL: cached.photoURL || '' };
+        }
+    }
+    return { displayName: (set && set.author) || fallbackName, photoURL: '' };
+}
+
+// Přepíše jméno / avatar všech odkazů na autora v právě zobrazené stránce
+function refreshAuthorLinks(uid) {
+    const info = authorInfoCache[uid];
+    if (!info) return;
+    if (currentSet && String(currentSet.authorUid || '') === String(uid)) {
+        currentSet.author = info.displayName;
+    }
+    document.querySelectorAll('[data-author-uid]').forEach(el => {
+        if (el.dataset.authorUid !== String(uid)) return;
+        el.dataset.authorName = info.displayName;
+        const nameEl = el.querySelector('.js-author-name');
+        if (nameEl) nameEl.textContent = info.displayName;
+        const avatarEl = el.querySelector('.js-author-avatar');
+        if (avatarEl) {
+            avatarEl.innerHTML = info.photoURL
+                ? `<img src="${escapeHtml(info.photoURL)}" alt="${escapeHtml(info.displayName)}">`
+                : escapeHtml((info.displayName || 'U').charAt(0).toUpperCase());
+        }
+    });
+}
+
+function hydrateAuthorInfo(uid, force = false) {
+    uid = uid ? String(uid) : '';
+    if (!uid || (currentUser && uid === currentUser.uid)) return Promise.resolve(null);
+    if (!force && authorInfoCache[uid]) return Promise.resolve(authorInfoCache[uid]);
+    if (!pendingAuthorFetches[uid]) {
+        pendingAuthorFetches[uid] = fetchPublicUserByUid(uid)
+            .then(profile => {
+                if (profile) refreshAuthorLinks(uid);
+                return profile;
+            })
+            .finally(() => { delete pendingAuthorFetches[uid]; });
+    }
+    return pendingAuthorFetches[uid];
+}
+
+async function openAuthorProfileByName(authorName, authorUid = '', fallbackSet = null) {
     const cleanName = String(authorName || '').trim();
+    authorUid = authorUid ? String(authorUid) : '';
     if (!cleanName && !authorUid) return;
 
     const isMe =
         (authorUid && currentUser && authorUid === currentUser.uid) ||
-        (!authorUid && isCurrentSetOwnedByMe());
+        (!authorUid && !fallbackSet && isCurrentSetOwnedByMe());
 
     if (isMe) {
         openPublicUserProfile({
@@ -3115,39 +3220,34 @@ async function openAuthorProfileByName(authorName, authorUid = '') {
 
     const findInCache = () => {
         if (authorUid) {
-            const byUid = cachedPublicUsers.find(u => String(u.uid) === String(authorUid));
+            const byUid = cachedPublicUsers.find(u => String(u.uid) === authorUid);
             if (byUid) return byUid;
         }
+        if (authorUid) return null;
         return cachedPublicUsers.find(
             u => normalizeForSearch(u.displayName) === normalizeForSearch(cleanName)
         ) || null;
     };
 
-    let found = findInCache();
+    // 1) podle uid vždy čerstvá data (autor se mohl přejmenovat)
+    let found = authorUid ? await fetchPublicUserByUid(authorUid) : null;
+
+    // 2) záloha: cache, případně u starých sad bez uid vyhledání podle jména
+    if (!found) found = findInCache();
 
     if (!found && db && navigator.onLine) {
         try {
             await loadPublicUsersForSearch();
             found = findInCache();
 
-            if (!found && cleanName) {
+            if (!found && cleanName && !authorUid) {
                 const snap = await db.collection('users')
                     .where('displayName', '==', cleanName)
                     .limit(1)
                     .get();
                 if (!snap.empty) {
                     const doc = snap.docs[0];
-                    const data = doc.data() || {};
-                    found = {
-                        uid: doc.id,
-                        displayName: data.displayName || cleanName,
-                        email: data.email || '',
-                        photoURL: data.photoURL || '',
-                        badges: window.LimudFollow ? window.LimudFollow.normalizeBadges(data.badges || []) : [],
-                        sets: normalizeSetsArray(data.sets || []),
-                        textbooks: normalizeTextbooksArray(data.textbooks || []),
-                        folders: normalizeFoldersArray(data.folders || [])
-                    };
+                    found = mapUserDocToProfile(doc.id, doc.data() || {}, cleanName);
                 }
             }
         } catch (err) {
@@ -3160,14 +3260,15 @@ async function openAuthorProfileByName(authorName, authorUid = '') {
         return;
     }
 
-    if (isViewingExternalSet && currentSet) {
+    const setForProfile = fallbackSet || (isViewingExternalSet ? currentSet : null);
+    if (setForProfile) {
         openPublicUserProfile({
             uid: authorUid || `shared:${normalizeForSearch(cleanName)}`,
             displayName: cleanName || 'Uživatel',
             email: '',
             photoURL: '',
             badges: [],
-            sets: [currentSet],
+            sets: [setForProfile],
             textbooks: [],
             folders: []
         });
@@ -3179,15 +3280,19 @@ async function openAuthorProfileByName(authorName, authorUid = '') {
 
 function formatStudyMeta(detailText) {
     const isOwnSet = isCurrentSetOwnedByMe();
-    const author = isOwnSet
-        ? currentUserName
-        : ((currentSet && currentSet.author) ? currentSet.author : currentUserName);
-    const photo = isOwnSet ? currentUserPhoto : '';
+    const info = isOwnSet
+        ? { displayName: currentUserName, photoURL: currentUserPhoto || '' }
+        : getAuthorInfo(currentSet, currentUserName);
+    const author = info.displayName || currentUserName;
+    const photo = info.photoURL || '';
+    const authorUid = isOwnSet
+        ? (currentUser ? currentUser.uid : '')
+        : (currentSet && currentSet.authorUid ? String(currentSet.authorUid) : '');
     const initial = (author || 'U').charAt(0).toUpperCase();
 
     const avatarHtml = photo
-        ? `<span class="study-meta-avatar"><img src="${photo}" alt="${escapeHtml(author)}"></span>`
-        : `<span class="study-meta-avatar">${escapeHtml(initial)}</span>`;
+        ? `<span class="study-meta-avatar js-author-avatar"><img src="${escapeHtml(photo)}" alt="${escapeHtml(author)}"></span>`
+        : `<span class="study-meta-avatar js-author-avatar">${escapeHtml(initial)}</span>`;
 
     const containerName = getSetContainerLabel(currentSet);
     const containerHtml = containerName
@@ -3196,9 +3301,10 @@ function formatStudyMeta(detailText) {
 
     return `
         <span class="study-meta-row">
-            <button type="button" class="study-meta-author study-meta-author-btn" data-author-name="${escapeHtml(author)}">
+            <button type="button" class="study-meta-author study-meta-author-btn"
+                data-author-name="${escapeHtml(author)}" data-author-uid="${escapeHtml(authorUid)}">
                 ${avatarHtml}
-                <span class="study-meta-author-name">${escapeHtml(author)}</span>
+                <span class="study-meta-author-name js-author-name">${escapeHtml(author)}</span>
             </button>
             <span class="study-meta-part">${escapeHtml(detailText)}</span>
             ${containerHtml}
@@ -3212,7 +3318,7 @@ document.getElementById('study-progress')?.addEventListener('click', (e) => {
     e.stopPropagation();
     openAuthorProfileByName(
         authorBtn.dataset.authorName,
-        currentSet && currentSet.authorUid ? currentSet.authorUid : ''
+        authorBtn.dataset.authorUid || ''
     );
 });
 
@@ -3372,6 +3478,9 @@ function openExternalStudyMode(externalSet, options = {}) {
     updateStarredCount();
     showView('view-uceni');
     setStudyMode('list');
+
+    // jméno autora u cizí sady může být zastaralé – dočti aktuální a přepiš odkaz
+    if (currentSet.authorUid) hydrateAuthorInfo(currentSet.authorUid, true);
 }
 
 document.getElementById('btn-set-toggle-source')?.addEventListener('click', () => {
