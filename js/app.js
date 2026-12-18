@@ -170,6 +170,7 @@ const TEXTBOOK_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><path d="M4
 
 let currentUserName = 'Já';
 let currentUserPhoto = '';
+let currentUserBadges = [];
 
 const DEFAULT_SETS = [
     {
@@ -296,6 +297,7 @@ function scheduleCloudSync() {
             displayName,
             email: currentUser.email || '',
             photoURL: currentUserPhoto || '',
+            badges: currentUserBadges,
             sets: allSets,
             folders: allFolders,
             textbooks: allTextbooks,
@@ -705,6 +707,9 @@ function setProfileEditMode(editing) {
 
     if (editing && editProfileNameInput) {
         editProfileNameInput.value = currentUserName;
+        document.querySelectorAll('.profile-badge-cb').forEach(cb => {
+            cb.checked = currentUserBadges.includes(cb.value);
+        });
         if (editProfilePhotoInput) editProfilePhotoInput.value = '';
         if (editProfileFileName) {
             editProfileFileName.textContent = currentUserPhoto ? 'Aktuální fotka nastavena' : 'Soubor nevybrán';
@@ -749,6 +754,11 @@ document.getElementById('btn-save-edit-profile')?.addEventListener('click', asyn
     }
 
     currentUserName = newName;
+    const selectedBadges = Array.from(document.querySelectorAll('.profile-badge-cb:checked')).map(cb => cb.value);
+    currentUserBadges = window.LimudFollow
+        ? window.LimudFollow.normalizeBadges(selectedBadges)
+        : selectedBadges;
+
     if (removePhotoRequested) {
         currentUserPhoto = '';
     } else if (cropSourceImg) {
@@ -836,13 +846,15 @@ async function loadPublicUsersForSearch() {
             const data = doc.data();
             if (currentUser && doc.id === currentUser.uid) return;
             const name = data.displayName || (data.email ? data.email.split('@')[0] : 'Uživatel');
-            const sets = normalizeSetsArray(data.sets || []);
             cachedPublicUsers.push({
                 uid: doc.id,
                 displayName: name,
                 email: data.email || '',
                 photoURL: data.photoURL || '',
-                sets
+                badges: window.LimudFollow ? window.LimudFollow.normalizeBadges(data.badges || []) : [],
+                sets: normalizeSetsArray(data.sets || []),
+                textbooks: normalizeTextbooksArray(data.textbooks || []),
+                folders: normalizeFoldersArray(data.folders || [])
             });
         });
         renderUsersSearchResults(searchUsersInput ? searchUsersInput.value : '');
@@ -897,31 +909,56 @@ if (searchUsersInput) {
     searchUsersInput.addEventListener('input', (e) => renderUsersSearchResults(e.target.value));
 }
 
+const publicProfileCtrl = window.LimudPublicProfile
+    ? window.LimudPublicProfile.createPublicProfileController({
+        db,
+        getCurrentUser: () => currentUser,
+        getAllTextbooks: () => allTextbooks,
+        getAllFolders: () => allFolders,
+        getAllSets: () => allSets,
+        getCachedUsers: () => cachedPublicUsers,
+        onClose: () => {
+            currentPublicProfile = null;
+            showView('view-prehled');
+        },
+        onOpenUserProfile: (userObj) => {
+            openPublicUserProfile(userObj);
+        },
+        onOpenTextbook: (tbId, profileObj) => {
+            if (profileObj && currentUser && profileObj.uid === currentUser.uid) {
+                openTextbookDetail(tbId);
+            } else {
+                showToast('Detail cizí učebnice zatím otevírá jen její sady v záložce Sady.');
+            }
+        },
+        onOpenFolder: (folderId, profileObj) => {
+            if (profileObj && currentUser && profileObj.uid === currentUser.uid) {
+                openFolderDetail(folderId, 'view-public-user');
+            } else {
+                showToast('Detail cizí složky zatím otevírá jen její sady v záložce Sady.');
+            }
+        },
+        onOpenSet: (setObj, profileObj) => {
+            const copy = JSON.parse(JSON.stringify(setObj));
+            copy.author = profileObj?.displayName || copy.author || 'Uživatel';
+            returnViewFromStudy = 'view-public-user';
+            openExternalStudyMode(copy, { isHubSession: false });
+        },
+        onToast: showToast
+    })
+    : null;
+
 function openPublicUserProfile(userObj) {
     currentPublicProfile = userObj;
-    document.getElementById('public-user-title').textContent = userObj.displayName;
-    document.getElementById('public-user-meta').textContent = `${userObj.sets.length} sad slovíček`;
-
-    const container = document.getElementById('public-user-sets-list');
-    container.innerHTML = '';
-
-    if (userObj.sets.length === 0) {
-        container.innerHTML = '<div class="empty-state centered">Tento uživatel zatím nemá žádné veřejné sady.</div>';
-    } else {
-        userObj.sets.forEach(set => {
-            const setCopy = JSON.parse(JSON.stringify(set));
-            setCopy.author = userObj.displayName;
-            container.appendChild(createExternalSetCardElement(setCopy, 'view-public-user'));
-        });
-    }
-
     showView('view-public-user');
-}
 
-document.getElementById('btn-public-user-back').addEventListener('click', () => {
-    currentPublicProfile = null;
-    showView('view-prehled');
-});
+    if (publicProfileCtrl) {
+        publicProfileCtrl.openProfile(userObj, 'textbooks');
+    } else {
+        const titleEl = document.getElementById('pub-name');
+        if (titleEl) titleEl.textContent = userObj.displayName || 'Uživatel';
+    }
+}
 
 function createExternalSetCardElement(set, sourceView) {
     const card = document.createElement('div');
@@ -964,6 +1001,7 @@ function updateProfileUI(user) {
     } else {
         currentUserName = 'Já';
         currentUserPhoto = '';
+        currentUserBadges = [];
         btnOpenProfile.textContent = 'Profil';
         btnOpenProfile.classList.remove('is-logged-in');
         btnOpenProfile.title = 'Profil';
@@ -1037,6 +1075,9 @@ if (auth) {
                     const data = docSnap.data();
                     if (data.displayName) currentUserName = data.displayName;
                     if (typeof data.photoURL === 'string') currentUserPhoto = data.photoURL;
+                    currentUserBadges = window.LimudFollow
+                        ? window.LimudFollow.normalizeBadges(data.badges || [])
+                        : [];
                     allSets = normalizeSetsArray(data.sets || []);
                     allFolders = normalizeFoldersArray(data.folders || []);
                     allTextbooks = normalizeTextbooksArray(data.textbooks || []);
@@ -1059,6 +1100,7 @@ if (auth) {
                         displayName: fallbackName,
                         email: user.email || '',
                         photoURL: currentUserPhoto || '',
+                        badges: currentUserBadges,
                         sets: allSets,
                         folders: allFolders,
                         textbooks: allTextbooks,
@@ -1226,8 +1268,7 @@ function showView(viewId) {
     const hideBottomNav = (
         viewId === 'view-uceni' ||
         viewId === 'view-detail-slozky' ||
-        viewId === 'view-detail-ucebnice' ||
-        viewId === 'view-public-user'
+        viewId === 'view-detail-ucebnice'
     );
     bottomNav.style.display = hideBottomNav ? 'none' : 'flex';
 
@@ -2147,6 +2188,8 @@ document.getElementById('btn-folder-back').addEventListener('click', () => {
     currentFolder = null;
     if (returnViewFromFolder === 'view-detail-ucebnice' && currentTextbook) {
         openTextbookDetail(currentTextbook.id);
+    } else if (returnViewFromFolder === 'view-public-user' && currentPublicProfile) {
+        openPublicUserProfile(currentPublicProfile);
     } else {
         showView('view-knihovna');
     }
@@ -2966,7 +3009,10 @@ async function openAuthorProfileByName(authorName) {
             displayName: currentUserName,
             email: currentUser ? (currentUser.email || '') : '',
             photoURL: currentUserPhoto || '',
-            sets: allSets
+            badges: currentUserBadges,
+            sets: allSets,
+            textbooks: allTextbooks,
+            folders: allFolders
         });
         return;
     }
@@ -3652,14 +3698,15 @@ function renderAssignTextbookList() {
     });
     assignTbList.appendChild(createBtn);
 
-    // 3. Existující učebnice
+    // 2. Existující učebnice (opětovným kliknutím na vybranou ji lze odznačit)
     allTextbooks.forEach(tb => {
+        const selected = assignDraftTextbookId === tb.id;
         const item = document.createElement('button');
         item.type = 'button';
-        item.className = `modern-picker-item${assignDraftTextbookId === tb.id ? ' is-selected' : ''}`;
+        item.className = `modern-picker-item${selected ? ' is-selected' : ''}`;
         item.innerHTML = `<span>${escapeHtml(tb.title)}</span>`;
         item.addEventListener('click', () => {
-            assignDraftTextbookId = tb.id;
+            assignDraftTextbookId = selected ? '' : tb.id;
             updateAssignLabels();
             renderAssignTextbookList();
         });

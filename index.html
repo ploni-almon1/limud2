@@ -356,20 +356,49 @@
             <div id="folder-sets-list" class="set-list"></div>
         </section>
 
-        <!-- OBRAZOVKA 3D: VEŘEJNÝ PROFIL JINÉHO UŽIVATELE -->
+        <!-- OBRAZOVKA 3D: VEŘEJNÝ PROFIL UŽIVATELE -->
         <section id="view-public-user" class="view">
-            <div class="set-detail-header">
-                <div class="set-detail-left">
-                    <button type="button" id="btn-public-user-back" class="detail-back-link">
-                        <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
-                        <span>Zpět na přehled</span>
+            <div class="pub-profile-card">
+                <div class="pub-header">
+                    <div class="pub-avatar-col">
+                        <div id="pub-avatar" class="pub-avatar">U</div>
+                        <button id="pub-btn-follow" type="button" class="btn-primary btn-sm hidden">Sledovat</button>
+                    </div>
+
+                    <div class="pub-info-col">
+                        <h1 id="pub-name" class="pub-name">Jméno uživatele</h1>
+                        <div id="pub-badges-wrap" class="pub-badges"></div>
+                        <button id="pub-btn-requests" type="button" class="btn-secondary btn-sm hidden" style="margin-top: 8px;">Žádosti (0)</button>
+                    </div>
+
+                    <button id="pub-btn-close" type="button" class="close-btn" aria-label="Zavřít profil">
+                        <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                     </button>
-                    <h1 id="public-user-title" class="set-detail-title">Jméno uživatele</h1>
-                    <p id="public-user-meta" class="set-detail-meta" style="margin-bottom: 0;">0 sad slovíček</p>
+                </div>
+
+                <div class="pub-stats">
+                    <div class="pub-stat">
+                        <strong id="pub-count-sets">0</strong>
+                        <span>Vytvořené sety</span>
+                    </div>
+                    <button id="pub-stat-followers" type="button" class="pub-stat pub-stat-btn">
+                        <strong id="pub-count-followers">0</strong>
+                        <span>Sledujících</span>
+                    </button>
+                    <button id="pub-stat-following" type="button" class="pub-stat pub-stat-btn">
+                        <strong id="pub-count-following">0</strong>
+                        <span>Sleduji</span>
+                    </button>
                 </div>
             </div>
 
-            <div id="public-user-sets-list" class="set-list"></div>
+            <div class="pub-tabs" role="tablist" aria-label="Obsah profilu">
+                <button type="button" class="pub-tab active" data-pub-tab="textbooks">Učebnice</button>
+                <button type="button" class="pub-tab" data-pub-tab="folders">Složky</button>
+                <button type="button" class="pub-tab" data-pub-tab="sets">Sady</button>
+            </div>
+
+            <div id="pub-tab-content" class="set-list"></div>
         </section>
 
         <!-- OBRAZOVKA 4: UČENÍ – ROZSAH A FILTR SLOVNÍCH DRUHŮ / KMENŮ -->
@@ -687,6 +716,19 @@
         </button>
     </nav>
 
+    <!-- MODÁLNÍ OKNO PRO SEZNAMY SLEDOVÁNÍ A ŽÁDOSTÍ -->
+    <div id="follow-list-modal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="follow-list-modal-title">Seznam</h3>
+                <button type="button" id="btn-close-follow-list" class="close-btn" aria-label="Zavřít">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            <div id="follow-list-modal-body" class="follow-list-body"></div>
+        </div>
+    </div>
+
     <!-- MODÁLNÍ OKNO PRO ULOŽENÍ VÝBĚRU / FILTRU JAKO NOVÉ SADY -->
     <div id="save-filtered-set-modal" class="modal hidden">
         <div class="modal-card">
@@ -832,6 +874,15 @@
                 </div>
 
                 <div class="edit-profile-field">
+                    <span class="edit-profile-label">Štítky na profilu</span>
+                    <div class="profile-badges-picker">
+                        <label class="profile-badge-option"><input type="checkbox" class="profile-badge-cb" value="student"><span>Student</span></label>
+                        <label class="profile-badge-option"><input type="checkbox" class="profile-badge-cb" value="teacher"><span>Učitel</span></label>
+                        <label class="profile-badge-option"><input type="checkbox" class="profile-badge-cb" value="developer"><span>Developer</span></label>
+                    </div>
+                </div>
+
+                <div class="edit-profile-field">
                     <label class="edit-profile-label">Profilová fotka</label>
                     <input type="file" id="edit-profile-photo-input" accept="image/*" class="hidden">
                     <div class="file-picker-box">
@@ -891,7 +942,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
-    <!-- APLIKAČNÍ SKRIPT -->
+    <!-- APLIKAČNÍ SKRIPTY -->
+    <script src="js/follow-requests.js"></script>
+    <script src="js/public-profile.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>
