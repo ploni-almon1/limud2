@@ -1015,7 +1015,10 @@ function openPublicUserProfile(userObj) {
     currentPublicProfile = userObj;
     showView('view-public-user');
 
-    if (publicProfileCtrl && document.getElementById('pub-follow-btn')) {
+    if (publicProfileCtrl && document.getElementById('pub-btn-follow')) {
+        if (typeof publicProfileCtrl.setDb === 'function' && db) {
+            publicProfileCtrl.setDb(db);
+        }
         publicProfileCtrl.openProfile(userObj, 'textbooks');
     } else {
         renderFallbackPublicProfile(userObj);
