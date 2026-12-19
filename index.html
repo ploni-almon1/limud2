@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#3A24DC">
     <title>Limud – Učení slovíček</title>
-    <link rel="stylesheet" href="style.css?v=20261221">
+    <link rel="stylesheet" href="style.css?v=20261222">
 </head>
 <body>
 
@@ -398,6 +398,11 @@
         </section>
 
         <!-- OBRAZOVKA 4: UČENÍ – ROZSAH A FILTR SLOVNÍCH DRUHŮ / KMENŮ -->
+        <!-- TEST: nastavení → otázky → vyhodnocení (js/test-mode.js) -->
+        <section id="view-test" class="view">
+            <div id="test-root" class="test-root"></div>
+        </section>
+
         <section id="view-uceni-hub" class="view">
             <h1 class="page-title">Učení</h1>
             <p class="subtitle">Vyber rozsah a upřesni slovní druhy nebo slovesné kmeny</p>
@@ -564,6 +569,7 @@
             <div class="mode-switcher">
                 <button type="button" class="mode-btn active" data-mode="list">Seznam</button>
                 <button type="button" class="mode-btn" data-mode="flashcards">Kartičky</button>
+                <button type="button" class="mode-btn" data-action="test">Test</button>
             </div>
 
             <div id="study-empty-starred" class="empty-state centered hidden">
@@ -948,8 +954,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
     <!-- APLIKAČNÍ SKRIPTY -->
-    <script src="js/follow-requests.js?v=20261221"></script>
-    <script src="js/public-profile.js?v=20261221"></script>
-    <script src="js/app.js?v=20261221"></script>
+    <script src="js/follow-requests.js?v=20261222"></script>
+    <script src="js/public-profile.js?v=20261222"></script>
+    <script src="js/app.js?v=20261222"></script>
+    <script src="js/test-mode.js?v=20261222"></script>
 </body>
 </html>

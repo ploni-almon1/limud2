@@ -1656,6 +1656,7 @@ function showView(viewId) {
 
     const hideBottomNav = (
         viewId === 'view-uceni' ||
+        viewId === 'view-test' ||
         viewId === 'view-detail-slozky' ||
         viewId === 'view-detail-ucebnice'
     );
@@ -1692,6 +1693,8 @@ window.addEventListener('popstate', (event) => {
         } else {
             showView(returnViewFromStudy || 'view-prehled');
         }
+    } else if (activeView === 'view-test') {
+        showView('view-uceni');
     } else if (activeView === 'view-detail-slozky' || activeView === 'view-detail-ucebnice') {
         currentFolder = null;
         currentTextbook = null;
