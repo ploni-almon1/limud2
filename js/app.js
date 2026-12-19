@@ -3434,7 +3434,7 @@ const modeListEl = document.getElementById('mode-list');
 const modeFlashcardsEl = document.getElementById('mode-flashcards');
 const studyControlsEl = document.getElementById('study-controls');
 const studyEmptyStarredEl = document.getElementById('study-empty-starred');
-const modeBtns = document.querySelectorAll('.mode-btn');
+const modeBtns = document.querySelectorAll('.mode-btn[data-mode]');
 const editModeBar = document.getElementById('edit-mode-bar');
 const editSetTitleInput = document.getElementById('edit-set-title-input');
 const externalSetBanner = document.getElementById('external-set-banner');
@@ -3832,9 +3832,17 @@ function updateSetMenuForContext() {
     syncMenuDisplayLabels();
 }
 
+function resetSortOption() {
+    sortOption = 'original';
+    document.querySelectorAll('#menu-sort .dropdown-item').forEach(i => {
+        i.classList.toggle('active', i.dataset.sort === 'original');
+    });
+}
+
 function openStudyMode(setId) {
     currentSet = allSets.find(s => s.id === setId);
     if (!currentSet) return;
+    resetSortOption();
 
     isViewingExternalSet = false;
     isHubFilteredSession = false;
@@ -3860,6 +3868,7 @@ function openStudyMode(setId) {
 }
 
 function openExternalStudyMode(externalSet, options = {}) {
+    resetSortOption();
     currentSet = JSON.parse(JSON.stringify(externalSet));
     currentSet.description = currentSet.description || '';
     currentSet.authorUid = currentSet.authorUid || '';
