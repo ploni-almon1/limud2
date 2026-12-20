@@ -270,15 +270,38 @@ function detectSetLang(setObj) {
     return 'other';
 }
 
+// Obsah učebnice: kapitoly s body (částmi gramatiky) a čísly stran
+function normalizeContents(raw) {
+    if (!raw || !Array.isArray(raw.chapters)) return undefined;
+    const makeId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    return {
+        updatedAt: Number(raw.updatedAt) || 0,
+        chapters: raw.chapters.filter(Boolean).map(ch => ({
+            id: String(ch.id || makeId()),
+            title: String(ch.title == null ? '' : ch.title),
+            page: String(ch.page == null ? '' : ch.page),
+            items: (Array.isArray(ch.items) ? ch.items : []).filter(Boolean).map(it => ({
+                id: String(it.id || makeId()),
+                text: String(it.text == null ? '' : it.text),
+                page: String(it.page == null ? '' : it.page)
+            }))
+        }))
+    };
+}
+
 function normalizeTextbooksArray(textbooks) {
     if (!Array.isArray(textbooks)) return [];
     return textbooks
         .filter(tb => tb && tb.id && tb.title)
-        .map(tb => ({
-            id: String(tb.id),
-            title: String(tb.title),
-            lastOpened: Number(tb.lastOpened) || Date.now()
-        }));
+        .map(tb => {
+            const contents = normalizeContents(tb.contents);
+            return {
+                id: String(tb.id),
+                title: String(tb.title),
+                lastOpened: Number(tb.lastOpened) || Date.now(),
+                ...(contents ? { contents } : {})
+            };
+        });
 }
 
 function normalizeFoldersArray(folders) {
@@ -1673,6 +1696,7 @@ function showView(viewId) {
         viewId === 'view-uceni' ||
         viewId === 'view-test' ||
         viewId === 'view-cards' ||
+        viewId === 'view-contents' ||
         viewId === 'view-detail-slozky' ||
         viewId === 'view-detail-ucebnice'
     );
@@ -1711,6 +1735,9 @@ window.addEventListener('popstate', (event) => {
         }
     } else if (activeView === 'view-test' || activeView === 'view-cards') {
         showView('view-uceni');
+    } else if (activeView === 'view-contents') {
+        if (currentTextbook) openTextbookDetail(currentTextbook.id);
+        else showView('view-knihovna');
     } else if (activeView === 'view-detail-slozky' || activeView === 'view-detail-ucebnice') {
         currentFolder = null;
         currentTextbook = null;
@@ -1742,6 +1769,8 @@ function updateLibraryCreateButtons() {
     const btnNewFolder = document.getElementById('btn-new-folder-lib');
     if (btnNewTb) btnNewTb.classList.toggle('hidden', activeSub !== 'ucebnice');
     if (btnNewFolder) btnNewFolder.classList.toggle('hidden', activeSub !== 'slozky');
+    const btnNewSet = document.getElementById('btn-new-set-lib');
+    if (btnNewSet) btnNewSet.classList.toggle('hidden', activeSub !== 'sady');
 }
 
 subTabs.forEach(tab => {
@@ -2563,6 +2592,10 @@ document.getElementById('search-library').addEventListener('input', (e) => rende
 
 document.getElementById('btn-new-textbook-lib').addEventListener('click', () => openEntityCreateSheet('textbook'));
 document.getElementById('btn-new-folder-lib').addEventListener('click', () => openEntityCreateSheet('folder'));
+document.getElementById('btn-new-set-lib')?.addEventListener('click', () => {
+    startNewSetCreator();
+    showView('view-vytvorit');
+});
 
 // === 3A. DETAIL UČEBNICE ===
 function openTextbookDetail(textbookId) {
@@ -2579,14 +2612,44 @@ function openTextbookDetail(textbookId) {
 
     const setsContainer = document.getElementById('textbook-sets-list');
     setsContainer.innerHTML = '';
+
+    // Obsah učebnice (žlutá karta) je vždy úplně nahoře, bez ohledu na názvy sad
+    const toc = window.LimudContents;
+    const hasToc = !!(toc && toc.hasContents(currentTextbook));
+    if (toc) toc.refreshMenu(currentTextbook);
+    if (hasToc) setsContainer.appendChild(toc.createCard(currentTextbook));
+
     if (setsInTb.length === 0) {
-        setsContainer.innerHTML = '<div class="empty-state">Zatím tu nejsou žádné sady.</div>';
+        if (!hasToc) setsContainer.innerHTML = '<div class="empty-state">Zatím tu nejsou žádné sady.</div>';
     } else {
         setsInTb.forEach(set => setsContainer.appendChild(createSetCardElement(set, 'view-detail-ucebnice')));
     }
 
     showView('view-detail-ucebnice');
 }
+
+// Nová sada rovnou zařazená do právě otevřené učebnice / složky
+function startSetCreatorFor(kind, id) {
+    startNewSetCreator();
+    showView('view-vytvorit');
+    if (kind === 'textbook') {
+        populateCreateSelectors(id, null);
+        setBubbleState('textbook', true);
+        setBubbleState('folder', false);
+    } else {
+        populateCreateSelectors(null, id);
+        setBubbleState('folder', true);
+        setBubbleState('textbook', false);
+    }
+}
+
+document.getElementById('btn-textbook-add-set')?.addEventListener('click', () => {
+    if (currentTextbook) startSetCreatorFor('textbook', currentTextbook.id);
+});
+
+document.getElementById('btn-folder-add-set')?.addEventListener('click', () => {
+    if (currentFolder) startSetCreatorFor('folder', currentFolder.id);
+});
 
 document.getElementById('btn-textbook-back').addEventListener('click', () => {
     currentTextbook = null;
@@ -3877,6 +3940,15 @@ function updateSetMenuForContext() {
 
     const showExternalBanner = isViewingExternalSet && !isHubFilteredSession;
     externalSetBanner.classList.toggle('hidden', !showExternalBanner);
+    if (showExternalBanner) {
+        const bannerText = externalSetBanner.querySelector('span');
+        const who = currentSet && currentSet.author ? currentSet.author : '';
+        if (bannerText) {
+            bannerText.textContent = who
+                ? `Sada od autora ${who}. Po uložení do knihovny u ní autor zůstane.`
+                : 'Sdílená sada – změny hvězdiček se ukládají jen lokálně.';
+        }
+    }
     syncMenuDisplayLabels();
 }
 
@@ -4124,12 +4196,21 @@ function saveFilteredCardsAsNewSet(title, description, folderId = '', textbookId
     const sourceCards = activeCards.length > 0 ? activeCards : (currentSet.cards || []);
     const copiedCards = JSON.parse(JSON.stringify(sourceCards));
 
+    // Uložení cizí sady do knihovny zachová původního autora (odkaz vede na jeho profil).
+    // Autorem jsem já jen u vlastních sad a u kopie sady / výběru z více sad.
+    const keepOriginalAuthor = isViewingExternalSet && !isHubFilteredSession
+        && !!(currentSet.author || currentSet.authorUid);
+    const savedAuthor = keepOriginalAuthor ? (currentSet.author || 'Neznámý') : currentUserName;
+    const savedAuthorUid = keepOriginalAuthor
+        ? (currentSet.authorUid || '')
+        : (currentUser ? currentUser.uid : '');
+
     const newSet = {
         id: 'set-' + Date.now(),
         title,
         description,
-        author: currentUserName,
-        authorUid: currentUser ? currentUser.uid : '',
+        author: savedAuthor,
+        authorUid: savedAuthorUid,
         lang: detectSetLang({ cards: copiedCards }),
         textbookId: textbookId || '',
         lessonLabel: '',
@@ -4553,8 +4634,9 @@ document.getElementById('btn-set-duplicate').addEventListener('click', () => {
     const copy = JSON.parse(JSON.stringify(currentSet));
     copy.id = 'set-' + Date.now();
     copy.title = currentSet.title + ' (kopie)';
-    copy.author = isViewingExternalSet ? (currentSet.author || currentUserName) : currentUserName;
-    copy.authorUid = isViewingExternalSet ? (currentSet.authorUid || '') : (currentUser ? currentUser.uid : '');
+    // kopie je moje vlastní sada – autorem jsem já (i když originál patří někomu jinému)
+    copy.author = currentUserName;
+    copy.authorUid = currentUser ? currentUser.uid : '';
     copy.folderIds = [];
     copy.lastStudied = Date.now();
     allSets.unshift(copy);

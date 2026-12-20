@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#EEF2F9">
+    <meta name="theme-color" content="#3A24DC">
     <title>Limud – Učení slovíček</title>
-    <link rel="stylesheet" href="style.css?v=20261225">
+    <link rel="stylesheet" href="style.css?v=20261227">
 </head>
 <body>
 
@@ -267,6 +267,7 @@
                 <div style="display: flex; gap: 8px;">
                     <button type="button" id="btn-new-textbook-lib" class="btn-secondary btn-sm">+ Učebnice</button>
                     <button type="button" id="btn-new-folder-lib" class="btn-secondary btn-sm hidden">+ Složka</button>
+                    <button type="button" id="btn-new-set-lib" class="btn-secondary btn-sm hidden">+ Sada</button>
                 </div>
             </div>
 
@@ -300,6 +301,10 @@
                         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
                     </button>
                     <div id="menu-textbook-detail" class="dropdown-menu hidden">
+                        <button type="button" id="btn-textbook-contents" class="dropdown-item">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
+                            <span id="textbook-contents-label">Vytvořit obsah</span>
+                        </button>
                         <button type="button" id="btn-textbook-rename" class="dropdown-item">
                             <svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                             <span>Přejmenovat učebnici</span>
@@ -310,6 +315,10 @@
                         </button>
                     </div>
                 </div>
+            </div>
+
+            <div class="detail-actions">
+                <button type="button" id="btn-textbook-add-set" class="btn-secondary btn-sm">+ Sada</button>
             </div>
 
             <div id="textbook-sets-list" class="set-list"></div>
@@ -345,6 +354,10 @@
                         </button>
                     </div>
                 </div>
+            </div>
+
+            <div class="detail-actions">
+                <button type="button" id="btn-folder-add-set" class="btn-secondary btn-sm">+ Sada</button>
             </div>
 
             <div id="folder-sets-list" class="set-list"></div>
@@ -398,6 +411,11 @@
         </section>
 
         <!-- OBRAZOVKA 4: UČENÍ – ROZSAH A FILTR SLOVNÍCH DRUHŮ / KMENŮ -->
+        <!-- OBSAH UČEBNICE: kapitoly, body a strany (js/contents.js) -->
+        <section id="view-contents" class="view">
+            <div id="contents-root" class="contents-root"></div>
+        </section>
+
         <!-- KARTIČKY: základní / pokročilý režim (js/flashcards.js) -->
         <section id="view-cards" class="view">
             <div id="fc-root" class="fc-root"></div>
@@ -954,10 +972,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
     <!-- APLIKAČNÍ SKRIPTY -->
-    <script src="js/follow-requests.js?v=20261225"></script>
-    <script src="js/public-profile.js?v=20261225"></script>
-    <script src="js/app.js?v=20261225"></script>
-    <script src="js/test-mode.js?v=20261225"></script>
-    <script src="js/flashcards.js?v=20261225"></script>
+    <script src="js/follow-requests.js?v=20261227"></script>
+    <script src="js/public-profile.js?v=20261227"></script>
+    <script src="js/app.js?v=20261227"></script>
+    <script src="js/test-mode.js?v=20261227"></script>
+    <script src="js/flashcards.js?v=20261227"></script>
+    <script src="js/contents.js?v=20261227"></script>
 </body>
 </html>

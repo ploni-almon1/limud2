@@ -4784,3 +4784,490 @@ body {
     background: var(--primary);
     color: #FFFFFF;
 }
+
+
+/* ============================================================
+   OBSAH UČEBNICE (teplá žlutá, vždy nahoře v učebnici)
+   ============================================================ */
+.detail-actions {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.set-card.contents-card {
+    background: linear-gradient(135deg, #FFF8E1 0%, #FFF3CD 100%);
+    border: 1.5px solid #FCE08A;
+}
+
+.contents-icon-box {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: #FDE68A;
+    color: #B45309;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.contents-icon-box .icon {
+    width: 24px;
+    height: 24px;
+}
+
+.contents-card .set-card-meta {
+    color: #92660A;
+}
+
+.contents-root {
+    max-width: 640px;
+    margin: 0 auto;
+}
+
+.ct-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.ct-edit-toggle {
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 9px 18px;
+    background: #FDE68A;
+    color: #7C4A03;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ct-edit-toggle.is-done {
+    background: var(--primary);
+    color: #FFFFFF;
+}
+
+.ct-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.ct-title {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.ct-sub {
+    margin-top: 2px;
+    font-size: 15px;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+}
+
+.ct-search-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.ct-search {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 12px 16px;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text-main);
+}
+
+.ct-search:focus {
+    outline: none;
+    border-color: #F5B301;
+}
+
+.ct-expand {
+    border: none;
+    background: #FEF3C7;
+    color: #7C4A03;
+    border-radius: var(--radius-pill);
+    padding: 0 16px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.ct-chapter {
+    background: var(--bg-card);
+    border-radius: 20px;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 10px;
+    overflow: hidden;
+}
+
+.ct-chapter-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 18px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ct-chevron {
+    color: #B45309;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.ct-chapter.is-open .ct-chevron {
+    transform: rotate(90deg);
+}
+
+.ct-chapter-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-main);
+    overflow-wrap: anywhere;
+}
+
+.ct-page {
+    flex-shrink: 0;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    background: #FEF3C7;
+    color: #92400E;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ct-chapter-body {
+    display: none;
+    padding: 0 18px 14px;
+}
+
+.ct-chapter.is-open .ct-chapter-body {
+    display: block;
+}
+
+.ct-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+}
+
+.ct-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    font-size: 16px;
+    color: var(--text-main);
+}
+
+.ct-item + .ct-item {
+    border-top: 1px solid var(--border);
+}
+
+.ct-item-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ct-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #F5B301;
+    flex-shrink: 0;
+}
+
+.ct-no-items {
+    padding: 12px 0 2px;
+    font-size: 14px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+}
+
+/* — úpravy — */
+.ct-edit-card {
+    padding: 14px 14px 12px;
+    overflow: visible;
+}
+
+.ct-edit-row,
+.ct-edit-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ct-input {
+    min-width: 0;
+    background: var(--bg-subtle);
+    border: 1.5px solid transparent;
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text-main);
+}
+
+.ct-input:focus {
+    outline: none;
+    border-color: #F5B301;
+    background: var(--bg-card);
+}
+
+.ct-in-title,
+.ct-in-text {
+    flex: 1;
+    font-weight: 600;
+}
+
+.ct-in-title {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.ct-in-page {
+    width: 64px;
+    text-align: center;
+}
+
+.ct-edit-items {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.ct-tools {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.ct-tools-inline {
+    margin-top: 0;
+    gap: 2px;
+}
+
+.ct-tool {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.ct-tool:hover:not(:disabled) {
+    background: var(--bg-subtle);
+    color: var(--text-main);
+}
+
+.ct-tool:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.ct-tool.is-danger:hover:not(:disabled) {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+
+.ct-add-item {
+    margin-top: 10px;
+    border: 1.5px dashed #F5C84C;
+    background: transparent;
+    color: #92400E;
+    border-radius: 12px;
+    padding: 10px;
+    width: 100%;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ct-edit-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.ct-action {
+    width: 100%;
+    height: 50px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ct-action.is-primary {
+    background: #F5B301;
+    color: #3B2A00;
+    box-shadow: 0 8px 18px rgba(245, 179, 1, 0.3);
+}
+
+.ct-action.is-danger {
+    color: #B91C1C;
+}
+
+/* — import — */
+.ct-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 320;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(24, 28, 50, 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.ct-modal {
+    width: 100%;
+    max-width: 520px;
+    max-height: 92vh;
+    overflow-y: auto;
+    background: var(--bg-card);
+    border-radius: 28px;
+    padding: 22px;
+}
+
+.ct-modal-title {
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.ct-modal-hint {
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+}
+
+.ct-example {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #FFF8E1;
+    color: #7C4A03;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+.ct-textarea {
+    width: 100%;
+    background: var(--bg-subtle);
+    border: 1.5px solid transparent;
+    border-radius: 16px;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text-main);
+    resize: vertical;
+}
+
+.ct-textarea:focus {
+    outline: none;
+    border-color: #F5B301;
+    background: var(--bg-card);
+}
+
+.ct-radio {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.ct-radio input {
+    accent-color: #F5B301;
+    width: 18px;
+    height: 18px;
+}
+
+.ct-link {
+    display: block;
+    margin: 14px 0 4px;
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    color: #B45309;
+    text-decoration: underline;
+    cursor: pointer;
+    text-align: left;
+}
+
+.ct-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+/* úprava rozložení bodu v editoru obsahu (úzké displeje) */
+.ct-sub {
+    text-align: left;
+}
+
+.ct-edit-item {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+.ct-edit-item .ct-in-text {
+    flex: 1 1 calc(100% - 22px);
+}
+
+.ct-edit-item .ct-in-page {
+    margin-left: 19px;
+}
+
+.ct-edit-item .ct-tools-inline {
+    margin-left: auto;
+}
