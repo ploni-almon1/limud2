@@ -5301,3 +5301,68 @@ body {
 .set-card.contents-card .set-card-meta {
     color: var(--text-muted);
 }
+
+
+/* štítky učebnice / složky a odkazy v hlavičce sady jsou klikací */
+.set-tag-pill.is-link {
+    cursor: pointer;
+    transition: filter 0.15s ease, text-decoration-color 0.15s ease;
+    text-decoration: underline transparent;
+    text-underline-offset: 3px;
+}
+
+.set-tag-pill.is-link:hover,
+.set-tag-pill.is-link:focus-visible {
+    filter: brightness(0.94);
+    text-decoration-color: currentColor;
+    outline: none;
+}
+
+.study-container-link {
+    font-size: inherit;
+}
+
+
+/* "+ Sada" v detailu učebnice / složky vpravo */
+.detail-actions {
+    justify-content: flex-end;
+}
+
+/* Učení: filtr jen označených hvězdičkou */
+.hub-star-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.hub-star-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.hub-star-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.hub-star-title .icon {
+    width: 20px;
+    height: 20px;
+    color: var(--star-active);
+    fill: var(--star-active);
+}
+
+.hub-star-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+}
