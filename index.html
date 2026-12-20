@@ -3,18 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#EEF2F9">
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
-    <link rel="manifest" href="manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Limud">
+    <meta name="theme-color" content="#3A24DC">
     <title>Limud – Učení slovíček</title>
-    <link rel="stylesheet" href="style.css?v=20261223">
+    <link rel="stylesheet" href="style.css?v=20261225">
 </head>
 <body>
-
 
     <!-- UVÍTACÍ A PŘIHLASOVACÍ OBRAZOVKY (FULLSCREEN OVERLAY) -->
     <div id="auth-gate" class="auth-gate hidden">
@@ -502,10 +495,6 @@
                             <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                             <span>Skrýt slovní druhy</span>
                         </button>
-                        <button type="button" id="btn-set-toggle-leitner" class="dropdown-item">
-                            <svg class="icon" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-                            <span>Skrýt přihrádky (1/4)</span>
-                        </button>
                         <button type="button" id="btn-set-export" class="dropdown-item">
                             <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
                             <span>Exportovat do schránky</span>
@@ -594,7 +583,6 @@
                 <div class="flashcard-scene">
                     <div id="flashcard" class="flashcard">
                         <div class="flashcard-face flashcard-front">
-                            <span id="card-leitner-badge" class="leitner-badge">Přihrádka 1/4</span>
                             <button type="button" id="btn-card-star" class="star-btn card-star-pos" aria-label="Označit hvězdičkou">
                                 <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                             </button>
@@ -966,10 +954,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
     <!-- APLIKAČNÍ SKRIPTY -->
-    <script src="js/follow-requests.js?v=20261223"></script>
-    <script src="js/public-profile.js?v=20261223"></script>
-    <script src="js/app.js?v=20261223"></script>
-    <script src="js/test-mode.js?v=20261223"></script>
-    <script src="js/flashcards.js?v=20261223"></script>
+    <script src="js/follow-requests.js?v=20261225"></script>
+    <script src="js/public-profile.js?v=20261225"></script>
+    <script src="js/app.js?v=20261225"></script>
+    <script src="js/test-mode.js?v=20261225"></script>
+    <script src="js/flashcards.js?v=20261225"></script>
 </body>
 </html>

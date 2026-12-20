@@ -2433,8 +2433,14 @@ function createSetCardElement(set, sourceView = 'view-prehled', searchQuery = ''
         ? `<span class="set-card-hit">Nalezeno: <bdi>${escapeHtml(matchedCard.term)}</bdi></span>`
         : '';
 
+    // Štítek učebnice / složky dává smysl jen v Přehledu a v seznamu Sady,
+    // uvnitř složky či učebnice by byl zbytečný (uživatel ví, kde je).
+    const showContainerTag = sourceView === 'view-prehled' || sourceView === 'view-knihovna';
+
     let tagsHtml = '';
-    if (tb) {
+    if (!showContainerTag) {
+        tagsHtml = '';
+    } else if (tb) {
         const label = set.lessonLabel
             ? `${tb.title} • ${set.lessonLabel}`
             : tb.title;
@@ -2509,9 +2515,13 @@ function renderRecent(filter = '') {
         return;
     }
 
+    // Bez hledání ukazujeme jen 4 naposledy otevřené sady, při hledání všechny shody.
+    const RECENT_LIMIT = 4;
+    const visibleSets = query ? matchedSets : matchedSets.slice(0, RECENT_LIMIT);
+
     matchedTextbooks.forEach(tb => container.appendChild(createTextbookCardElement(tb)));
     matchedFolders.forEach(folder => container.appendChild(createFolderCardElement(folder, 'view-prehled')));
-    matchedSets.forEach(set => container.appendChild(createSetCardElement(set, 'view-prehled', query)));
+    visibleSets.forEach(set => container.appendChild(createSetCardElement(set, 'view-prehled', query)));
 }
 
 function renderLibrary(filter = '') {
@@ -4311,10 +4321,7 @@ function renderListMode(cards) {
         } else {
             const maskTerm = displayOption === 'hide-term' ? 'is-masked' : '';
             const maskTranslation = displayOption === 'hide-translation' ? 'is-masked' : '';
-            const boxNum = getCardBox(card);
-            const leitnerBadgeHtml = hideLeitnerBox
-                ? ''
-                : `<span class="leitner-badge-inline">${boxNum}/${LEITNER_MAX_BOX}</span>`;
+            const leitnerBadgeHtml = '';
             const tagHtml = tagText ? `<span class="pos-tag">${escapeHtml(tagText)}</span>` : '';
             const sourceHtml = renderSourceTagHtml(card);
 
