@@ -16,7 +16,7 @@
         open: new Set()
     };
 
-    const ICON_LIST = '<svg class="icon" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>';
+    const ICON_LIST = '<svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>';
     const ICON_CHEVRON = '<svg class="icon ct-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>';
     const ICON_UP = '<svg class="icon" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>';
     const ICON_DOWN = '<svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
@@ -88,7 +88,7 @@
                     <div class="set-card-meta"><span>${esc(meta)}</span></div>
                 </div>
             </div>
-            <svg class="icon" viewBox="0 0 24 24" style="color: #B45309;"><path d="m9 18 6-6-6-6"/></svg>`;
+            <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>`;
         card.addEventListener('click', () => open(tb, false));
         return card;
     }

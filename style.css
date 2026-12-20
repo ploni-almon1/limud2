@@ -561,9 +561,9 @@ body {
 .set-icon-box,
 .folder-icon-box,
 .textbook-icon-box {
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -5270,4 +5270,34 @@ body {
 
 .ct-edit-item .ct-tools-inline {
     margin-left: auto;
+}
+
+
+/* — jednotná velikost ikon na všech kartách (sada, učebnice, složka, obsah) — */
+.set-icon-box .icon,
+.folder-icon-box .icon,
+.textbook-icon-box .icon,
+.contents-icon-box .icon {
+    width: 24px;
+    height: 24px;
+}
+
+.set-icon-box,
+.folder-icon-box,
+.textbook-icon-box,
+.contents-icon-box {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    flex-shrink: 0;
+}
+
+/* karta obsahu je bílá jako ostatní, jen ikonka zůstává žlutá */
+.set-card.contents-card {
+    background: var(--bg-card);
+    border: none;
+}
+
+.set-card.contents-card .set-card-meta {
+    color: var(--text-muted);
 }
