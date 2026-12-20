@@ -60,6 +60,20 @@ function getGenderOption(key) {
     return GENDER_OPTIONS.find(g => g.key === key) || null;
 }
 
+function normalizeSrs(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const phase = ['new', 'learn', 'review'].includes(raw.phase) ? raw.phase : 'new';
+    return {
+        phase,
+        step: Math.max(0, Number(raw.step) || 0),
+        interval: Math.max(0, Number(raw.interval) || 0),
+        ease: Math.min(4, Math.max(1.3, Number(raw.ease) || 2.5)),
+        due: Number(raw.due) || 0,
+        reps: Math.max(0, Number(raw.reps) || 0),
+        lapses: Math.max(0, Number(raw.lapses) || 0)
+    };
+}
+
 function normalizeGender(raw) {
     const key = String(raw || '').trim();
     return GENDER_OPTIONS.some(g => g.key === key) ? key : '';
@@ -305,7 +319,8 @@ function normalizeSetsArray(sets) {
                 sourceSetTitle: card.sourceSetTitle ? String(card.sourceSetTitle) : '',
                 starred: !!card.starred,
                 leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(card.leitnerBox) || 1)),
-                lastReviewed: Number(card.lastReviewed) || 0
+                lastReviewed: Number(card.lastReviewed) || 0,
+                srs: normalizeSrs(card.srs)
             };
         });
         set.lang = detectSetLang(set);
@@ -1657,6 +1672,7 @@ function showView(viewId) {
     const hideBottomNav = (
         viewId === 'view-uceni' ||
         viewId === 'view-test' ||
+        viewId === 'view-cards' ||
         viewId === 'view-detail-slozky' ||
         viewId === 'view-detail-ucebnice'
     );
@@ -1693,7 +1709,7 @@ window.addEventListener('popstate', (event) => {
         } else {
             showView(returnViewFromStudy || 'view-prehled');
         }
-    } else if (activeView === 'view-test') {
+    } else if (activeView === 'view-test' || activeView === 'view-cards') {
         showView('view-uceni');
     } else if (activeView === 'view-detail-slozky' || activeView === 'view-detail-ucebnice') {
         currentFolder = null;
@@ -1794,6 +1810,7 @@ function getHubScopeCardsPool() {
                 sourceSetTitle: c.sourceSetTitle || setObj.title || '',
                 starred: !!c.starred,
                 leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
+                srs: normalizeSrs(c.srs),
                 lastReviewed: Number(c.lastReviewed) || 0
             });
         });
@@ -2952,17 +2969,23 @@ function collectFilledManualSlots() {
         if (t && tr) {
             const binyan = slot.binyan || '';
             const pos = slot.pos || (binyan ? 'verb' : '');
-            collected.push({
-                term: t,
-                translation: tr,
-                context: '',
-                pos,
-                binyan,
-                gender: pos === 'noun' ? normalizeGender(slot.gender) : '',
-                starred: false,
-                leitnerBox: 1,
-                lastReviewed: 0
-            });
+            const gender = pos === 'noun' ? normalizeGender(slot.gender) : '';
+            if (slot.orig) {
+                // upravená stávající karta – zachová kontext, hvězdičku, pokrok v učení atd.
+                collected.push({ ...slot.orig, term: t, translation: tr, pos, binyan, gender });
+            } else {
+                collected.push({
+                    term: t,
+                    translation: tr,
+                    context: '',
+                    pos,
+                    binyan,
+                    gender,
+                    starred: false,
+                    leitnerBox: 1,
+                    lastReviewed: 0
+                });
+            }
         }
     });
     return collected;
@@ -3008,10 +3031,20 @@ function openSetInCreatorForEdit(setObj) {
     editingSetId = setObj.id;
     editingDraftIndex = null;
     openPosPickerIndex = null;
-    draftCards = (setObj.cards || []).map(c => ({ ...c }));
-    manualSlots = draftCards.length > 0
-        ? draftCards.map(c => ({ term: c.term, translation: c.translation, pos: c.pos || '', binyan: c.binyan || '', gender: normalizeGender(c.gender) }))
-        : [{ term: '', translation: '', pos: '', binyan: '' }];
+    // Existující karty žijí JEN v ručních polích (každé si pamatuje svou původní kartu).
+    // Import (draftCards) slouží pouze pro NOVĚ přidaná slovíčka – jinak by se vše uložilo dvakrát.
+    draftCards = [];
+    const existingCards = (setObj.cards || []).map(c => ({ ...c }));
+    manualSlots = existingCards.length > 0
+        ? existingCards.map(c => ({
+            term: c.term,
+            translation: c.translation,
+            pos: c.pos || '',
+            binyan: c.binyan || '',
+            gender: normalizeGender(c.gender),
+            orig: c
+        }))
+        : [{ term: '', translation: '', pos: '', binyan: '', gender: '' }];
 
     if (creatorPageTitle) creatorPageTitle.textContent = 'Upravit sadu';
     btnCancelEditSet?.classList.remove('hidden');
@@ -3362,8 +3395,9 @@ btnSaveSet?.addEventListener('click', () => {
         return;
     }
 
-    const filledSlots = currentCreatorTab === 'manual' ? collectFilledManualSlots() : [];
-    const combinedCards = [...draftCards, ...filledSlots];
+    // ruční pole (včetně stávajících karet při úpravě) + nově naimportovaná slovíčka
+    const filledSlots = collectFilledManualSlots();
+    const combinedCards = [...filledSlots, ...draftCards];
 
     if (combinedCards.length === 0) {
         showToast('Vyplň prosím aspoň jedno slovíčko a překlad.');
@@ -3392,6 +3426,7 @@ btnSaveSet?.addEventListener('click', () => {
                 pos: c.pos || (c.binyan ? 'verb' : ''),
                 binyan: c.binyan || '',
                 leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
+                srs: normalizeSrs(c.srs),
                 lastReviewed: Number(c.lastReviewed) || 0
             }));
             saveSets(allSets);
@@ -3885,6 +3920,7 @@ function openExternalStudyMode(externalSet, options = {}) {
         sourceSetTitle: c.sourceSetTitle || '',
         starred: !!c.starred,
         leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
+        srs: normalizeSrs(c.srs),
         lastReviewed: Number(c.lastReviewed) || 0
     }));
     isViewingExternalSet = true;
@@ -4097,6 +4133,7 @@ function saveFilteredCardsAsNewSet(title, description, folderId = '', textbookId
             sourceSetTitle: c.sourceSetTitle || '',
             starred: !!c.starred,
             leitnerBox: Math.min(LEITNER_MAX_BOX, Math.max(1, Number(c.leitnerBox) || 1)),
+            srs: normalizeSrs(c.srs),
             lastReviewed: Number(c.lastReviewed) || 0
         }))
     };
@@ -4192,6 +4229,12 @@ document.getElementById('btn-set-share').addEventListener('click', async () => {
 });
 
 function setStudyMode(mode) {
+    // Kartičky mají vlastní obrazovku (js/flashcards.js) s výběrem režimu – v sadě zůstává seznam.
+    if (mode === 'flashcards' && window.LimudCards) {
+        setStudyMode('list');
+        window.LimudCards.openChooser();
+        return;
+    }
     currentStudyMode = mode === 'flashcards' ? 'flashcards' : 'list';
     modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === currentStudyMode));
     dropdownDisplayEl.style.display = currentStudyMode === 'list' ? 'block' : 'none';
@@ -4712,3 +4755,115 @@ function initSegTabs() {
     });
 }
 initSegTabs();
+
+
+// === MODERNÍ ROZBALOVACÍ VÝBĚR (nahrazuje hranaté systémové okno <select>) ===
+function enhanceSelect(select) {
+    if (!select || select.dataset.enhanced) return;
+    select.dataset.enhanced = '1';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'cselect';
+    select.parentNode.insertBefore(wrap, select);
+    wrap.appendChild(select);
+    select.classList.add('cselect-native');
+    select.tabIndex = -1;
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'cselect-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.innerHTML = '<span class="cselect-label"></span><svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
+
+    const menu = document.createElement('div');
+    menu.className = 'cselect-menu hidden';
+    menu.setAttribute('role', 'listbox');
+
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
+
+    const CHECK = '<svg class="icon cselect-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
+
+    function closeMenu() {
+        menu.classList.add('hidden');
+        wrap.classList.remove('is-open', 'is-up');
+        trigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function refresh() {
+        const opts = Array.from(select.options);
+        const real = opts.filter(o => !o.disabled);
+        const selected = select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null;
+        trigger.disabled = real.length === 0;
+        wrap.classList.toggle('is-empty', real.length === 0);
+        trigger.querySelector('.cselect-label').textContent =
+            real.length === 0 ? (opts[0] ? opts[0].textContent : 'Nic k výběru')
+                : (selected && !selected.disabled ? selected.textContent : 'Vyber…');
+
+        menu.innerHTML = '';
+        real.forEach(opt => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'cselect-item' + (opt.value === select.value ? ' is-selected' : '');
+            item.setAttribute('role', 'option');
+            item.dataset.value = opt.value;
+            item.innerHTML = '<span></span>' + CHECK;
+            item.firstChild.textContent = opt.textContent;
+            menu.appendChild(item);
+        });
+    }
+
+    // programové nastavení select.value (kód aplikace) musí promítnout i do vzhledu
+    const valueDesc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(select, 'value', {
+        configurable: true,
+        get() { return valueDesc.get.call(this); },
+        set(v) { valueDesc.set.call(this, v); refresh(); }
+    });
+    new MutationObserver(refresh).observe(select, { childList: true });
+
+    trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = menu.classList.contains('hidden');
+        document.querySelectorAll('.cselect.is-open').forEach(w => {
+            if (w !== wrap) {
+                w.classList.remove('is-open', 'is-up');
+                w.querySelector('.cselect-menu')?.classList.add('hidden');
+            }
+        });
+        if (!willOpen) {
+            closeMenu();
+            return;
+        }
+        refresh();
+        menu.classList.remove('hidden');
+        wrap.classList.add('is-open');
+        trigger.setAttribute('aria-expanded', 'true');
+        const rect = trigger.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        wrap.classList.toggle('is-up', spaceBelow < 260 && rect.top > spaceBelow);
+        menu.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+    });
+
+    menu.addEventListener('click', (e) => {
+        const item = e.target.closest('.cselect-item');
+        if (!item) return;
+        e.stopPropagation();
+        select.value = item.dataset.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        closeMenu();
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!wrap.contains(e.target)) closeMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
+    });
+
+    refresh();
+}
+
+enhanceSelect(document.getElementById('set-textbook-select'));
+enhanceSelect(document.getElementById('set-folder-select'));

@@ -3,18 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#EEF2F9">
-    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
-    <link rel="manifest" href="manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Limud">
+    <meta name="theme-color" content="#3A24DC">
     <title>Limud – Učení slovíček</title>
-    <link rel="stylesheet" href="style.css?v=20261222">
+    <link rel="stylesheet" href="style.css?v=20261223">
 </head>
 <body>
-
 
     <!-- UVÍTACÍ A PŘIHLASOVACÍ OBRAZOVKY (FULLSCREEN OVERLAY) -->
     <div id="auth-gate" class="auth-gate hidden">
@@ -40,7 +33,6 @@
                 <button type="button" id="btn-welcome-guest" class="auth-welcome-guest">Pokračovat bez účtu</button>
             </div>
         </section>
-
 
         <!-- 2. Přihlášení -->
         <section id="auth-screen-login" class="auth-form-screen hidden">
@@ -406,6 +398,11 @@
         </section>
 
         <!-- OBRAZOVKA 4: UČENÍ – ROZSAH A FILTR SLOVNÍCH DRUHŮ / KMENŮ -->
+        <!-- KARTIČKY: základní / pokročilý režim (js/flashcards.js) -->
+        <section id="view-cards" class="view">
+            <div id="fc-root" class="fc-root"></div>
+        </section>
+
         <!-- TEST: nastavení → otázky → vyhodnocení (js/test-mode.js) -->
         <section id="view-test" class="view">
             <div id="test-root" class="test-root"></div>
@@ -576,7 +573,7 @@
 
             <div class="mode-switcher">
                 <button type="button" class="mode-btn active" data-mode="list">Seznam</button>
-                <button type="button" class="mode-btn" data-mode="flashcards">Kartičky</button>
+                <button type="button" class="mode-btn" data-action="cards">Kartičky</button>
                 <button type="button" class="mode-btn" data-action="test">Test</button>
             </div>
 
@@ -962,9 +959,10 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
     <!-- APLIKAČNÍ SKRIPTY -->
-    <script src="js/follow-requests.js?v=20261222"></script>
-    <script src="js/public-profile.js?v=20261222"></script>
-    <script src="js/app.js?v=20261222"></script>
-    <script src="js/test-mode.js?v=20261222"></script>
+    <script src="js/follow-requests.js?v=20261223"></script>
+    <script src="js/public-profile.js?v=20261223"></script>
+    <script src="js/app.js?v=20261223"></script>
+    <script src="js/test-mode.js?v=20261223"></script>
+    <script src="js/flashcards.js?v=20261223"></script>
 </body>
 </html>
