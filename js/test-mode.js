@@ -23,7 +23,29 @@
         anyVariant: true
     };
 
+    // ───── skóre ─────
+    // Body = správné odpovědi × váha typu otázky (psaní 1,5 · výběr 1 · pravda/nepravda 0,5)
+    //        × úspěšnost^1,5 × bonus za délku testu (až +50 % při 100 otázkách)
+    //        × bonus +10 % za bezchybný test od 5 otázek.
+    const SCORE_BASE = 10;
+    const TYPE_WEIGHT = { tf: 0.5, mc: 1, written: 1.5 };
+
+    function computeScore(questions) {
+        const total = questions.length;
+        if (!total) return { points: 0, acc: 0, lengthMult: 1, perfect: false };
+        const correctQs = questions.filter(q => q.correct);
+        const raw = correctQs.reduce((sum, q) => sum + SCORE_BASE * (TYPE_WEIGHT[q.type] || 1), 0);
+        const acc = correctQs.length / total;
+        const accMult = Math.pow(acc, 1.5);
+        const lengthMult = 1 + 0.5 * Math.min(total, 100) / 100;
+        const perfect = acc === 1 && total >= 5;
+        const points = Math.round(raw * accMult * lengthMult * (perfect ? 1.1 : 1));
+        return { points, acc, lengthMult, perfect };
+    }
+
     const S = {
+        isRetry: false,
+        scored: null,
         set: null,
         cards: [],
         settings: Object.assign({}, DEFAULTS),
@@ -408,6 +430,24 @@
             sub = 'Zkus chybná slovíčka projít znovu v novém testu.';
         }
 
+        // body za test (opakování chybných se do skóre nezapočítává, jen se tím procvičuje)
+        if (!S.scored) {
+            const result = computeScore(S.questions);
+            let totalPoints = null;
+            if (!S.isRetry && result.points > 0 && window.LimudScore) {
+                totalPoints = window.LimudScore.add(result.points).total;
+            }
+            S.scored = Object.assign({ totalPoints }, result);
+        }
+        const sc = S.scored;
+        const scoreHtml = S.isRetry
+            ? '<div class="test-score-card is-muted"><div class="test-score-sub">Opakování chybných slovíček se do skóre nezapočítává.</div></div>'
+            : `<div class="test-score-card">
+                    <div class="test-score-main">+${sc.points.toLocaleString('cs-CZ')} <span>bodů</span></div>
+                    ${sc.totalPoints != null ? `<div class="test-score-sub">Celkem máš ${sc.totalPoints.toLocaleString('cs-CZ')} bodů</div>` : ''}
+                    <div class="test-score-note">Body rostou s délkou testu, úspěšností a obtížností otázek. Nejvíc se počítá psaná odpověď${sc.perfect ? ' a za bezchybný test je bonus' : ''}.</div>
+                </div>`;
+
         root().innerHTML = `
             <div class="test-topbar">
                 <button type="button" class="test-close" data-act="close" aria-label="Zavřít">${ICON_CLOSE}</button>
@@ -430,6 +470,8 @@
                 </div>
             </div>
 
+            ${scoreHtml}
+
             <div class="test-section-title">Co dál</div>
             <div class="test-next-steps">
                 <button type="button" class="test-primary-btn" data-act="new-test">Nový test</button>
@@ -446,9 +488,11 @@
     }
 
     // ───────── průběh testu ─────────
-    function startTest(pool, count) {
+    function startTest(pool, count, isRetry) {
         S.questions = buildQuestions(pool, S.settings, count);
         S.index = 0;
+        S.isRetry = !!isRetry;
+        S.scored = null;
         if (!S.questions.length) {
             showToast('Test se nepodařilo vytvořit.');
             return;
@@ -567,7 +611,7 @@
                 break;
             case 'retry-wrong': {
                 const wrongCards = S.questions.filter(q => !q.correct).map(q => q.card);
-                if (wrongCards.length) startTest(wrongCards, wrongCards.length);
+                if (wrongCards.length) startTest(wrongCards, wrongCards.length, true);
                 break;
             }
             default:
@@ -621,7 +665,7 @@
 
     window.LimudTest = {
         open,
-        _internals: { norm, splitVariants, isWrittenCorrect, buildQuestions, shuffle },
+        _internals: { norm, splitVariants, isWrittenCorrect, buildQuestions, shuffle, computeScore },
         _state: S
     };
 

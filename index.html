@@ -4,8 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#EEF2F9">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        /* Tmavý režim: nastaví se hned při načtení, aby stránka neproblikla ve světlém vzhledu */
+        (function () {
+            try {
+                var pref = localStorage.getItem('limud_theme') || 'auto';
+                var dark = pref === 'dark' || (pref === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+                var meta = document.querySelector('meta[name="theme-color"]');
+                if (meta) meta.setAttribute('content', dark ? '#0F1220' : '#EEF2F9');
+            } catch (e) { /* bez úložiště zůstane světlý */ }
+        })();
+    </script>
     <title>Limud – Učení slovíček</title>
-    <link rel="stylesheet" href="style.css?v=20261229">
+    <link rel="stylesheet" href="style.css?v=20261230">
 </head>
 <body>
 
@@ -377,6 +390,7 @@
                     <div class="pub-info-col">
                         <h1 id="pub-name" class="pub-name">Jméno uživatele</h1>
                         <div id="pub-badges-wrap"></div>
+                        <div id="pub-score" class="pub-score hidden"></div>
                     </div>
                 </div>
 
@@ -893,6 +907,15 @@
                     <div id="profile-requests-list" class="profile-requests-list"></div>
                 </div>
 
+                <div class="theme-section">
+                    <span class="field-sublabel">Vzhled aplikace</span>
+                    <div class="theme-seg" role="group" aria-label="Vzhled aplikace">
+                        <button type="button" data-theme-pref="auto">Automaticky</button>
+                        <button type="button" data-theme-pref="light">Světlý</button>
+                        <button type="button" data-theme-pref="dark">Tmavý</button>
+                    </div>
+                </div>
+
                 <div class="user-search-section">
                     <label for="search-users-input" class="field-sublabel" style="display: block; margin-bottom: 6px;">Najít uživatele a zobrazit jeho sady</label>
                     <div class="search-box" style="padding: 8px 14px;">
@@ -985,11 +1008,11 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
     <!-- APLIKAČNÍ SKRIPTY -->
-    <script src="js/follow-requests.js?v=20261229"></script>
-    <script src="js/public-profile.js?v=20261229"></script>
-    <script src="js/app.js?v=20261229"></script>
-    <script src="js/test-mode.js?v=20261229"></script>
-    <script src="js/flashcards.js?v=20261229"></script>
-    <script src="js/contents.js?v=20261229"></script>
+    <script src="js/follow-requests.js?v=20261230"></script>
+    <script src="js/public-profile.js?v=20261230"></script>
+    <script src="js/app.js?v=20261230"></script>
+    <script src="js/test-mode.js?v=20261230"></script>
+    <script src="js/flashcards.js?v=20261230"></script>
+    <script src="js/contents.js?v=20261230"></script>
 </body>
 </html>

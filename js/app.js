@@ -199,6 +199,7 @@ function formatCardMetaForExport(card) {
     }
     const gOpt = getGenderOption(card.gender);
     if (gOpt) parts.push(gOpt.exportText);
+    if (card.context) parts.push('věta: ' + card.context);
     return parts.join(' | ');
 }
 
@@ -443,6 +444,66 @@ function loadTextbooks() {
         return [];
     }
 }
+
+// ───── SKÓRE ZA TESTY ─────
+// Body se přičítají atomicky (FieldValue.increment), aby se při používání na více zařízeních nepřepsaly.
+const SCORE_PENDING_KEY = 'limud_score_pending_v1';
+let userScore = 0;
+let userTestsTaken = 0;
+let cloudScoreBase = 0;
+let cloudTestsBase = 0;
+
+function readPendingScore() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(SCORE_PENDING_KEY) || '{}');
+        return { score: Number(raw.score) || 0, tests: Number(raw.tests) || 0 };
+    } catch (err) {
+        return { score: 0, tests: 0 };
+    }
+}
+
+function writePendingScore(p) {
+    try { localStorage.setItem(SCORE_PENDING_KEY, JSON.stringify(p)); } catch (err) { /* nevadí */ }
+}
+
+function recomputeUserScore() {
+    const p = readPendingScore();
+    userScore = cloudScoreBase + p.score;
+    userTestsTaken = cloudTestsBase + p.tests;
+}
+
+// přihlášený uživatel: pošli nasbírané body do jeho profilu
+function flushPendingScore() {
+    const p = readPendingScore();
+    if (!currentUser || !db || !navigator.onLine || (p.score <= 0 && p.tests <= 0)) return;
+    const inc = firebase.firestore.FieldValue.increment;
+    db.collection('users').doc(currentUser.uid).set({
+        testScore: inc(p.score),
+        testsTaken: inc(p.tests)
+    }, { merge: true }).then(() => {
+        const now = readPendingScore();
+        writePendingScore({ score: Math.max(0, now.score - p.score), tests: Math.max(0, now.tests - p.tests) });
+        cloudScoreBase += p.score;
+        cloudTestsBase += p.tests;
+        recomputeUserScore();
+    }).catch(err => console.error('Uložení skóre selhalo:', err));
+}
+
+function addTestScore(points) {
+    const pts = Math.max(0, Math.round(Number(points) || 0));
+    const p = readPendingScore();
+    writePendingScore({ score: p.score + pts, tests: p.tests + 1 });
+    recomputeUserScore();
+    flushPendingScore();
+    return { total: userScore, tests: userTestsTaken };
+}
+
+window.LimudScore = {
+    add: addTestScore,
+    get: () => ({ score: userScore, tests: userTestsTaken })
+};
+window.addEventListener('online', flushPendingScore);
+recomputeUserScore();
 
 function scheduleCloudSync() {
     if (!currentUser || !db || !navigator.onLine) return;
@@ -1027,6 +1088,7 @@ async function loadPublicUsersForSearch() {
                 email: data.email || '',
                 photoURL: data.photoURL || '',
                 badges: window.LimudFollow ? window.LimudFollow.normalizeBadges(data.badges || []) : [],
+                score: Number(data.testScore) || 0,
                 sets: normalizeSetsArray(data.sets || []),
                 textbooks: normalizeTextbooksArray(data.textbooks || []),
                 folders: normalizeFoldersArray(data.folders || [])
@@ -1379,6 +1441,9 @@ function updateProfileUI(user) {
         currentUserName = 'Já';
         currentUserPhoto = '';
         currentUserBadges = [];
+        cloudScoreBase = 0;
+        cloudTestsBase = 0;
+        recomputeUserScore();
         btnOpenProfile.textContent = 'Profil';
         btnOpenProfile.classList.remove('is-logged-in');
         btnOpenProfile.title = 'Profil';
@@ -1469,6 +1534,10 @@ if (auth) {
                     const data = docSnap.data();
                     if (data.displayName) currentUserName = data.displayName;
                     if (typeof data.photoURL === 'string') currentUserPhoto = data.photoURL;
+                    cloudScoreBase = Number(data.testScore) || 0;
+                    cloudTestsBase = Number(data.testsTaken) || 0;
+                    recomputeUserScore();
+                    flushPendingScore();
                     currentUserBadges = window.LimudFollow
                         ? window.LimudFollow.normalizeBadges(data.badges || [])
                         : [];
@@ -3027,6 +3096,14 @@ function renderManualSlots() {
                     <input type="text" class="manual-slot-input slot-trans" value="${escapeHtml(slot.translation)}" placeholder="Zadej překlad">
                 </div>
             </div>
+            <div class="manual-slot-context">
+                ${(slot.context || slot.showContext) ? `
+                    <label>Věta v kontextu <span class="optional-hint">(nepovinné)</span></label>
+                    <textarea class="manual-slot-input slot-context" rows="2" dir="auto" placeholder="Např. věta, ve které se slovo používá">${escapeHtml(slot.context || '')}</textarea>
+                ` : `
+                    <button type="button" class="ctx-add-btn">+ Přidat větu v kontextu</button>
+                `}
+            </div>
         `;
 
         cardEl.querySelector('.pos-picker-trigger').addEventListener('click', () => {
@@ -3056,6 +3133,20 @@ function renderManualSlots() {
                 if (slot.binyan && !slot.pos) slot.pos = 'verb';
                 renderManualSlots();
             });
+        }
+
+        const ctxAddBtn = cardEl.querySelector('.ctx-add-btn');
+        if (ctxAddBtn) {
+            ctxAddBtn.addEventListener('click', () => {
+                slot.showContext = true;
+                renderManualSlots();
+                const ta = manualCardsContainer.children[idx]?.querySelector('.slot-context');
+                if (ta) ta.focus();
+            });
+        }
+        const ctxInput = cardEl.querySelector('.slot-context');
+        if (ctxInput) {
+            ctxInput.addEventListener('input', (e) => { slot.context = e.target.value; });
         }
 
         const genderSel = cardEl.querySelector('.gender-select');
@@ -3106,14 +3197,15 @@ function collectFilledManualSlots() {
             const binyan = slot.binyan || '';
             const pos = slot.pos || (binyan ? 'verb' : '');
             const gender = pos === 'noun' ? normalizeGender(slot.gender) : '';
+            const ctx = String(slot.context || '').trim();
             if (slot.orig) {
-                // upravená stávající karta – zachová kontext, hvězdičku, pokrok v učení atd.
-                collected.push({ ...slot.orig, term: t, translation: tr, pos, binyan, gender });
+                // upravená stávající karta – zachová hvězdičku, pokrok v učení atd.
+                collected.push({ ...slot.orig, term: t, translation: tr, pos, binyan, gender, context: ctx });
             } else {
                 collected.push({
                     term: t,
                     translation: tr,
-                    context: '',
+                    context: ctx,
                     pos,
                     binyan,
                     gender,
@@ -3178,6 +3270,7 @@ function openSetInCreatorForEdit(setObj) {
             pos: c.pos || '',
             binyan: c.binyan || '',
             gender: normalizeGender(c.gender),
+            context: c.context || '',
             orig: c
         }))
         : [{ term: '', translation: '', pos: '', binyan: '', gender: '' }];
@@ -3252,7 +3345,7 @@ document.getElementById('btn-quick-new-folder').addEventListener('click', () => 
 const btnCopyPrompt = document.getElementById('btn-copy-prompt');
 if (btnCopyPrompt) {
     btnCopyPrompt.addEventListener('click', async () => {
-        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad | slovní druh | binjan | rod (u slovesa uveď binjan např. Pa\'al, Pi\'el, Hitpa\'el, Hif\'il, Nif\'al, Pu\'al, Huf\'al; u podstatných jmen uveď rod: mužský rod nebo ženský rod; u ostatních slovních druhů nech binjan i rod prázdný). Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
+        const promptText = 'Přepiš slovíčka z přiloženého obrázku nebo textu do čistého seznamu pro import. Každé slovíčko na nový řádek přesně ve formátu: slovo - český překlad | slovní druh | binjan | rod (u slovesa uveď binjan např. Pa\'al, Pi\'el, Hitpa\'el, Hif\'il, Nif\'al, Pu\'al, Huf\'al; u podstatných jmen uveď rod: mužský rod nebo ženský rod; u ostatních slovních druhů nech binjan i rod prázdný). Pokud znáš vhodnou větu, přidej na konec za svislou čáru větu v kontextu ve tvaru: věta: hebrejská věta (nepovinné). Nepřidávej žádné číslování, odrážky ani úvodní či závěrečný text.';
         try {
             await navigator.clipboard.writeText(promptText);
             const btnSpan = btnCopyPrompt.querySelector('span');
@@ -3264,14 +3357,25 @@ if (btnCopyPrompt) {
     });
 }
 
+const CONTEXT_PREFIX_RE = /^\s*(věta|veta|kontext|context|příklad|priklad|př\.?|pr\.?)\s*[:：]\s*/i;
+
 function parseMetaParts(metaTail) {
-    if (!metaTail) return { pos: '', binyan: '', gender: '' };
+    if (!metaTail) return { pos: '', binyan: '', gender: '', context: '' };
     const chunks = String(metaTail).split('|').map(s => s.trim()).filter(Boolean);
     let pos = '';
     let binyan = '';
     let gender = '';
+    let context = '';
 
-    chunks.forEach(ch => {
+    // věta v kontextu je vždy poslední (může obsahovat i svislou čáru)
+    const ctxIdx = chunks.findIndex(ch => CONTEXT_PREFIX_RE.test(ch));
+    let metaChunks = chunks;
+    if (ctxIdx >= 0) {
+        context = chunks.slice(ctxIdx).join(' | ').replace(CONTEXT_PREFIX_RE, '').trim();
+        metaChunks = chunks.slice(0, ctxIdx);
+    }
+
+    metaChunks.forEach(ch => {
         const g = resolveGenderByText(ch);
         if (g && !gender) gender = g;
         const rest = g ? stripGenderWords(ch) : ch;
@@ -3285,7 +3389,7 @@ function parseMetaParts(metaTail) {
     if (binyan && !pos) pos = 'verb';
     if (gender && !pos && !binyan) pos = 'noun';
     if (pos !== 'noun') gender = '';
-    return { pos, binyan, gender };
+    return { pos, binyan, gender, context };
 }
 
 function repairWrappedLines(rawLines) {
@@ -3342,13 +3446,13 @@ function buildCardFromPair(rawTerm, rawRest) {
     const pipeSplit = String(rawRest || '').split('|').map(s => s.trim());
     const translation = pipeSplit[0] || '';
     const metaTail = pipeSplit.slice(1).join(' | ').trim();
-    const { pos, binyan, gender } = parseMetaParts(metaTail);
+    const { pos, binyan, gender, context } = parseMetaParts(metaTail);
 
     if (!term || !translation) return null;
     return {
         term,
         translation,
-        context: '',
+        context: context || '',
         pos,
         binyan,
         gender,
@@ -3688,6 +3792,7 @@ function mapUserDocToProfile(uid, data, fallbackName = '') {
         email: data.email || '',
         photoURL: data.photoURL || '',
         badges: window.LimudFollow ? window.LimudFollow.normalizeBadges(data.badges || []) : [],
+        score: Number(data.testScore) || 0,
         sets: normalizeSetsArray(data.sets || []),
         textbooks: normalizeTextbooksArray(data.textbooks || []),
         folders: normalizeFoldersArray(data.folders || [])
@@ -3784,6 +3889,7 @@ async function openAuthorProfileByName(authorName, authorUid = '', fallbackSet =
             email: currentUser ? (currentUser.email || '') : '',
             photoURL: currentUserPhoto || '',
             badges: currentUserBadges,
+            score: userScore,
             sets: allSets,
             textbooks: allTextbooks,
             folders: allFolders
@@ -3841,6 +3947,7 @@ async function openAuthorProfileByName(authorName, authorUid = '', fallbackSet =
             email: currentUser ? (currentUser.email || '') : '',
             photoURL: currentUserPhoto || '',
             badges: currentUserBadges,
+            score: userScore,
             sets: allSets,
             textbooks: allTextbooks,
             folders: allFolders
@@ -4472,6 +4579,7 @@ function renderListMode(cards) {
             el.innerHTML = `
                 <input type="text" class="inline-edit-input inline-edit-term ${isRtl ? 'rtl-input' : ''}" dir="${isRtl ? 'rtl' : 'ltr'}" value="${escapeHtml(card.term)}" placeholder="Slovíčko">
                 <input type="text" class="inline-edit-input inline-edit-translation" value="${escapeHtml(card.translation)}" placeholder="Překlad">
+                <input type="text" class="inline-edit-input inline-edit-context" dir="auto" value="${escapeHtml(card.context || '')}" placeholder="Věta v kontextu (nepovinné)">
                 <div class="word-edit-actions">
                     <button type="button" class="icon-btn btn-move-up" title="Posunout nahoru"><svg class="icon" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg></button>
                     <button type="button" class="icon-btn btn-move-down" title="Posunout dolů"><svg class="icon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -4481,6 +4589,7 @@ function renderListMode(cards) {
 
             el.querySelector('.inline-edit-term').addEventListener('input', (e) => { card.term = e.target.value; saveSets(allSets); });
             el.querySelector('.inline-edit-translation').addEventListener('input', (e) => { card.translation = e.target.value; saveSets(allSets); });
+            el.querySelector('.inline-edit-context').addEventListener('input', (e) => { card.context = e.target.value; saveSets(allSets); });
             el.querySelector('.btn-move-up').addEventListener('click', () => moveCard(origIdx, -1));
             el.querySelector('.btn-move-down').addEventListener('click', () => moveCard(origIdx, 1));
             el.querySelector('.btn-del-card').addEventListener('click', () => deleteCard(origIdx));
@@ -4505,11 +4614,28 @@ function renderListMode(cards) {
                         <div class="${transClass}">${leitnerBadgeHtml}${escapeHtml(card.translation)}</div>
                         ${sourceHtml}
                     </div>
-                    <button type="button" class="star-btn ${card.starred ? 'is-starred' : ''}" aria-label="Označit hvězdičkou">
-                        <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                    </button>
+                    <div class="word-list-right">
+                        ${card.context ? `<button type="button" class="ctx-btn" aria-label="Zobrazit větu v kontextu" aria-expanded="false" title="Věta v kontextu">
+                            <svg class="icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        </button>` : ''}
+                        <button type="button" class="star-btn ${card.starred ? 'is-starred' : ''}" aria-label="Označit hvězdičkou">
+                            <svg class="icon" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        </button>
+                    </div>
                 </div>
+                ${card.context ? `<div class="word-list-context hidden" dir="auto">${escapeHtml(card.context)}</div>` : ''}
             `;
+
+            const ctxBtn = el.querySelector('.ctx-btn');
+            if (ctxBtn) {
+                ctxBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const box = el.querySelector('.word-list-context');
+                    const open = box.classList.toggle('hidden') === false;
+                    ctxBtn.classList.toggle('is-open', open);
+                    ctxBtn.setAttribute('aria-expanded', String(open));
+                });
+            }
 
             el.querySelectorAll('.is-masked').forEach(maskedEl => {
                 maskedEl.addEventListener('click', () => maskedEl.classList.toggle('is-revealed'));
@@ -5041,3 +5167,53 @@ function enhanceSelect(select) {
 
 enhanceSelect(document.getElementById('set-textbook-select'));
 enhanceSelect(document.getElementById('set-folder-select'));
+
+
+// === VZHLED: automaticky podle systému / světlý / tmavý ===
+const THEME_KEY = 'limud_theme';
+
+function getThemePref() {
+    try {
+        const v = localStorage.getItem(THEME_KEY);
+        return v === 'light' || v === 'dark' ? v : 'auto';
+    } catch (err) {
+        return 'auto';
+    }
+}
+
+function resolveTheme(pref) {
+    const systemDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    return pref === 'dark' || (pref === 'auto' && systemDark) ? 'dark' : 'light';
+}
+
+function applyTheme() {
+    const pref = getThemePref();
+    const theme = resolveTheme(pref);
+    document.documentElement.setAttribute('data-theme', theme);
+
+    // barva horní lišty / status baru = pozadí aplikace
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1220' : '#EEF2F9');
+
+    document.querySelectorAll('[data-theme-pref]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.themePref === pref);
+    });
+}
+
+function setThemePref(pref) {
+    try { localStorage.setItem(THEME_KEY, pref); } catch (err) { /* nevadí */ }
+    applyTheme();
+}
+
+document.querySelectorAll('[data-theme-pref]').forEach(btn => {
+    btn.addEventListener('click', () => setThemePref(btn.dataset.themePref));
+});
+
+if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSystemChange = () => { if (getThemePref() === 'auto') applyTheme(); };
+    if (mq.addEventListener) mq.addEventListener('change', onSystemChange);
+    else if (mq.addListener) mq.addListener(onSystemChange);
+}
+
+applyTheme();

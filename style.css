@@ -1,4 +1,10 @@
 :root {
+    --bg-auth: #F4F6FA;
+    --bg-input: #F9FAFB;
+    --bg-hover: #E9EEF7;
+    --text-soft: #374151;
+    --text-faint: #9CA3AF;
+    color-scheme: light;
     --bg-app: #EEF2F9;
     --bg-card: #FFFFFF;
     --bg-subtle: #F4F7FC;
@@ -63,7 +69,7 @@ body {
     position: fixed;
     inset: 0;
     z-index: 250;
-    background: #F4F6FA;
+    background: var(--bg-auth);
     overflow-y: auto;
 }
 
@@ -102,14 +108,14 @@ body {
 .auth-welcome-title {
     font-size: 34px;
     font-weight: 800;
-    color: #111827;
+    color: var(--text-main);
     letter-spacing: -0.6px;
     margin-bottom: 10px;
 }
 
 .auth-welcome-subtitle {
     font-size: 16px;
-    color: #6B7280;
+    color: var(--text-muted);
     line-height: 1.5;
     max-width: 280px;
 }
@@ -148,7 +154,7 @@ body {
 
 .auth-welcome-login-line {
     font-size: 14px;
-    color: #6B7280;
+    color: var(--text-muted);
 }
 
 .auth-welcome-link {
@@ -164,7 +170,7 @@ body {
 .auth-welcome-guest {
     background: none;
     border: none;
-    color: #9CA3AF;
+    color: var(--text-faint);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -173,13 +179,13 @@ body {
 }
 
 .auth-welcome-guest:hover {
-    color: #6B7280;
+    color: var(--text-muted);
 }
 
 /* Přihlášení a Registrace */
 .auth-form-screen {
     min-height: 100vh;
-    background: #F4F6FA;
+    background: var(--bg-auth);
     padding: 24px 20px 40px;
     display: flex;
     flex-direction: column;
@@ -208,19 +214,19 @@ body {
 .auth-screen-heading {
     font-size: 28px;
     font-weight: 800;
-    color: #111827;
+    color: var(--text-main);
     letter-spacing: -0.4px;
     margin-bottom: 4px;
 }
 
 .auth-screen-sub {
     font-size: 14px;
-    color: #6B7280;
+    color: var(--text-muted);
     margin-bottom: 22px;
 }
 
 .auth-card {
-    background: #FFFFFF;
+    background: var(--bg-card);
     border-radius: 24px;
     padding: 24px 20px;
     box-shadow: 0 8px 28px rgba(17, 24, 39, 0.06);
@@ -240,9 +246,9 @@ body {
     width: 100%;
     padding: 14px 16px;
     border-radius: 14px;
-    border: 1px solid #E5E7EB;
-    background: #F9FAFB;
-    color: #111827;
+    border: 1px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-main);
     font-size: 15px;
     outline: none;
     transition: border-color 0.15s ease, background 0.15s ease;
@@ -253,7 +259,7 @@ body {
 }
 
 .auth-field-input:focus {
-    background: #FFFFFF;
+    background: var(--bg-card);
     border-color: var(--primary);
 }
 
@@ -264,7 +270,7 @@ body {
     transform: translateY(-50%);
     background: none;
     border: none;
-    color: #9CA3AF;
+    color: var(--text-faint);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -297,7 +303,7 @@ body {
     align-items: flex-start;
     gap: 10px;
     font-size: 12.5px;
-    color: #6B7280;
+    color: var(--text-muted);
     line-height: 1.45;
     cursor: pointer;
 }
@@ -346,7 +352,7 @@ body {
     align-items: center;
     gap: 12px;
     margin: 18px 0;
-    color: #9CA3AF;
+    color: var(--text-faint);
     font-size: 13px;
 }
 
@@ -355,16 +361,16 @@ body {
     content: "";
     flex: 1;
     height: 1px;
-    background: #E5E7EB;
+    background: var(--border);
 }
 
 .auth-google-btn {
     width: 100%;
     padding: 13px 16px;
     border-radius: 14px;
-    border: 1px solid #E5E7EB;
-    background: #FFFFFF;
-    color: #111827;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-main);
     font-size: 14.5px;
     font-weight: 600;
     cursor: pointer;
@@ -376,7 +382,7 @@ body {
 }
 
 .auth-google-btn:hover {
-    background: #F9FAFB;
+    background: var(--bg-input);
 }
 
 .google-g-icon {
@@ -389,7 +395,7 @@ body {
     text-align: center;
     margin-top: 18px;
     font-size: 13.5px;
-    color: #6B7280;
+    color: var(--text-muted);
 }
 
 .auth-bold-link {
@@ -830,8 +836,8 @@ body {
 #bubble-folder-panel {
     border-radius: 16px;
     padding: 14px;
-    background: #f8fafc;
-    border: 1.5px solid #e2e8f0;
+    background: var(--bg-input);
+    border: 1.5px solid var(--border);
 }
 
 #bubble-textbook-panel select,
@@ -840,8 +846,8 @@ body {
 #bubble-folder-panel input[type="text"] {
     width: 100%;
     border-radius: 12px !important;
-    border: 1.5px solid #e2e8f0 !important;
-    background-color: #ffffff !important;
+    border: 1.5px solid var(--border) !important;
+    background-color: var(--bg-card) !important;
     padding: 10px 12px !important;
     font-size: 14px;
     outline: none;
@@ -995,7 +1001,7 @@ body {
     line-height: 1.3;
     letter-spacing: 0.01em;
     color: #5f6368;
-    background-color: #f1f3f4;
+    background-color: var(--bg-hover);
     border: 1px solid #e0e3e7;
     white-space: nowrap;
     flex-shrink: 0;
@@ -1005,7 +1011,7 @@ body {
     margin-top: 8px;
     font-size: 12px;
     color: #5f6368;
-    background-color: #f1f3f4;
+    background-color: var(--bg-hover);
     border-color: #e0e3e7;
 }
 
@@ -1301,7 +1307,7 @@ body {
 }
 
 .btn-secondary:hover {
-    background: #E9EEF7;
+    background: var(--bg-hover);
 }
 
 .btn-sm {
@@ -1516,7 +1522,7 @@ body {
     height: 36px;
     border-radius: 50%;
     border: 1px solid var(--border);
-    background: #FFFFFF;
+    background: var(--bg-card);
     color: var(--text-main);
     box-shadow: 0 2px 10px rgba(24, 28, 50, 0.1);
     display: inline-flex;
@@ -1537,7 +1543,7 @@ body {
 }
 
 .entity-sheet-check-btn:disabled:hover {
-    background: #FFFFFF;
+    background: var(--bg-card);
 }
 
 .edit-save-btn:disabled {
@@ -2245,7 +2251,7 @@ body {
 .entity-sheet-panel {
     width: 100%;
     max-width: 520px;
-    background: #FFFFFF;
+    background: var(--bg-card);
     border-radius: 24px;
     padding: 16px 18px 20px;
     box-shadow: 0 18px 42px rgba(24, 28, 50, 0.24);
@@ -2457,8 +2463,8 @@ body {
     justify-content: space-between;
     padding: 12px 14px;
     border-radius: 14px;
-    border: 1.5px solid #e2e8f0;
-    background: #f8fafc;
+    border: 1.5px solid var(--border);
+    background: var(--bg-input);
     color: inherit;
     font: inherit;
     font-weight: 500;
@@ -2469,7 +2475,7 @@ body {
 .modern-picker-trigger:hover,
 .modern-picker-trigger[aria-expanded="true"] {
     border-color: var(--primary);
-    background: #f1f5f9;
+    background: var(--bg-hover);
 }
 
 .modern-picker-label {
@@ -2480,8 +2486,8 @@ body {
 
 .modern-picker-panel {
     border-radius: 14px;
-    border: 1.5px solid #e2e8f0;
-    background: #ffffff;
+    border: 1.5px solid var(--border);
+    background: var(--bg-card);
     padding: 6px;
 }
 
@@ -2511,7 +2517,7 @@ body {
 }
 
 .modern-picker-item:hover {
-    background: #f1f5f9;
+    background: var(--bg-hover);
 }
 
 .modern-picker-item.is-create {
@@ -2599,7 +2605,7 @@ body {
 }
 
 .user-result-item:hover {
-    background: #E9EEF7;
+    background: var(--bg-hover);
 }
 
 .user-result-left {
@@ -2647,7 +2653,7 @@ body {
     display: block;
     font-size: 13px;
     font-weight: 600;
-    color: #374151;
+    color: var(--text-soft);
     margin-bottom: 6px;
 }
 
@@ -2656,9 +2662,9 @@ body {
     padding: 11px 14px;
     border-radius: 12px;
     border: 1px solid #D1D5DB;
-    background: #FFFFFF;
+    background: var(--bg-card);
     font-size: 15px;
-    color: #111827;
+    color: var(--text-main);
     outline: none;
 }
 
@@ -3027,15 +3033,15 @@ body {
     padding: 10px 12px;
     border-radius: 12px;
     border: 1px solid #D1D5DB;
-    background: #F9FAFB;
+    background: var(--bg-input);
 }
 
 .file-picker-btn {
     padding: 6px 12px;
     border-radius: 8px;
     border: 1px solid #CBD5E1;
-    background: #FFFFFF;
-    color: #111827;
+    background: var(--bg-card);
+    color: var(--text-main);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -3043,20 +3049,20 @@ body {
 }
 
 .file-picker-btn:hover {
-    background: #F1F5F9;
+    background: var(--bg-hover);
 }
 
 .file-picker-name {
     font-size: 13px;
-    color: #6B7280;
+    color: var(--text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .photo-crop-box {
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
     border-radius: 16px;
     padding: 14px;
     margin-bottom: 12px;
@@ -3108,9 +3114,9 @@ body {
     width: 100%;
     padding: 10px 14px;
     border-radius: 12px;
-    border: 1px solid #E5E7EB;
-    background: #FFFFFF;
-    color: #374151;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-soft);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
@@ -3118,7 +3124,7 @@ body {
 }
 
 .remove-photo-btn:hover {
-    background: #F9FAFB;
+    background: var(--bg-input);
 }
 
 .edit-profile-two-btns {
@@ -3132,15 +3138,15 @@ body {
     padding: 11px 16px;
     border-radius: 12px;
     border: 1px solid #D1D5DB;
-    background: #FFFFFF;
-    color: #111827;
+    background: var(--bg-card);
+    color: var(--text-main);
     font-size: 14.5px;
     font-weight: 600;
     cursor: pointer;
 }
 
 .edit-cancel-btn:hover {
-    background: #F9FAFB;
+    background: var(--bg-input);
 }
 
 .edit-save-btn {
@@ -3192,7 +3198,7 @@ body {
     overflow-y: auto;
     padding-right: 4px;
     font-size: 13.5px;
-    color: #374151;
+    color: var(--text-soft);
     line-height: 1.55;
     margin-bottom: 16px;
 }
@@ -3200,7 +3206,7 @@ body {
 .terms-modal-body h3 {
     font-size: 14.5px;
     font-weight: 700;
-    color: #111827;
+    color: var(--text-main);
     margin: 12px 0 4px;
 }
 
@@ -3629,7 +3635,7 @@ body {
     flex-shrink: 0;
     border-radius: var(--radius-pill);
     border: 2px solid #5b6478;
-    background: #FFFFFF;
+    background: var(--bg-card);
     cursor: pointer;
     transition: background 0.2s ease, border-color 0.2s ease;
 }
@@ -4039,7 +4045,7 @@ body {
 
 .test-answer-card {
     background: var(--bg-card);
-    border: 2px solid #E9ECF5;
+    border: 2px solid var(--border);
     border-radius: 22px;
     overflow: hidden;
     margin-bottom: 14px;
@@ -4358,7 +4364,7 @@ body {
     gap: 12px;
     padding: 28px 24px;
     background: var(--bg-card);
-    border: 2px solid #E9ECF5;
+    border: 2px solid var(--border);
     border-radius: 32px;
     box-shadow: var(--shadow-card);
     backface-visibility: hidden;
@@ -5365,4 +5371,489 @@ body {
 .hub-star-hint {
     font-size: 13px;
     color: var(--text-muted);
+}
+
+
+/* ============================================================
+   VĚTA V KONTEXTU (nepovinná, u karty jen malá ikonka)
+   ============================================================ */
+.manual-slot-context {
+    margin-top: 10px;
+}
+
+.manual-slot-context label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.manual-slot-context .optional-hint {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 500;
+}
+
+.slot-context {
+    width: 100%;
+    resize: vertical;
+    font-family: inherit;
+}
+
+.ctx-add-btn {
+    border: none;
+    background: none;
+    padding: 4px 0;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
+    cursor: pointer;
+}
+
+.word-list-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.ctx-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.ctx-btn:hover,
+.ctx-btn.is-open {
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+.word-list-context {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-left: 3px solid var(--primary);
+    border-radius: 0 12px 12px 0;
+    background: var(--bg-subtle);
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--text-main);
+    overflow-wrap: anywhere;
+}
+
+.inline-edit-context {
+    width: 100%;
+}
+
+
+/* ============================================================
+   SKÓRE ZA TESTY
+   ============================================================ */
+.test-score-card {
+    margin-top: 22px;
+    padding: 18px 20px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, var(--primary) 0%, #6a58ff 100%);
+    color: #FFFFFF;
+    box-shadow: 0 10px 24px rgba(58, 36, 220, 0.25);
+}
+
+.test-score-card.is-muted {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-card);
+}
+
+.test-score-main {
+    font-size: 38px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.test-score-main span {
+    font-size: 20px;
+    font-weight: 700;
+    opacity: 0.9;
+}
+
+.test-score-sub {
+    margin-top: 4px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.test-score-note {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    opacity: 0.85;
+}
+
+#view-public-user .pub-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: #FEF3C7;
+    color: #92400E;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#view-public-user .pub-score .icon {
+    width: 16px;
+    height: 16px;
+}
+
+
+/* ============================================================
+   TMAVÝ REŽIM (html[data-theme="dark"])
+   Automaticky podle systému, ručně v Profilu → Vzhled aplikace.
+   ============================================================ */
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg-app: #0F1220;
+    --bg-card: #1A1E33;
+    --bg-subtle: #232844;
+    --text-main: #ECEFF8;
+    --text-muted: #9AA3BC;
+    --primary: #6C5CFF;
+    --primary-hover: #8478FF;
+    --primary-soft: rgba(108, 92, 255, 0.22);
+    --border: #2D3354;
+    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.35);
+    --bg-auth: #0B0E1A;
+    --bg-input: #232844;
+    --bg-hover: #2A3050;
+    --text-soft: #C4CAD8;
+    --text-faint: #7B8499;
+}
+
+html[data-theme="dark"] .toast {
+    background: #2A3050;
+    color: #ECEFF8;
+}
+
+html[data-theme="dark"] .pub-btn-follow,
+html[data-theme="dark"] .pub-btn-requests {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] .pos-tag {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #C4CAD8;
+}
+
+html[data-theme="dark"] .test-switch {
+    border-color: #7B8499;
+}
+
+html[data-theme="dark"] .test-switch .test-switch-knob {
+    background: #7B8499;
+}
+
+html[data-theme="dark"] .test-switch.is-on {
+    border-color: var(--primary);
+}
+
+html[data-theme="dark"] .test-switch.is-on .test-switch-knob {
+    background: #FFFFFF;
+}
+
+html[data-theme="dark"] .contents-icon-box {
+    background: #FDE68A;
+    color: #92400E;
+}
+
+html[data-theme="dark"] .ct-action.is-primary {
+    color: #3B2A00;
+}
+
+html[data-theme="dark"] .test-score-card.is-muted {
+    color: var(--text-muted);
+}
+
+html[data-theme="dark"] .fc-star {
+    color: #9AA3BC;
+}
+
+html[data-theme="dark"] .fc-star.is-starred {
+    color: var(--star-active);
+}
+
+/* — automaticky vygenerované tmavé varianty barevných štítků a stavů — */
+html[data-theme="dark"] .auth-error {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .textbook-icon-box {
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .set-tag-pill.is-textbook {
+    background-color: #12372A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .set-tag-pill.is-folder {
+    background-color: #3D2A14;
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .leitner-btn-hard {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .leitner-btn-easy {
+    background: #12372A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] #view-public-user .pub-badge-student {
+    background: #14284D;
+    color: #93C5FD;
+}
+
+html[data-theme="dark"] #view-public-user .pub-badge-teacher {
+    background: #12372A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] #view-public-user .pub-badge-developer {
+    background: #2E1A4D;
+    color: #D8B4FE;
+}
+
+html[data-theme="dark"] .edit-delete-profile-btn {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .edit-delete-profile-btn:hover {
+    background: #5B2128;
+}
+
+html[data-theme="dark"] .test-warning {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .test-option.is-correct,
+html[data-theme="dark"] .test-tf-btn.is-correct {
+    background: #12372A;
+    border-color: #1F7A5A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .test-option.is-wrong,
+html[data-theme="dark"] .test-tf-btn.is-wrong {
+    background: #3D1A1F;
+    border-color: #9B2C35;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .test-feedback.is-ok {
+    background: #12372A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .test-feedback.is-bad {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .test-stat.is-ok {
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .test-stat.is-bad {
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .test-answer-body .is-ok,
+html[data-theme="dark"] .test-answer-body.is-ok {
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .test-answer-body .is-bad {
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .fc-count.is-dont {
+    background: #3D2A14;
+    border-color: #9A5B25;
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .fc-count.is-know {
+    background: #12372A;
+    border-color: #1F7A5A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .fc-answer.is-dont {
+    background: #3D2A14;
+    border-color: #9A5B25;
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .fc-answer.is-know {
+    background: #12372A;
+    border-color: #1F7A5A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .fc-grade.is-again:hover {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .fc-grade.is-hard:hover {
+    background: #3D2A14;
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .fc-grade.is-good:hover {
+    background: #14284D;
+    color: #93C5FD;
+}
+
+html[data-theme="dark"] .fc-grade.is-easy:hover {
+    background: #12372A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .fc-sum.is-dont b,
+html[data-theme="dark"] .fc-sum.is-again b {
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .fc-sum.is-know b,
+html[data-theme="dark"] .fc-sum.is-good b {
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .fc-sum.is-hard b {
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .set-card.contents-card {
+    border: 1.5px solid #6B5A1E;
+}
+
+html[data-theme="dark"] .contents-card .set-card-meta {
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-expand {
+    background: #3A3013;
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-chevron {
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-page {
+    background: #3A3013;
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-tool.is-danger:hover:not(:disabled) {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .ct-add-item {
+    border: 1.5px dashed #8A6D12;
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-action.is-danger {
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .ct-example {
+    background: #3A3013;
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-link {
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] #view-public-user .pub-score {
+    background: #3A3013;
+    color: #FCD34D;
+}
+
+/* — přepínač vzhledu v profilu — */
+.theme-section {
+    margin: 4px 0 16px;
+}
+
+.theme-section .field-sublabel {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.theme-seg {
+    display: flex;
+    gap: 6px;
+    padding: 5px;
+    background: var(--bg-subtle);
+    border-radius: var(--radius-pill);
+}
+
+.theme-seg button {
+    flex: 1;
+    height: 40px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.theme-seg button.is-active {
+    background: var(--primary);
+    color: #FFFFFF;
+}
+
+
+/* — doladění tmavého režimu — */
+html[data-theme="dark"] .auth-welcome-screen {
+    background: linear-gradient(180deg, #1D1A4A 0%, #11142A 50%, #0B0E1A 100%);
+}
+
+html[data-theme="dark"] .set-card.contents-card {
+    background: var(--bg-card);
+    border: none;
+}
+
+html[data-theme="dark"] .set-card.contents-card .set-card-meta {
+    color: var(--text-muted);
+}
+
+html[data-theme="dark"] .creator-save-bar {
+    background: linear-gradient(to top, var(--bg-app) 65%, rgba(15, 18, 32, 0));
 }
