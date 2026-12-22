@@ -5857,3 +5857,127 @@ html[data-theme="dark"] .set-card.contents-card .set-card-meta {
 html[data-theme="dark"] .creator-save-bar {
     background: linear-gradient(to top, var(--bg-app) 65%, rgba(15, 18, 32, 0));
 }
+
+
+/* ============================================================
+   NEBEZPEČNÁ AKCE – potvrzení opsáním jména (smazání profilu)
+   ============================================================ */
+.danger-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(24, 28, 50, 0.4);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.danger-modal {
+    width: 100%;
+    max-width: 440px;
+    background: var(--bg-card);
+    border-radius: 28px;
+    padding: 24px 22px 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+
+.danger-modal-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: #FEE2E2;
+    color: #B91C1C;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+
+.danger-modal-icon .icon {
+    width: 26px;
+    height: 26px;
+}
+
+.danger-modal-title {
+    font-size: 24px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.danger-modal-text {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+}
+
+.danger-modal-label {
+    display: block;
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+
+.danger-modal-phrase {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 2px 10px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-weight: 700;
+    user-select: all;
+}
+
+.danger-modal-input {
+    width: 100%;
+    background: var(--bg-input);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px;
+    font-family: inherit;
+    font-size: 16px;
+    color: var(--text-main);
+}
+
+.danger-modal-input:focus {
+    outline: none;
+    border-color: #DC2626;
+}
+
+.danger-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.danger-modal-btn {
+    height: 50px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.danger-modal-btn.is-danger {
+    background: #DC2626;
+    color: #FFFFFF;
+}
+
+.danger-modal-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+html[data-theme="dark"] .danger-modal-icon {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}

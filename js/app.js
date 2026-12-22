@@ -1037,13 +1037,100 @@ document.getElementById('btn-logout').addEventListener('click', async () => {
     showToast('Odhlášeno.');
 });
 
+// Potvrzení nebezpečné akce opsáním textu (aby nešlo smazat omylem)
+function confirmTypedName({ title, message, phrase, confirmLabel }) {
+    return new Promise(resolve => {
+        const old = document.getElementById('danger-modal-backdrop');
+        if (old) old.remove();
+
+        const backdrop = document.createElement('div');
+        backdrop.id = 'danger-modal-backdrop';
+        backdrop.className = 'danger-modal-backdrop';
+        backdrop.innerHTML = `
+            <div class="danger-modal" role="alertdialog" aria-modal="true" aria-label="${escapeHtml(title)}">
+                <div class="danger-modal-icon">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <h2 class="danger-modal-title">${escapeHtml(title)}</h2>
+                <p class="danger-modal-text">${message}</p>
+                <label class="danger-modal-label" for="danger-modal-input">
+                    Pro potvrzení opiš své jméno: <strong class="danger-modal-phrase" dir="auto">${escapeHtml(phrase)}</strong>
+                </label>
+                <input type="text" id="danger-modal-input" class="danger-modal-input" autocomplete="off" autocapitalize="off" spellcheck="false" dir="auto">
+                <div class="danger-modal-actions">
+                    <button type="button" class="danger-modal-btn" data-danger="cancel">Zrušit</button>
+                    <button type="button" class="danger-modal-btn is-danger" data-danger="confirm" disabled>${escapeHtml(confirmLabel)}</button>
+                </div>
+            </div>`;
+        document.body.appendChild(backdrop);
+
+        const input = backdrop.querySelector('#danger-modal-input');
+        const confirmBtn = backdrop.querySelector('[data-danger="confirm"]');
+        const finish = (result) => {
+            backdrop.remove();
+            resolve(result);
+        };
+
+        input.addEventListener('input', () => {
+            confirmBtn.disabled = input.value.trim() !== String(phrase).trim();
+        });
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !confirmBtn.disabled) finish(true);
+            if (e.key === 'Escape') finish(false);
+        });
+        backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) finish(false);
+            const btn = e.target.closest('[data-danger]');
+            if (!btn) return;
+            if (btn.dataset.danger === 'cancel') finish(false);
+            else if (!btn.disabled) finish(true);
+        });
+        setTimeout(() => input.focus(), 50);
+    });
+}
+
+// Po smazání profilu uklidíme i vazby sledování (jinak by v cizích profilech zůstaly „duchové“)
+async function cleanUpFollowData(uid) {
+    if (!db) return;
+    try {
+        const own = db.collection('users').doc(uid);
+        const [followers, following, incoming] = await Promise.all([
+            own.collection('followers').get(),
+            own.collection('following').get(),
+            db.collection('followRequests').doc(uid).collection('incoming').get()
+        ]);
+        const jobs = [];
+        followers.forEach(d => {
+            jobs.push(db.collection('users').doc(d.id).collection('following').doc(uid).delete());
+            jobs.push(d.ref.delete());
+        });
+        following.forEach(d => {
+            jobs.push(db.collection('users').doc(d.id).collection('followers').doc(uid).delete());
+            jobs.push(d.ref.delete());
+        });
+        incoming.forEach(d => jobs.push(d.ref.delete()));
+        await Promise.allSettled(jobs);
+    } catch (err) {
+        console.error('Úklid sledování při mazání profilu selhal:', err);
+    }
+}
+
 async function handleDeleteAccountFlow() {
     if (!auth || !currentUser) return;
-    if (!confirm('Opravdu chceš nevratně odstranit celý svůj profil i všechny sady v cloudu?')) return;
+
+    const phrase = (currentUserName || currentUser.displayName || currentUser.email || '').trim();
+    const ok = await confirmTypedName({
+        title: 'Odstranit profil',
+        message: 'Tím <strong>nevratně</strong> smažeš svůj profil, všechny sady, složky, učebnice, body za testy i sledování. Tuto akci nejde vrátit zpět.',
+        phrase,
+        confirmLabel: 'Odstranit profil navždy'
+    });
+    if (!ok) return;
 
     const uid = currentUser.uid;
     try {
         if (db) {
+            await cleanUpFollowData(uid);
             await db.collection('users').doc(uid).delete();
         }
         await currentUser.delete();
@@ -1101,19 +1188,31 @@ async function loadPublicUsersForSearch() {
     }
 }
 
+// Celý seznam účtů vidí jen vývojář (později vázat na konkrétní e-mail)
+function isDeveloperUser() {
+    return Array.isArray(currentUserBadges) && currentUserBadges.includes('developer');
+}
+
 function renderUsersSearchResults(filter = '') {
     if (!usersSearchResults) return;
-    const q = normalizeForSearch(filter);
+    const q = normalizeForSearch(filter).trim();
+    const isDev = isDeveloperUser();
     usersSearchResults.innerHTML = '';
+
+    // ostatní uživatelé bez hledání žádný seznam nevidí – musí začít psát jméno
+    if (!q && !isDev) {
+        usersSearchResults.innerHTML = '<div class="empty-state" style="font-size: 13px; padding: 6px 0;">Začni psát jméno uživatele a nabídnou se ti shody.</div>';
+        return;
+    }
 
     const list = cachedPublicUsers.filter(u =>
         !q ||
         normalizeForSearch(u.displayName).includes(q) ||
-        normalizeForSearch(u.email).includes(q)
+        (isDev && normalizeForSearch(u.email).includes(q))
     );
 
     if (list.length === 0) {
-        usersSearchResults.innerHTML = '<div class="empty-state" style="font-size: 13px; padding: 6px 0;">Žádný další uživatel nenalezen.</div>';
+        usersSearchResults.innerHTML = '<div class="empty-state" style="font-size: 13px; padding: 6px 0;">Žádný uživatel nenalezen.</div>';
         return;
     }
 
@@ -1142,8 +1241,37 @@ function renderUsersSearchResults(filter = '') {
     });
 }
 
+let remoteUserSearchTimer = null;
+
+async function searchUsersByNameRemote(rawQuery) {
+    const q = String(rawQuery || '').trim();
+    if (!db || q.length < 2 || !navigator.onLine) return;
+    const variants = Array.from(new Set([q, q.charAt(0).toUpperCase() + q.slice(1), q.toLowerCase()]));
+    try {
+        const snaps = await Promise.all(variants.map(v =>
+            db.collection('users').where('displayName', '>=', v).where('displayName', '<=', v + '\uf8ff').limit(10).get()
+        ));
+        let added = false;
+        snaps.forEach(snap => snap.forEach(doc => {
+            if (currentUser && doc.id === currentUser.uid) return;
+            if (cachedPublicUsers.some(u => String(u.uid) === doc.id)) return;
+            cachedPublicUsers.push(mapUserDocToProfile(doc.id, doc.data() || {}));
+            added = true;
+        }));
+        if (added && searchUsersInput && searchUsersInput.value.trim() === q) {
+            renderUsersSearchResults(searchUsersInput.value);
+        }
+    } catch (err) {
+        console.error('Hledání uživatelů selhalo:', err);
+    }
+}
+
 if (searchUsersInput) {
-    searchUsersInput.addEventListener('input', (e) => renderUsersSearchResults(e.target.value));
+    searchUsersInput.addEventListener('input', (e) => {
+        renderUsersSearchResults(e.target.value);
+        clearTimeout(remoteUserSearchTimer);
+        remoteUserSearchTimer = setTimeout(() => searchUsersByNameRemote(e.target.value), 250);
+    });
 }
 
 const publicProfileCtrl = window.LimudPublicProfile

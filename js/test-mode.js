@@ -335,8 +335,8 @@
                     <span class="test-tf-text" dir="auto">${esc(q.shown.text)}</span>
                 </div>
                 <div class="test-tf-buttons">
-                    <button type="button" class="test-tf-btn ${q.answered && q.shown.isCorrect ? 'is-correct' : ''} ${q.answered && !q.shown.isCorrect && q.userTrue ? 'is-wrong' : ''}" data-tf="true" ${q.answered ? 'disabled' : ''}>Pravda</button>
                     <button type="button" class="test-tf-btn ${q.answered && !q.shown.isCorrect ? 'is-correct' : ''} ${q.answered && q.shown.isCorrect && !q.userTrue ? 'is-wrong' : ''}" data-tf="false" ${q.answered ? 'disabled' : ''}>Nepravda</button>
+                    <button type="button" class="test-tf-btn ${q.answered && q.shown.isCorrect ? 'is-correct' : ''} ${q.answered && !q.shown.isCorrect && q.userTrue ? 'is-wrong' : ''}" data-tf="true" ${q.answered ? 'disabled' : ''}>Pravda</button>
                 </div>`;
         } else {
             body = `
