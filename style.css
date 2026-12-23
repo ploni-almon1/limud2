@@ -6127,6 +6127,7 @@ html[data-theme="dark"] .danger-modal-icon {
     flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 14px;
+    direction: rtl; /* abeceda zprava doleva, jako v hebrejštině */
 }
 
 .az-chip {
@@ -6610,4 +6611,149 @@ html[data-theme="dark"] .az-board {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     margin-top: 16px;
+}
+
+
+/* — AZ kvíz: výběr zdroje slovíček v okně importu — */
+.az-step {
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+}
+
+.az-step:first-of-type {
+    border-top: none;
+    padding-top: 4px;
+}
+
+.az-step-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.az-step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.az-scope-seg button {
+    font-size: 13px;
+    padding: 0 6px;
+}
+
+.az-pick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.az-pick {
+    max-width: 100%;
+    padding: 8px 14px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--bg-card);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.az-pick.is-active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+.az-sets-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 14px 0 6px;
+}
+
+.az-mini {
+    border: none;
+    background: none;
+    padding: 4px 6px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
+    cursor: pointer;
+}
+
+.az-sets-list {
+    max-height: 200px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.az-set-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+}
+
+.az-set-row + .az-set-row {
+    border-top: 1px solid var(--border);
+}
+
+.az-set-row input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+    flex-shrink: 0;
+}
+
+.az-set-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.az-set-count {
+    padding: 2px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.az-src-summary {
+    margin: 10px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary);
+    overflow-wrap: anywhere;
+}
+
+.az-src-summary:empty {
+    display: none;
 }

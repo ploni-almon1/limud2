@@ -154,13 +154,46 @@
     }
 
     function parseImport(text) {
-        const lines = String(text || '').replace(/\r/g, '').split('\n')
-            .map(l => l.replace(/^\s*\d+[.)]\s*/, '').trim())
-            .filter(Boolean);
+        // úklid: markdown tabulka (| א | ... |), číslování, odrážky, řádky s oddělovači
+        const cleaned = String(text || '')
+            .replace(/\r/g, '')
+            .split('\n')
+            .map(l => l.trim())
+            .filter(l => l && !/^[\s|:\-–—]+$/.test(l))
+            .map(l => l.replace(/^\|\s*/, '').replace(/\s*\|$/, '').replace(/^\d+[.)]\s*/, '').replace(/^[-*•]\s+/, ''));
+        const flat = cleaned.join('\n');
+
+        // 1) hledání značek písmen v celém textu – funguje i bez zalomení řádků
+        const MARK = /(^|\s)([\u05D0-\u05EA])\s*(\||:|：|\.\s|\)\s|[-–—]\s)\s*/g;
+        const markers = [];
+        const seen = new Set();
+        let m;
+        while ((m = MARK.exec(flat)) !== null) {
+            const start = m.index + m[1].length;
+            const letter = FINALS[m[2]] || m[2];
+            const atLineStart = start === 0 || flat[start - 1] === '\n';
+            if (!LETTERS.includes(letter) || seen.has(letter)) continue;
+            // uprostřed řádku bereme jen jednoznačný tvar "písmeno |"
+            if (!atLineStart && m[3] !== '|') continue;
+            seen.add(letter);
+            markers.push({ letter, start, bodyStart: MARK.lastIndex });
+        }
+
+        if (markers.length >= 2) {
+            const result = {};
+            markers.forEach((mk, i) => {
+                const end = i + 1 < markers.length ? markers[i + 1].start : flat.length;
+                const body = flat.slice(mk.bodyStart, end).replace(/\s*\n\s*/g, ' ').replace(/[\s|]+$/, '').trim();
+                const parts = body.split('|').map(p => p.trim());
+                result[mk.letter] = { q: parts[0] || '', a: parts.slice(1).join(' | ') };
+            });
+            return result;
+        }
+
+        // 2) záloha: řádky "písmeno | otázka | odpověď", případně popořadě bez písmen
         const result = {};
         const unlabeled = [];
-
-        lines.forEach(line => {
+        cleaned.forEach(line => {
             const parts = line.split('|').map(p => p.trim());
             if (parts.length >= 2) {
                 const letter = normalizeLetter(parts[0]);
@@ -171,8 +204,6 @@
             }
             unlabeled.push(parts);
         });
-
-        // bez písmen na začátku řádků: bereme řádky popořadě (otázka | odpověď)
         if (!Object.keys(result).length && unlabeled.length) {
             unlabeled.slice(0, LETTERS.length).forEach((parts, i) => {
                 result[LETTERS[i]] = { q: parts[0], a: parts.slice(1).join(' | ') };
@@ -181,15 +212,111 @@
         return result;
     }
 
-    function buildPrompt(topic) {
+    // ───────── zdroj slovíček pro AI (učebnice / složka / sady) ─────────
+    function firstLetterOf(term) {
+        const clean = String(term || '').normalize('NFD').replace(/[\u0591-\u05C7]/g, '').replace(/[^\u05D0-\u05EA]/g, '');
+        const ch = clean.charAt(0);
+        const letter = FINALS[ch] || ch;
+        return LETTERS.includes(letter) ? letter : '';
+    }
+
+    function setsForSource(scope, id) {
+        if (scope === 'textbook') {
+            return typeof getSetsForTextbookSorted === 'function'
+                ? getSetsForTextbookSorted(id)
+                : allSets.filter(s => String(s.textbookId) === String(id));
+        }
+        if (scope === 'folder') {
+            return allSets.filter(s => Array.isArray(s.folderIds) && s.folderIds.map(String).includes(String(id)));
+        }
+        return allSets.slice();
+    }
+
+    function containersFor(scope) {
+        if (scope === 'textbook') return allTextbooks.map(t => ({ id: t.id, label: t.title }));
+        if (scope === 'folder') return allFolders.map(f => ({ id: f.id, label: f.name }));
+        return [];
+    }
+
+    function ensureSource() {
+        if (!A.source || typeof A.source !== 'object') A.source = { scope: 'none', containerId: '', setIds: [] };
+        if (!Array.isArray(A.source.setIds)) A.source.setIds = [];
+        return A.source;
+    }
+
+    // slovíčka z vybraných sad, seskupená podle počátečního písmene
+    function collectWords() {
+        const src = ensureSource();
+        const byLetter = {};
+        const seenTerms = new Set();
+        let total = 0;
+        allSets.filter(s => src.setIds.includes(s.id)).forEach(set => {
+            (set.cards || []).forEach(card => {
+                const term = String(card.term || '').trim();
+                const translation = String(card.translation || '').trim();
+                if (!term || !translation || seenTerms.has(term)) return;
+                seenTerms.add(term);
+                total++;
+                const letter = firstLetterOf(term);
+                if (!letter) return;
+                (byLetter[letter] = byLetter[letter] || []).push({ term, translation });
+            });
+        });
+        return { byLetter, total };
+    }
+
+    function buildPrompt(topic, words) {
         const t = String(topic || '').trim();
-        return 'Vytvoř 21 otázek do kvízové hry AZ kvíz v hebrejštině' + (t ? ' na téma: ' + t : '') + '.\n' +
-            'Pro každé z těchto písmen vytvoř jednu otázku, jejíž správná odpověď je JEDNO slovo začínající přesně tímto písmenem: ' +
-            LETTERS.join(' ') + ' (písmeno ו se nepoužívá).\n' +
-            'Otázky piš česky, odpovědi hebrejsky (s vokalizací, pokud ji znáš).\n' +
-            'Výstup: přesně 21 řádků, každý ve tvaru: písmeno | otázka | odpověď\n' +
+        const hasWords = words && words.total > 0;
+        let p = 'Vytvoř 21 otázek do kvízové hry AZ kvíz v hebrejštině' + (t ? ' na téma: ' + t : '') + '.\n' +
+            'Pro každé z těchto písmen vytvoř jednu otázku, jejíž správná odpověď je JEDNO hebrejské slovo začínající přesně tímto písmenem (na vokalizaci nezáleží): ' +
+            LETTERS.join(' ') + ' (písmeno ו se nepoužívá).\n';
+        if (hasWords) {
+            p += 'Odpovědi vybírej PŘEDNOSTNĚ ze slovíček uvedených níže (jsou seřazená podle počátečního písmene). ' +
+                'Otázku formuluj tak, aby šla jednoznačně zodpovědět právě tímto slovem (popis, definice nebo česká nápověda). ' +
+                'Pokud pro nějaké písmeno žádné slovíčko není, použij jiné běžné hebrejské slovo na toto písmeno, které se k tématu hodí.\n';
+        }
+        p += 'Otázky piš česky, odpovědi hebrejsky (s vokalizací, pokud ji znáš).\n' +
+            'Výstup: přesně 21 řádků, každý na SAMOSTATNÉM řádku ve tvaru: písmeno | otázka | odpověď\n' +
             'Žádný jiný text, žádné číslování, žádné vysvětlování.\n\n' +
             'Příklad řádku:\nא | Jak se hebrejsky řekne „země“? | אֶרֶץ';
+
+        if (hasWords) {
+            const lines = [];
+            LETTERS.forEach(letter => {
+                const list = (words.byLetter[letter] || []).slice();
+                if (!list.length) return;
+                const picked = shuffleList(list).slice(0, 12);
+                lines.push(letter + ': ' + picked.map(w => `${w.term} = ${w.translation}`).join('; '));
+            });
+            const missing = LETTERS.filter(l => !(words.byLetter[l] && words.byLetter[l].length));
+            p += '\n\nSLOVÍČKA (hebrejsky = česky), podle počátečního písmene:\n' + lines.join('\n');
+            if (missing.length) p += '\n\nPro tato písmena slovíčka nemám, použij jiné vhodné slovo: ' + missing.join(' ');
+        }
+        return p;
+    }
+
+    function shuffleList(list) {
+        const a = list.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    }
+
+    // automatické doplnění chybějících písmen přímo ze slovíček (bez AI)
+    function autoFillFromWords(words) {
+        let filled = 0;
+        LETTERS.forEach(letter => {
+            const has = A.questions[letter] && String(A.questions[letter].q || '').trim();
+            const list = words.byLetter[letter];
+            if (has || !list || !list.length) return;
+            const w = list[Math.floor(Math.random() * list.length)];
+            A.questions[letter] = { q: `Jak se hebrejsky řekne „${w.translation}“?`, a: w.term };
+            filled++;
+        });
+        return filled;
     }
 
     // ───────── vykreslení ─────────
@@ -507,48 +634,178 @@
     }
 
     // ───────── okno: import otázek ─────────
+    function sourceBodyHtml() {
+        const src = ensureSource();
+        if (src.scope === 'none') {
+            return '<p class="az-hint" style="margin:8px 0 0;">Bez slovíček: AI vymyslí otázky jen podle tématu.</p>';
+        }
+
+        let html = '';
+        if (src.scope === 'textbook' || src.scope === 'folder') {
+            const list = containersFor(src.scope);
+            html += list.length
+                ? `<div class="az-pick-row">${list.map(c => `
+                        <button type="button" class="az-pick ${String(c.id) === String(src.containerId) ? 'is-active' : ''}" data-container="${esc(c.id)}" dir="auto">${esc(c.label)}</button>`).join('')}</div>`
+                : `<p class="az-hint">Zatím nemáš žádnou ${src.scope === 'textbook' ? 'učebnici' : 'složku'}.</p>`;
+        }
+
+        const showSets = src.scope === 'sets' || src.containerId;
+        if (showSets) {
+            const sets = setsForSource(src.scope, src.containerId);
+            html += sets.length
+                ? `<div class="az-sets-head">
+                        <span class="az-label" style="margin:0;">${src.scope === 'textbook' ? 'Lekce (sady) učebnice' : 'Sady'}</span>
+                        <span>
+                            <button type="button" class="az-mini" data-srcall="1">Vybrat vše</button>
+                            <button type="button" class="az-mini" data-srcall="0">Zrušit výběr</button>
+                        </span>
+                   </div>
+                   <div class="az-sets-list">${sets.map(s => `
+                        <label class="az-set-row">
+                            <input type="checkbox" data-setid="${esc(s.id)}" ${src.setIds.includes(s.id) ? 'checked' : ''}>
+                            <span class="az-set-title" dir="auto">${esc(s.title)}</span>
+                            <span class="az-set-count">${(s.cards || []).length}</span>
+                        </label>`).join('')}</div>`
+                : '<p class="az-hint">Tady zatím nejsou žádné sady.</p>';
+        }
+        return html;
+    }
+
+    function sourceSummaryText() {
+        const src = ensureSource();
+        if (src.scope === 'none') return '';
+        const words = collectWords();
+        const sets = src.setIds.length;
+        if (!sets) return 'Zatím není vybraná žádná sada.';
+        const missing = LETTERS.filter(l => !(words.byLetter[l] && words.byLetter[l].length));
+        return `Vybráno: ${sets} sad • ${words.total} slovíček • písmen bez slovíčka: ${missing.length}${missing.length ? ' (' + missing.join(' ') + ')' : ''}`;
+    }
+
     function openImport() {
         closeModal();
+        const src = ensureSource();
         const backdrop = document.createElement('div');
         backdrop.id = 'az-modal-backdrop';
         backdrop.className = 'az-modal-backdrop';
         backdrop.innerHTML = `
             <div class="az-modal" role="dialog" aria-modal="true" aria-label="Importovat otázky">
                 <div class="az-modal-head">
-                    <h2 class="az-modal-title">Importovat otázky</h2>
+                    <h2 class="az-modal-title">Otázky pro hru</h2>
                     <button type="button" class="az-modal-close" data-m="close" aria-label="Zavřít">${ICON_CLOSE}</button>
                 </div>
-                <p class="az-hint">Každý řádek ve tvaru <b>písmeno | otázka | odpověď</b>. Bez písmen na začátku se řádky přiřadí popořadě od א.</p>
-                <pre class="az-example">א | Jak se hebrejsky řekne „země“? | אֶרֶץ
-ב | Hlavní město Izraele je… | ירושלים</pre>
-                <textarea id="az-import-text" class="az-textarea" rows="8" placeholder="Sem vlož otázky…"></textarea>
-                <label class="az-label" for="az-topic" style="margin-top:12px;">Téma pro AI (nepovinné)</label>
-                <input type="text" id="az-topic" class="az-input" placeholder="Např. jídlo, zvířata, Izrael">
-                <button type="button" class="az-link" data-m="prompt">Zkopírovat prompt pro AI</button>
+
+                <div class="az-step">
+                    <div class="az-step-title"><span class="az-step-num">1</span>Z čeho vymyslet otázky?</div>
+                    <div class="az-seg az-scope-seg" id="az-scope-seg">
+                        ${[['none', 'Jen téma'], ['textbook', 'Učebnice'], ['folder', 'Složka'], ['sets', 'Sady']].map(([v, label]) =>
+                            `<button type="button" class="${src.scope === v ? 'is-active' : ''}" data-scope="${v}">${label}</button>`).join('')}
+                    </div>
+                    <div id="az-src-body">${sourceBodyHtml()}</div>
+                    <p class="az-src-summary" id="az-src-summary">${esc(sourceSummaryText())}</p>
+                </div>
+
+                <div class="az-step">
+                    <div class="az-step-title"><span class="az-step-num">2</span>Prompt pro AI nebo automatické doplnění</div>
+                    <label class="az-label" for="az-topic">Téma (nepovinné)</label>
+                    <input type="text" id="az-topic" class="az-input" placeholder="Např. jídlo, zvířata, Izrael">
+                    <div class="az-btn-row" style="margin-top:10px;">
+                        <button type="button" class="az-btn" data-m="prompt">Zkopírovat prompt</button>
+                        <button type="button" class="az-btn" data-m="auto">Doplnit automaticky</button>
+                    </div>
+                    <p class="az-hint" style="margin:8px 0 0;">Prompt obsahuje vybraná slovíčka. „Doplnit automaticky“ vyplní prázdná písmena otázkou „Jak se hebrejsky řekne …?“ rovnou z vybraných slovíček, bez AI.</p>
+                </div>
+
+                <div class="az-step">
+                    <div class="az-step-title"><span class="az-step-num">3</span>Vlož odpověď AI</div>
+                    <p class="az-hint">Každý řádek: <b>písmeno | otázka | odpověď</b>. Funguje i souvislý text bez zalomení řádků nebo tabulka.</p>
+                    <textarea id="az-import-text" class="az-textarea" rows="6" placeholder="Sem vlož otázky…"></textarea>
+                </div>
+
                 <div class="az-modal-actions">
-                    <button type="button" class="az-btn" data-m="close">Zrušit</button>
+                    <button type="button" class="az-btn" data-m="close">Zavřít</button>
                     <button type="button" class="az-btn is-primary" data-m="go">Importovat</button>
                 </div>
             </div>`;
         document.body.appendChild(backdrop);
-        setTimeout(() => document.getElementById('az-import-text')?.focus(), 40);
+
+        const refreshSource = () => {
+            document.getElementById('az-src-body').innerHTML = sourceBodyHtml();
+            document.getElementById('az-src-summary').textContent = sourceSummaryText();
+            backdrop.querySelectorAll('#az-scope-seg button').forEach(b => b.classList.toggle('is-active', b.dataset.scope === ensureSource().scope));
+            save();
+        };
+
+        backdrop.addEventListener('change', (e) => {
+            const cb = e.target.closest('[data-setid]');
+            if (!cb) return;
+            const s = ensureSource();
+            const id = cb.dataset.setid;
+            if (cb.checked && !s.setIds.includes(id)) s.setIds.push(id);
+            if (!cb.checked) s.setIds = s.setIds.filter(x => x !== id);
+            document.getElementById('az-src-summary').textContent = sourceSummaryText();
+            save();
+        });
 
         backdrop.addEventListener('click', async (e) => {
             if (e.target === backdrop) {
                 closeModal();
                 return;
             }
+
+            const scope = e.target.closest('[data-scope]');
+            if (scope) {
+                const s = ensureSource();
+                s.scope = scope.dataset.scope;
+                s.containerId = '';
+                s.setIds = [];
+                if (s.scope === 'sets') s.setIds = [];
+                refreshSource();
+                return;
+            }
+
+            const container = e.target.closest('[data-container]');
+            if (container) {
+                const s = ensureSource();
+                s.containerId = container.dataset.container;
+                s.setIds = setsForSource(s.scope, s.containerId).map(x => x.id);
+                refreshSource();
+                return;
+            }
+
+            const all = e.target.closest('[data-srcall]');
+            if (all) {
+                const s = ensureSource();
+                s.setIds = all.dataset.srcall === '1' ? setsForSource(s.scope, s.containerId).map(x => x.id) : [];
+                refreshSource();
+                return;
+            }
+
             const m = e.target.closest('[data-m]');
             if (!m) return;
+
             if (m.dataset.m === 'close') closeModal();
+
             if (m.dataset.m === 'prompt') {
                 try {
-                    await navigator.clipboard.writeText(buildPrompt(document.getElementById('az-topic').value));
+                    await navigator.clipboard.writeText(buildPrompt(document.getElementById('az-topic').value, collectWords()));
                     showToast('Prompt zkopírován. Vlož ho do AI a výsledek sem naimportuj.');
                 } catch (err) {
                     showToast('Kopírování se nepovedlo.');
                 }
             }
+
+            if (m.dataset.m === 'auto') {
+                const words = collectWords();
+                if (!words.total) {
+                    showToast('Nejdřív vyber slovíčka v kroku 1.');
+                    return;
+                }
+                const n = autoFillFromWords(words);
+                save();
+                render();
+                showToast(n ? `Doplněno otázek: ${n}. Hotovo ${questionsCount()} / ${LETTERS.length}.` : 'Není co doplnit – pro písmena se slovíčky už otázky máš.');
+            }
+
             if (m.dataset.m === 'go') {
                 const parsed = parseImport(document.getElementById('az-import-text').value);
                 const letters = Object.keys(parsed).filter(l => String(parsed[l].q || '').trim());
@@ -685,7 +942,7 @@
 
     window.LimudAZ = {
         open,
-        _internals: { parseImport, computeWinner, CELLS, LETTERS, normalizeLetter },
+        _internals: { parseImport, computeWinner, CELLS, LETTERS, normalizeLetter, buildPrompt, collectWords, autoFillFromWords, firstLetterOf },
         _state: () => A
     };
 
