@@ -1916,6 +1916,7 @@ function showView(viewId) {
         viewId === 'view-test' ||
         viewId === 'view-cards' ||
         viewId === 'view-contents' ||
+        viewId === 'view-az' ||
         viewId === 'view-detail-slozky' ||
         viewId === 'view-detail-ucebnice'
     );
@@ -1954,6 +1955,8 @@ window.addEventListener('popstate', (event) => {
         }
     } else if (activeView === 'view-test' || activeView === 'view-cards') {
         showView('view-uceni');
+    } else if (activeView === 'view-az') {
+        showView('view-uceni-hub');
     } else if (activeView === 'view-contents') {
         if (currentTextbook) openTextbookDetail(currentTextbook.id);
         else showView('view-knihovna');

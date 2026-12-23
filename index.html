@@ -18,7 +18,7 @@
         })();
     </script>
     <title>Limud – Učení slovíček</title>
-    <link rel="stylesheet" href="style.css?v=20261232">
+    <link rel="stylesheet" href="style.css?v=20261233">
 </head>
 <body>
 
@@ -508,7 +508,26 @@
                 </div>
             </div>
 
+            <div class="editor-card">
+                <span class="editor-card-title">Hry</span>
+                <div class="hub-games-grid">
+                    <button type="button" class="hub-game-tile" data-game="az">
+                        <svg class="hub-game-icon" viewBox="-44 -44 88 88" aria-hidden="true">
+                            <polygon points="0,-40 34.6,-20 34.6,20 0,40 -34.6,20 -34.6,-20" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>
+                            <text x="0" y="2" text-anchor="middle" dominant-baseline="central" font-size="40" font-weight="700" fill="currentColor">א</text>
+                        </svg>
+                        <span class="hub-game-name">AZ kvíz</span>
+                        <span class="hub-game-sub">Pyramida pro dva týmy</span>
+                    </button>
+                </div>
+            </div>
+
             <button type="button" id="btn-hub-start" class="btn-primary full-width">Spustit učení</button>
+        </section>
+
+        <!-- HRA: AZ KVÍZ (js/az-quiz.js) -->
+        <section id="view-az" class="view">
+            <div id="az-root" class="az-root"></div>
         </section>
 
         <!-- OBRAZOVKA 5: AKTIVNÍ UČENÍ SADY (SEZNAM / KARTIČKY) -->
@@ -1008,11 +1027,12 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics-compat.js"></script>
 
     <!-- APLIKAČNÍ SKRIPTY -->
-    <script src="js/follow-requests.js?v=20261232"></script>
-    <script src="js/public-profile.js?v=20261232"></script>
-    <script src="js/app.js?v=20261232"></script>
-    <script src="js/test-mode.js?v=20261232"></script>
-    <script src="js/flashcards.js?v=20261232"></script>
-    <script src="js/contents.js?v=20261232"></script>
+    <script src="js/follow-requests.js?v=20261233"></script>
+    <script src="js/public-profile.js?v=20261233"></script>
+    <script src="js/app.js?v=20261233"></script>
+    <script src="js/test-mode.js?v=20261233"></script>
+    <script src="js/flashcards.js?v=20261233"></script>
+    <script src="js/contents.js?v=20261233"></script>
+    <script src="js/az-quiz.js?v=20261233"></script>
 </body>
 </html>
