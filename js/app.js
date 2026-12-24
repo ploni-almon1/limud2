@@ -1882,6 +1882,27 @@ scrollPageToTop();
 window.addEventListener('load', scrollPageToTop);
 window.addEventListener('pageshow', scrollPageToTop);
 
+// Na telefonu je navigace dole a v detailech se schová. Na počítači je to menu vlevo,
+// které zůstává vidět všude kromě celoobrazovkových her a testů.
+const DESKTOP_NAV_QUERY = '(min-width: 1000px)';
+const NAV_HIDDEN_MOBILE = ['view-uceni', 'view-test', 'view-cards', 'view-contents', 'view-az', 'view-detail-slozky', 'view-detail-ucebnice'];
+const NAV_HIDDEN_DESKTOP = ['view-test', 'view-cards', 'view-az'];
+
+function applyNavVisibility(viewId) {
+    const id = viewId || document.querySelector('.view.active')?.id || 'view-prehled';
+    const desktop = window.matchMedia && window.matchMedia(DESKTOP_NAV_QUERY).matches;
+    const hide = (desktop ? NAV_HIDDEN_DESKTOP : NAV_HIDDEN_MOBILE).includes(id);
+    bottomNav.style.display = hide ? 'none' : 'flex';
+    document.body.classList.toggle('nav-hidden', hide);
+}
+
+if (window.matchMedia) {
+    const navMq = window.matchMedia(DESKTOP_NAV_QUERY);
+    const onNavMqChange = () => applyNavVisibility();
+    if (navMq.addEventListener) navMq.addEventListener('change', onNavMqChange);
+    else if (navMq.addListener) navMq.addListener(onNavMqChange);
+}
+
 const scrollMemory = {};
 const SCROLL_RESTORE_FROM = ['view-uceni', 'view-test', 'view-cards', 'view-contents'];
 
@@ -1911,16 +1932,7 @@ function showView(viewId) {
     else scrollPageToTop();
     syncNavHighlight();
 
-    const hideBottomNav = (
-        viewId === 'view-uceni' ||
-        viewId === 'view-test' ||
-        viewId === 'view-cards' ||
-        viewId === 'view-contents' ||
-        viewId === 'view-az' ||
-        viewId === 'view-detail-slozky' ||
-        viewId === 'view-detail-ucebnice'
-    );
-    bottomNav.style.display = hideBottomNav ? 'none' : 'flex';
+    applyNavVisibility(viewId);
 
     if (viewId === 'view-prehled') renderRecent(document.getElementById('search-home').value);
     if (viewId === 'view-vytvorit') populateCreateSelectors();

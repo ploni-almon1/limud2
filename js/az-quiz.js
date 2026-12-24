@@ -265,21 +265,54 @@
         return { byLetter, total };
     }
 
-    function buildPrompt(topic, words) {
-        const t = String(topic || '').trim();
+    function buildPrompt(words) {
         const hasWords = words && words.total > 0;
-        let p = 'Vytvoř 21 otázek do kvízové hry AZ kvíz v hebrejštině' + (t ? ' na téma: ' + t : '') + '.\n' +
-            'Pro každé z těchto písmen vytvoř jednu otázku, jejíž správná odpověď je JEDNO hebrejské slovo začínající přesně tímto písmenem (na vokalizaci nezáleží): ' +
-            LETTERS.join(' ') + ' (písmeno ו se nepoužívá).\n';
-        if (hasWords) {
-            p += 'Odpovědi vybírej PŘEDNOSTNĚ ze slovíček uvedených níže (jsou seřazená podle počátečního písmene). ' +
-                'Otázku formuluj tak, aby šla jednoznačně zodpovědět právě tímto slovem (popis, definice nebo česká nápověda). ' +
-                'Pokud pro nějaké písmeno žádné slovíčko není, použij jiné běžné hebrejské slovo na toto písmeno, které se k tématu hodí.\n';
-        }
-        p += 'Otázky piš česky, odpovědi hebrejsky (s vokalizací, pokud ji znáš).\n' +
-            'Výstup: přesně 21 řádků, každý na SAMOSTATNÉM řádku ve tvaru: písmeno | otázka | odpověď\n' +
-            'Žádný jiný text, žádné číslování, žádné vysvětlování.\n\n' +
-            'Příklad řádku:\nא | Jak se hebrejsky řekne „země“? | אֶרֶץ';
+
+        let p = 'Vytvoř 21 otázek do kvízové hry AZ kvíz v hebrejštině.\n\n' +
+            'Pro každé z následujících písmen vytvoř jednu otázku, jejíž správná odpověď je JEDNO hebrejské slovo začínající přesně tímto písmenem (na vokalizaci nezáleží):\n\n' +
+            LETTERS.join(' ') + '\n\n' +
+            'Písmeno ו se nepoužívá.\n\n' +
+
+            'DŮLEŽITÉ – FORMULACE OTÁZEK:\n\n' +
+            'Otázky musí být formulované jako skutečné vědomostní otázky v jednoduché a srozumitelné hebrejštině.\n\n' +
+            'Nesmí jít o překladové otázky typu „Jak se hebrejsky řekne…?“ nebo „Co znamená hebrejské slovo…?“.\n\n' +
+            'Místo toho vytvoř otázku, která popisuje nějakou skutečnost, situaci, vlastnost, věc, osobu, přírodní jev nebo znalost. Soutěžící musí přemýšlet a sám najít správné slovo.\n\n' +
+            'Například:\n\n' +
+            '- ŠPATNĚ: איך אומרים בעברית אדם צנוע?\n' +
+            '- SPRÁVNĚ: איך קוראים לאדם שלא מתגאה בעצמו ולא חושב שהוא יותר טוב מאחרים?\n' +
+            '- Odpověď: צָנוּעַ\n\n' +
+            'Další příklad:\n\n' +
+            '- ŠPATNĚ: איך אומרים בעברית טיפה?\n' +
+            '- SPRÁVNĚ: איך קוראים לכמות קטנה מאוד של מים?\n' +
+            '- Odpověď: טִפָּה\n\n' +
+
+            'VÝBĚR ODPOVĚDÍ:\n\n' +
+            (hasWords
+                ? 'Odpovědi vybírej PŘEDNOSTNĚ ze slovíček uvedených v seznamu níže, která jsou seřazená podle počátečního písmene.\n\n'
+                : 'Odpovědi vybírej z běžné slovní zásoby vhodné pro studenty hebrejštiny.\n\n') +
+            'Otázku formuluj tak, aby vedla jednoznačně ke konkrétní odpovědi. Vyhýbej se otázkám, na které by mohlo existovat více správných odpovědí začínajících stejným písmenem.\n\n' +
+            (hasWords
+                ? 'Pokud pro některé písmeno nenajdeš vhodné slovíčko v seznamu, použij jiné běžné hebrejské slovo odpovídající tématu těchto slovíček.\n\n'
+                : '') +
+
+            'JAZYK:\n\n' +
+            '- Otázky piš hebrejsky.\n' +
+            '- Používej jednoduchou hebrejštinu, vhodnou pro studenty, kteří se hebrejštinu učí.\n' +
+            '- Nepoužívej složité gramatické konstrukce ani vzácná slovíčka.\n' +
+            '- Odpovědi piš hebrejsky, s vokalizací, pokud ji znáš.\n\n' +
+
+            'VÝSTUP:\n' +
+            'Přesně 21 řádků.\n' +
+            'Každý řádek na samostatném řádku ve formátu:\n\n' +
+            'písmeno | otázka v hebrejštině | odpověď v hebrejštině\n\n' +
+            'Žádné číslování, žádné vysvětlování a žádný další text.\n\n' +
+
+            'Před odevzdáním zkontroluj, že:\n\n' +
+            '1. Je přesně 21 otázek.\n' +
+            '2. Každá odpověď začíná požadovaným písmenem.\n' +
+            '3. Každá otázka je skutečná vědomostní otázka, nikoliv překlad.\n' +
+            '4. Každá otázka má jednoznačnou odpověď.\n' +
+            '5. Hebrejština je jednoduchá a přirozená.';
 
         if (hasWords) {
             const lines = [];
@@ -290,7 +323,7 @@
                 lines.push(letter + ': ' + picked.map(w => `${w.term} = ${w.translation}`).join('; '));
             });
             const missing = LETTERS.filter(l => !(words.byLetter[l] && words.byLetter[l].length));
-            p += '\n\nSLOVÍČKA (hebrejsky = česky), podle počátečního písmene:\n' + lines.join('\n');
+            p += '\n\nSLOVNÍ ZÁSOBA (hebrejsky = česky), podle počátečního písmene:\n' + lines.join('\n');
             if (missing.length) p += '\n\nPro tato písmena slovíčka nemám, použij jiné vhodné slovo: ' + missing.join(' ');
         }
         return p;
@@ -303,20 +336,6 @@
             [a[i], a[j]] = [a[j], a[i]];
         }
         return a;
-    }
-
-    // automatické doplnění chybějících písmen přímo ze slovíček (bez AI)
-    function autoFillFromWords(words) {
-        let filled = 0;
-        LETTERS.forEach(letter => {
-            const has = A.questions[letter] && String(A.questions[letter].q || '').trim();
-            const list = words.byLetter[letter];
-            if (has || !list || !list.length) return;
-            const w = list[Math.floor(Math.random() * list.length)];
-            A.questions[letter] = { q: `Jak se hebrejsky řekne „${w.translation}“?`, a: w.term };
-            filled++;
-        });
-        return filled;
     }
 
     // ───────── vykreslení ─────────
@@ -637,7 +656,7 @@
     function sourceBodyHtml() {
         const src = ensureSource();
         if (src.scope === 'none') {
-            return '<p class="az-hint" style="margin:8px 0 0;">Bez slovíček: AI vymyslí otázky jen podle tématu.</p>';
+            return '<p class="az-hint" style="margin:8px 0 0;">Bez slovíček: AI vymyslí otázky z běžné slovní zásoby.</p>';
         }
 
         let html = '';
@@ -697,7 +716,7 @@
                 <div class="az-step">
                     <div class="az-step-title"><span class="az-step-num">1</span>Z čeho vymyslet otázky?</div>
                     <div class="az-seg az-scope-seg" id="az-scope-seg">
-                        ${[['none', 'Jen téma'], ['textbook', 'Učebnice'], ['folder', 'Složka'], ['sets', 'Sady']].map(([v, label]) =>
+                        ${[['none', 'Bez slovíček'], ['textbook', 'Učebnice'], ['folder', 'Složka'], ['sets', 'Sady']].map(([v, label]) =>
                             `<button type="button" class="${src.scope === v ? 'is-active' : ''}" data-scope="${v}">${label}</button>`).join('')}
                     </div>
                     <div id="az-src-body">${sourceBodyHtml()}</div>
@@ -705,14 +724,9 @@
                 </div>
 
                 <div class="az-step">
-                    <div class="az-step-title"><span class="az-step-num">2</span>Prompt pro AI nebo automatické doplnění</div>
-                    <label class="az-label" for="az-topic">Téma (nepovinné)</label>
-                    <input type="text" id="az-topic" class="az-input" placeholder="Např. jídlo, zvířata, Izrael">
-                    <div class="az-btn-row" style="margin-top:10px;">
-                        <button type="button" class="az-btn" data-m="prompt">Zkopírovat prompt</button>
-                        <button type="button" class="az-btn" data-m="auto">Doplnit automaticky</button>
-                    </div>
-                    <p class="az-hint" style="margin:8px 0 0;">Prompt obsahuje vybraná slovíčka. „Doplnit automaticky“ vyplní prázdná písmena otázkou „Jak se hebrejsky řekne …?“ rovnou z vybraných slovíček, bez AI.</p>
+                    <div class="az-step-title"><span class="az-step-num">2</span>Prompt pro AI</div>
+                    <button type="button" class="az-btn az-btn-wide" data-m="prompt">Zkopírovat prompt</button>
+                    <p class="az-hint" style="margin:8px 0 0;">Prompt obsahuje vybraná slovíčka. Vlož ho do AI a odpověď přidej v kroku 3.</p>
                 </div>
 
                 <div class="az-step">
@@ -787,23 +801,11 @@
 
             if (m.dataset.m === 'prompt') {
                 try {
-                    await navigator.clipboard.writeText(buildPrompt(document.getElementById('az-topic').value, collectWords()));
+                    await navigator.clipboard.writeText(buildPrompt(collectWords()));
                     showToast('Prompt zkopírován. Vlož ho do AI a výsledek sem naimportuj.');
                 } catch (err) {
                     showToast('Kopírování se nepovedlo.');
                 }
-            }
-
-            if (m.dataset.m === 'auto') {
-                const words = collectWords();
-                if (!words.total) {
-                    showToast('Nejdřív vyber slovíčka v kroku 1.');
-                    return;
-                }
-                const n = autoFillFromWords(words);
-                save();
-                render();
-                showToast(n ? `Doplněno otázek: ${n}. Hotovo ${questionsCount()} / ${LETTERS.length}.` : 'Není co doplnit – pro písmena se slovíčky už otázky máš.');
             }
 
             if (m.dataset.m === 'go') {
@@ -942,7 +944,7 @@
 
     window.LimudAZ = {
         open,
-        _internals: { parseImport, computeWinner, CELLS, LETTERS, normalizeLetter, buildPrompt, collectWords, autoFillFromWords, firstLetterOf },
+        _internals: { parseImport, computeWinner, CELLS, LETTERS, normalizeLetter, buildPrompt, collectWords, firstLetterOf },
         _state: () => A
     };
 

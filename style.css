@@ -6757,3 +6757,106 @@ html[data-theme="dark"] .az-board {
 .az-src-summary:empty {
     display: none;
 }
+
+
+/* ============================================================
+   POČÍTAČ (od 1000 px): navigace jako menu vlevo, jako na Quizletu
+   ============================================================ */
+.nav-brand {
+    display: none;
+}
+
+@media (min-width: 1000px) {
+    body {
+        padding-left: 248px;
+        padding-bottom: 32px;
+    }
+
+    body.nav-hidden {
+        padding-left: 0;
+    }
+
+    .bottom-nav {
+        top: 0;
+        bottom: 0;
+        left: 0;
+        transform: none;
+        width: 248px;
+        max-width: none;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+        border-right: 1px solid var(--border);
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 6px;
+        padding: 20px 14px;
+    }
+
+    .nav-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 10px 22px;
+    }
+
+    .nav-brand-logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: var(--primary);
+        color: #FFFFFF;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    .nav-brand-name {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: var(--text-main);
+    }
+
+    .bottom-nav .nav-item {
+        flex: none;
+        height: 48px;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 14px;
+        padding: 0 16px;
+        font-size: 15px;
+        border-radius: 14px;
+        transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .bottom-nav .nav-item .icon {
+        width: 22px;
+        height: 22px;
+    }
+
+    .bottom-nav .nav-item:hover {
+        background: var(--bg-subtle) !important;
+        color: var(--text-main);
+    }
+
+    .bottom-nav .nav-item.active {
+        background: var(--primary-soft) !important;
+    }
+
+    .app-content {
+        max-width: 880px;
+        padding: 36px 36px 40px;
+    }
+
+    .creator-save-bar {
+        bottom: 16px;
+    }
+}
+
+.az-btn-wide {
+    width: 100%;
+}
