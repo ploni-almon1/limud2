@@ -134,6 +134,8 @@ const OFFICIAL_COURSE = {
             authorUid: currentUser.uid,
             book: bookCopy(set),
             folder: mark(set, 'courseFolder', allFolders),
+            topic: mark(set, 'courseTopic', allFolders),
+            topicSingle: !!set.courseTopicSingle,
             single: !!set.courseSingle,
             cards: (set.cards || []).map(c => ({
                 term: c.term || '', translation: c.translation || '', context: c.context || '',
@@ -171,6 +173,8 @@ const OFFICIAL_COURSE = {
         delete set.courseBook;
         delete set.courseFolder;
         delete set.courseSingle;
+        delete set.courseTopic;
+        delete set.courseTopicSingle;
         delete set.courseGroup;
     }
 
@@ -184,20 +188,34 @@ const OFFICIAL_COURSE = {
         if (!sets.length) return showToast('Není tu žádná tvoje sada.');
         sets.forEach(set => {
             set.course = true;
-            if (key) set[key] = { id: group.id, name: group.title || group.name };
-            else set.courseSingle = true;
+            if (group) set[key] = { id: group.id, name: group.title || group.name };
+            else set[key] = true;
         });
         saveSets(allSets); // zveřejnění proběhne automaticky
         showToast(`Zveřejňuji v kurzu, sad: ${sets.length}`);
     }
 
-    async function removeFromCourse(sets, key) {
+    // složku i sadu lze přidat buď do své kategorie, nebo jako téma
+    function askPlace(kindLabel, done) {
+        const overlay = add('div', 'course-choice', '', document.body);
+        const box = add('div', '', '', overlay);
+        [[`Do kategorie ${kindLabel}`, false], ['Do témat', true], ['Zrušit', null]].forEach(([text, topic]) => {
+            add('button', 'course-tile', text, box).addEventListener('click', () => {
+                overlay.remove();
+                if (topic !== null) done(topic);
+            });
+        });
+    }
+
+    async function removeFromCourse(sets, keys = [], groupId) {
         if (!confirm('Odebrat z kurzu? V knihovně všechno zůstane.')) return;
         try {
             for (const set of sets) {
-                if (key) delete set[key];
+                keys.forEach(key => {
+                    if (!groupId || set[key]?.id === groupId) delete set[key];
+                });
                 // sada zůstává, pokud je v kurzu ještě jinou cestou
-                if (!key || !(set.courseBook || set.courseFolder || set.courseSingle)) {
+                if (!keys.length || !(set.courseBook || set.courseFolder || set.courseTopic || set.courseSingle || set.courseTopicSingle)) {
                     await removeDoc(set.id);
                     unmark(set);
                 }
@@ -223,13 +241,22 @@ const OFFICIAL_COURSE = {
         const add = makeItem();
         document.getElementById(buttonId).addEventListener('click', () => {
             const target = getTarget();
-            const marked = target ? target.sets.filter(s => target.key ? s[target.key]?.id === target.group.id : s.course) : [];
-            add.hidden = !isAdmin() || !target || (!target.key && !!target.sets[0].courseSingle);
+            const group = target?.group;
+            const marked = !target ? [] : target.sets.filter(s => group ? target.keys.some(k => s[k]?.id === group.id) : s.course);
+            // kam už je učebnice / složka přidaná (Aktualizovat se na to neptá znovu)
+            const used = group && target.keys.find(k => marked.some(s => s[k]?.id === group.id));
+            const single = !group && target && (target.sets[0].courseSingle || target.sets[0].courseTopicSingle);
+            add.hidden = !isAdmin() || !target || !!single;
             remove.hidden = !isAdmin() || !marked.length;
-            add.textContent = target?.key && marked.length ? 'Aktualizovat v kurzu' : 'Přidat do kurzu';
+            add.textContent = used ? 'Aktualizovat v kurzu' : 'Přidat do kurzu';
             remove.textContent = 'Odebrat z kurzu';
-            add.onclick = () => { menu.classList.add('hidden'); addToCourse(target.sets, target.key, target.group); };
-            remove.onclick = () => { menu.classList.add('hidden'); removeFromCourse(marked, target.key); };
+            add.onclick = () => {
+                menu.classList.add('hidden');
+                if (used || target.keys?.length === 1) return addToCourse(target.sets, used || target.keys[0], group);
+                const keys = target.keys || ['courseSingle', 'courseTopicSingle'];
+                askPlace(group ? 'Složky' : 'Sady', topic => addToCourse(target.sets, keys[topic ? 1 : 0], group));
+            };
+            remove.onclick = () => { menu.classList.add('hidden'); removeFromCourse(marked, target.keys, group?.id); };
         }, true);
     }
     setupMenu('btn-set-menu', 'menu-set-detail', () => {
@@ -237,11 +264,11 @@ const OFFICIAL_COURSE = {
         return set && !isViewingExternalSet && isOwn(set) ? { sets: [set] } : null;
     });
     setupMenu('btn-textbook-menu', 'menu-textbook-detail', () => currentTextbook && {
-        key: 'courseBook', group: currentTextbook,
+        keys: ['courseBook'], group: currentTextbook,
         sets: allSets.filter(s => s.textbookId === currentTextbook.id && isOwn(s))
     });
     setupMenu('btn-folder-menu', 'menu-folder-detail', () => currentFolder && {
-        key: 'courseFolder', group: currentFolder,
+        keys: ['courseFolder', 'courseTopic'], group: currentFolder,
         sets: allSets.filter(s => (s.folderIds || []).includes(currentFolder.id) && isOwn(s))
     });
 
@@ -280,17 +307,15 @@ const OFFICIAL_COURSE = {
         });
     }
 
-    function renderContents(sets) {
-        const newest = sets.map(s => s.book?.contents).filter(c => c?.chapters?.length)
+    // stejná karta i obrazovka obsahu jako v knihovně
+    function renderContents(group, sets) {
+        const contents = sets.map(s => s.book?.contents).filter(c => c?.chapters?.length)
             .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
-        if (!newest) return;
-        const label = (text, page) => page ? `${text} · s. ${page}` : text;
-        const all = add('details', 'course-contents', '');
-        add('summary', '', 'Obsah učebnice', all);
-        newest.chapters.forEach(chapter => {
-            add('strong', '', label(chapter.title || '', chapter.page), all);
-            (chapter.items || []).forEach(item => add('p', '', label(item.text || '', item.page), all));
-        });
+        if (!contents || !window.LimudContents) return;
+        const book = { id: openGroup, title: group.name, contents };
+        const card = window.LimudContents.createCard(book).cloneNode(true); // bez původního kliknutí
+        card.addEventListener('click', () => window.LimudContents.openReadOnly(book, () => showView('view-kurz')));
+        content.append(card);
     }
 
     function render(message) {
@@ -299,20 +324,20 @@ const OFFICIAL_COURSE = {
         section.querySelector('.course-kinds').hidden = tab !== 'lekce';
         title.textContent = OFFICIAL_COURSE.name;
         content.textContent = '';
-        if (tab === 'temata') return void add('p', 'course-muted', 'Připravujeme.');
-        if (message) return void add('p', 'course-muted', message);
+                if (message) return void add('p', 'course-muted', message);
 
         const byName = (a, b) => a.localeCompare(b, 'cs', { numeric: true });
         const sorted = [...items].sort((a, b) => byName(a.title, b.title));
-        if (kind === 'set') {
+        const shown = tab === 'temata' ? 'topic' : kind;
+        if (shown === 'set') {
             // jen samostatně přidané sady; ostatní jsou uvnitř učebnic a složek
-            const singles = sorted.filter(s => s.single || (!s.book && !s.folder));
+            const singles = sorted.filter(s => s.single || !(s.book || s.folder || s.topic || s.topicSingle));
             if (!singles.length) add('p', 'course-muted', 'Zatím tu nic není.');
             return void singles.forEach(setRow);
         }
         const groups = new Map();
         sorted.forEach(set => {
-            const g = set[kind];
+            const g = set[shown];
             if (!g) return;
             if (!groups.has(g.id)) groups.set(g.id, { name: g.name, sets: [] });
             groups.get(g.id).sets.push(set);
@@ -320,13 +345,16 @@ const OFFICIAL_COURSE = {
         const open = groups.get(openGroup);
         if (open) {
             title.textContent = open.name;
-            if (kind === 'book') renderContents(open.sets);
+            if (shown === 'book') renderContents(open, open.sets);
             return void open.sets.forEach(setRow);
         }
-        if (!groups.size) add('p', 'course-muted', 'Zatím tu nic není.');
+        const loose = shown === 'topic' ? sorted.filter(s => s.topicSingle) : [];
+        if (!groups.size && !loose.length) return void add('p', 'course-muted', 'Zatím tu nic není.');
+        const grid = shown === 'topic' ? add('div', 'course-topics', '') : null;
         [...groups].sort((a, b) => byName(a[1].name, b[1].name)).forEach(([id, g]) => {
-            tile(kind, g.name, `Sad: ${g.sets.length}`, () => { openGroup = id; render(); }, add('div', 'course-row', ''));
+            tile(shown === 'topic' ? 'folder' : shown, g.name, `Sad: ${g.sets.length}`, () => { openGroup = id; render(); }, grid || add('div', 'course-row', ''));
         });
+        loose.forEach(setRow);
     }
 
     async function load() {

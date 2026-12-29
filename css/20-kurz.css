@@ -25,7 +25,9 @@
 .course-row .course-item { flex-direction: row; justify-content: flex-start; align-items: center; gap: 14px; }
 .course-item > [class$="icon-box"] { flex: none; }
 .course-item-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.course-contents { margin-bottom: 12px; padding: 4px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 22px; }
-.course-contents summary { min-height: 44px; line-height: 44px; font-weight: 700; cursor: pointer; }
-.course-contents strong { display: block; margin: 10px 0 4px; }
-.course-contents p { margin: 0 0 6px; padding-left: 12px; color: var(--text-muted); }
+.ct-edit-toggle[hidden] { display: none; }
+.course-topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.course-topics .course-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+.course-choice { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.5); }
+.course-choice div { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; }
+.course-choice .course-tile { align-items: center; min-height: 52px; }

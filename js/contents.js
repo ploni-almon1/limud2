@@ -106,6 +106,7 @@
     function open(tb, editMode) {
         if (!tb) return;
         C.tb = tb;
+        C.onBack = null;
         C.edit = !!editMode;
         C.query = '';
         C.open = new Set();
@@ -221,9 +222,9 @@
         root().innerHTML = `
             <div class="ct-topbar">
                 <button type="button" class="detail-back-link" data-act="back">
-                    ${ICON_BACK}<span>${C.edit ? 'Zpět na obsah' : 'Zpět do učebnice'}</span>
+                    ${ICON_BACK}<span>${C.onBack ? 'Zpět do kurzu' : C.edit ? 'Zpět na obsah' : 'Zpět do učebnice'}</span>
                 </button>
-                <button type="button" class="ct-edit-toggle ${C.edit ? 'is-done' : ''}" data-act="toggle-edit">${C.edit ? 'Hotovo' : 'Upravit'}</button>
+                <button type="button" ${C.onBack ? 'hidden' : ''} class="ct-edit-toggle ${C.edit ? 'is-done' : ''}" data-act="toggle-edit">${C.edit ? 'Hotovo' : 'Upravit'}</button>
             </div>
             <div class="ct-heading">
                 <div class="contents-icon-box ct-heading-icon">${ICON_LIST}</div>
@@ -304,6 +305,7 @@
 
         switch (act) {
             case 'back':
+                if (C.onBack) { C.onBack(); break; }
                 if (C.edit) {
                     C.edit = false;
                     save();
@@ -528,7 +530,15 @@ Lekce 2: Rodina | 12
         }
     }
 
+    // obsah z oficiálního kurzu: stejný vzhled, jen ke čtení
+    function openReadOnly(tb, onBack) {
+        open(tb, false);
+        C.onBack = onBack;
+        render();
+    }
+
     window.LimudContents = {
+        openReadOnly,
         createCard,
         hasContents,
         refreshMenu,
