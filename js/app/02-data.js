@@ -77,6 +77,7 @@ function normalizeTextbooksArray(textbooks) {
             const contents = normalizeContents(tb.contents);
             return {
                 id: String(tb.id),
+                ...(tb.hidden ? { hidden: true } : {}),
                 title: String(tb.title),
                 lastOpened: Number(tb.lastOpened) || Date.now(),
                 ...(contents ? { contents } : {})
@@ -90,6 +91,7 @@ function normalizeFoldersArray(folders) {
         .filter(f => f && f.id && f.name)
         .map(f => ({
             id: String(f.id),
+            ...(f.hidden ? { hidden: true } : {}),
             name: String(f.name),
             lastOpened: Number(f.lastOpened) || Date.now()
         }));
@@ -284,6 +286,39 @@ window.LimudScore = {
 window.addEventListener('online', flushPendingScore);
 recomputeUserScore();
 
+// === SKRYTÝ OBSAH ===
+// Veřejné věci jsou v users/{uid} (čte kdokoli), skryté v users/{uid}/private/data (jen majitel).
+const privateDoc = uid => db.collection('users').doc(uid).collection('private').doc('data');
+
+function isHiddenSet(set) {
+    return !!set.hidden
+        || allTextbooks.some(t => t.hidden && t.id === set.textbookId)
+        || allFolders.some(f => f.hidden && (set.folderIds || []).includes(f.id));
+}
+
+function writeUserData(profile) {
+    const split = (list, isHidden) => [list.filter(x => !isHidden(x)), list.filter(isHidden)];
+    const [sets, hiddenSets] = split(allSets, isHiddenSet);
+    const [folders, hiddenFolders] = split(allFolders, f => !!f.hidden);
+    const [textbooks, hiddenTextbooks] = split(allTextbooks, t => !!t.hidden);
+    const batch = db.batch(); // obojí najednou, nebo nic
+    batch.set(db.collection('users').doc(currentUser.uid), { ...profile, sets, folders, textbooks }, { merge: true });
+    batch.set(privateDoc(currentUser.uid), { sets: hiddenSets, folders: hiddenFolders, textbooks: hiddenTextbooks });
+    return batch.commit();
+}
+
+// spojí veřejnou a skrytou část zpět dohromady
+async function withHiddenData(uid, data) {
+    const snap = await privateDoc(uid).get();
+    const hidden = (snap.exists && snap.data()) || {};
+    const join = key => {
+        const own = hidden[key] || [];
+        const ids = new Set(own.map(x => x.id));
+        return [...(data[key] || []).filter(x => !ids.has(x.id)), ...own];
+    };
+    return { ...data, sets: join('sets'), folders: join('folders'), textbooks: join('textbooks') };
+}
+
 function scheduleCloudSync() {
     if (!currentUser || !db || !navigator.onLine) return;
     clearTimeout(cloudSyncTimer);
@@ -292,17 +327,14 @@ function scheduleCloudSync() {
         const displayName = currentUserName && currentUserName !== 'Já'
             ? currentUserName
             : (currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'Uživatel'));
-        db.collection('users').doc(currentUser.uid).set({
+        writeUserData({
             uid: currentUser.uid,
             displayName,
             email: currentUser.email || '',
             photoURL: currentUserPhoto || '',
             badges: currentUserBadges,
-            sets: allSets,
-            folders: allFolders,
-            textbooks: allTextbooks,
             updatedAt: Date.now()
-        }, { merge: true }).catch(err => {
+        }).catch(err => {
             console.error('Chyba synchronizace:', err);
         });
     }, 400);

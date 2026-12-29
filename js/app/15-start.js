@@ -20,11 +20,20 @@ if (auth) {
             const docRef = db.collection('users').doc(user.uid);
             const fallbackName = user.displayName || (user.email ? user.email.split('@')[0] : 'Uživatel');
 
-            unsubscribeUserDoc = docRef.onSnapshot((docSnap) => {
+            unsubscribeUserDoc = docRef.onSnapshot(async (docSnap) => {
                 if (docSnap.metadata.hasPendingWrites) return;
 
                 if (docSnap.exists) {
-                    const data = docSnap.data();
+                    let data;
+                    try {
+                        data = await withHiddenData(user.uid, docSnap.data());
+                    } catch (err) {
+                        // bez skryté části data neměníme, jinak by se skryté věci ztratily
+                        console.error('Načtení skrytého obsahu selhalo:', err);
+                        showToast('Data z cloudu se nepodařilo načíst.');
+                        return;
+                    }
+                    if (auth.currentUser?.uid !== user.uid) return;
                     if (data.displayName) currentUserName = data.displayName;
                     if (typeof data.photoURL === 'string') currentUserPhoto = data.photoURL;
                     cloudScoreBase = Number(data.testScore) || 0;

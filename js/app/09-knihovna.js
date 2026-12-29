@@ -31,7 +31,7 @@ function createTextbookCardElement(tb) {
         <div class="set-card-left">
             <div class="textbook-icon-box">${TEXTBOOK_OUTLINE_ICON}</div>
             <div class="set-card-info">
-                <h3>${escapeHtml(tb.title)}</h3>
+                <h3>${escapeHtml(tb.title)}${tb.hidden ? ' 🔒' : ''}</h3>
                 <div class="set-card-meta"><span>${setsCount} sad</span></div>
             </div>
         </div>
@@ -110,7 +110,7 @@ function createSetCardElement(set, sourceView = 'view-prehled', searchQuery = ''
         <div class="set-card-left">
             <div class="set-icon-box">${SET_OUTLINE_ICON}</div>
             <div class="set-card-info">
-                <h3>${escapeHtml(set.title)}</h3>
+                <h3>${escapeHtml(set.title)}${isHiddenSet(set) ? ' 🔒' : ''}</h3>
                 <div class="set-card-meta">
                     ${tagsHtml}
                     <span>${set.cards.length} slovíček</span>
@@ -151,7 +151,7 @@ function createFolderCardElement(folder, sourceView = 'view-knihovna') {
         <div class="set-card-left">
             <div class="folder-icon-box">${FOLDER_OUTLINE_ICON}</div>
             <div class="set-card-info">
-                <h3>${escapeHtml(folder.name)}</h3>
+                <h3>${escapeHtml(folder.name)}${folder.hidden ? ' 🔒' : ''}</h3>
                 <div class="set-card-meta"><span>${count} sad</span></div>
             </div>
         </div>
