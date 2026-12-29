@@ -107,6 +107,7 @@
         if (!tb) return;
         C.tb = tb;
         C.onBack = null;
+        C.grammar = false;
         C.edit = !!editMode;
         C.query = '';
         C.open = new Set();
@@ -129,15 +130,22 @@
         return label ? `<span class="ct-page">${esc(label)}</span>` : '';
     }
 
+    // gramatika = text označený *hvězdičkami*
+    const GRAMMAR = /\*([^*]+)\*/g;
+    const isGrammar = text => /\*[^*]+\*/.test(text || '');
+    const plain = text => String(text || '').replace(GRAMMAR, '$1');
+    const markup = text => esc(text).replace(GRAMMAR, '<span class="ct-gram">$1</span>');
+
     function chapterMatches(ch, q) {
         if (!q) return true;
-        if (norm(ch.title).includes(q)) return true;
-        return (ch.items || []).some(it => norm(it.text).includes(q));
+        if (norm(plain(ch.title)).includes(q)) return true;
+        return (ch.items || []).some(it => norm(plain(it.text)).includes(q));
     }
 
     function renderRead(contents) {
         const q = norm(C.query).trim();
-        const chapters = contents.chapters.filter(ch => chapterMatches(ch, q));
+        const chapters = contents.chapters.filter(ch => chapterMatches(ch, q)
+            && (!C.grammar || isGrammar(ch.title) || (ch.items || []).some(it => isGrammar(it.text))));
 
         if (!contents.chapters.length) {
             return '<div class="empty-state">Obsah je zatím prázdný. Klepni na Upravit a přidej kapitoly nebo je importuj.</div>';
@@ -147,13 +155,14 @@
         }
 
         return chapters.map(ch => {
-            const isOpen = q ? true : C.open.has(ch.id);
-            const items = (ch.items || []).filter(it => !q || norm(ch.title).includes(q) || norm(it.text).includes(q));
+            const isOpen = q || C.grammar ? true : C.open.has(ch.id);
+            const items = (ch.items || []).filter(it => (!q || norm(plain(ch.title)).includes(q) || norm(plain(it.text)).includes(q))
+                && (!C.grammar || isGrammar(it.text)));
             const body = items.length
                 ? `<ul class="ct-items">${items.map(it => `
                         <li class="ct-item">
                             <span class="ct-dot"></span>
-                            <span class="ct-item-text">${esc(it.text)}</span>
+                            <span class="ct-item-text">${markup(it.text)}</span>
                             ${pageBadge(it.page)}
                         </li>`).join('')}</ul>`
                 : '<div class="ct-no-items">Tato kapitola zatím nemá žádné body.</div>';
@@ -161,7 +170,7 @@
                 <div class="ct-chapter ${isOpen ? 'is-open' : ''}">
                     <button type="button" class="ct-chapter-head" data-act="toggle" data-ch="${esc(ch.id)}">
                         ${ICON_CHEVRON}
-                        <span class="ct-chapter-title">${esc(ch.title)}</span>
+                        <span class="ct-chapter-title">${markup(ch.title)}</span>
                         ${pageBadge(ch.page)}
                     </button>
                     <div class="ct-chapter-body">${body}</div>
@@ -235,7 +244,8 @@
             </div>
             ${C.edit ? '' : `
             <div class="ct-search-row">
-                <input type="search" id="ct-search" class="ct-search" placeholder="Hledat v obsahu (např. přítomný čas)" value="${esc(C.query)}" autocomplete="off">
+                <input type="search" id="ct-search" class="ct-search" placeholder="Hledat" value="${esc(C.query)}" autocomplete="off">
+                <button type="button" class="ct-expand ct-grammar ${C.grammar ? 'is-active' : ''}" data-act="grammar" aria-pressed="${!!C.grammar}">Gramatika</button>
                 ${contents.chapters.length ? `<button type="button" class="ct-expand" data-act="expand-all">${allOpen ? 'Sbalit vše' : 'Rozbalit vše'}</button>` : ''}
             </div>`}
             <div class="ct-list" id="ct-list">${C.edit ? renderEdit(contents) : renderRead(contents)}</div>`;
@@ -317,6 +327,10 @@
             case 'toggle-edit':
                 C.edit = !C.edit;
                 if (!C.edit) save();
+                render();
+                break;
+            case 'grammar':
+                C.grammar = !C.grammar;
                 render();
                 break;
             case 'toggle': {
@@ -445,7 +459,7 @@
 
     const AI_PROMPT = 'Přepiš obsah této učebnice (z fotky nebo textu) do jednoduchého textu v tomto formátu: ' +
         'každá kapitola nebo lekce je na samostatném řádku, pod ní jsou body (části gramatiky) a každý bod začíná pomlčkou. ' +
-        'Číslo strany napiš na konec řádku za svislou čáru |. Žádné další vysvětlování, jen výsledný text.\\n\\n' +
+        'Číslo strany napiš na konec řádku za svislou čáru |. Gramatiku obal hvězdičkami bez mezer, například *slovesa*. Žádné další vysvětlování, jen výsledný text.\\n\\n' +
         'Příklad:\\nLekce 1: Pozdravy | 5\\n- Přítomný čas | 6\\n- Rod podstatných jmen | 8\\nLekce 2: Rodina | 12\\n- Přivlastňovací přípony | 13';
 
     function closeImport() {

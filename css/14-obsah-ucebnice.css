@@ -580,3 +580,10 @@
 }
 
 
+
+/* gramatika v obsahu */
+.ct-search-row { gap: 6px; }
+.ct-search-row .ct-search { flex: 1; min-width: 0; }
+.ct-search-row .ct-expand { flex: none; white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+.ct-search-row .ct-grammar.is-active { background: var(--primary); color: #FFFFFF; }
+.ct-gram { font-weight: 700; color: var(--primary); }
