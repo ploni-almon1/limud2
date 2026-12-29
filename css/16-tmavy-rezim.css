@@ -337,4 +337,7 @@ html[data-theme="dark"] .creator-save-bar {
     background: linear-gradient(to top, var(--bg-app) 65%, rgba(15, 18, 32, 0));
 }
 
-
+html[data-theme="dark"] .create-sheet-panel {
+    background: #1A1E33;
+    border-color: #2D3354;
+}
