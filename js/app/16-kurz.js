@@ -1,8 +1,26 @@
+// === VÝVOJÁŘ (platí pro celou aplikaci) ===
+// Vývojář je účet, který má ve Firestore dokument admins/{UID}.
+// Nové funkce jen pro vývojáře: podmínka if (isDeveloper) a ochrana v rules.
+let isDeveloper = false;
+if (auth && db) {
+    auth.onAuthStateChanged(async user => {
+        isDeveloper = false;
+        if (user) {
+            try {
+                const doc = await db.collection('admins').doc(user.uid).get();
+                isDeveloper = doc.exists && auth.currentUser?.uid === user.uid;
+            } catch (err) {
+                console.error('Ověření vývojáře selhalo:', err);
+            }
+        }
+        document.dispatchEvent(new Event('limud:developer'));
+    });
+}
+
 // === PŘEHLED: MŮJ KURZ ===
 // Oficiální kurz zatím upravuje vývojář přímo tady.
 const OFFICIAL_COURSE = {
     id: 'hebrew',
-    adminUid: 'SEM_VLOZ_SVOJE_UID', // Firebase konzole → Authentication → Users → User UID
     hebrew: 'עברית',
     name: 'Hebrejština',
     description: 'Oficiální kurz katedry judaistiky'
@@ -85,7 +103,7 @@ const OFFICIAL_COURSE = {
     let timer = null;
     const sent = {};      // co už bylo v této relaci odesláno
 
-    const isAdmin = () => !!currentUser && currentUser.uid === OFFICIAL_COURSE.adminUid;
+    const isAdmin = () => !!currentUser && isDeveloper;
     const collection = () => db.collection('courses').doc(OFFICIAL_COURSE.id).collection('sets');
 
     function groupName(set) {
@@ -209,6 +227,12 @@ const OFFICIAL_COURSE = {
             showView('view-vytvorit');
             pending = tab;
         }
+    });
+
+    // ověření vývojáře doběhne až po přihlášení → překreslit a doposlat změny
+    document.addEventListener('limud:developer', () => {
+        if (section.classList.contains('active')) load();
+        schedulePublish();
     });
 
     const originalShowView = showView;
