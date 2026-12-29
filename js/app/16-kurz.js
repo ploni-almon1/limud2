@@ -90,11 +90,12 @@ const OFFICIAL_COURSE = {
             <button type="button" data-tab="temata">Témata</button>
         </div>
         <button type="button" class="course-add" data-act="add">+ Nová sada</button>
+        <button type="button" class="course-add" data-act="pick">+ Z mé knihovny</button>
         <div class="course-content"></div>`;
     document.getElementById('view-prehled').after(section);
     section.querySelector('h1').textContent = OFFICIAL_COURSE.name;
     const content = section.querySelector('.course-content');
-    const addBtn = section.querySelector('[data-act="add"]');
+    const addButtons = section.querySelectorAll('.course-add');
 
     let tab = 'ucebnice';
     let items = [];
@@ -121,7 +122,7 @@ const OFFICIAL_COURSE = {
             author: set.author || '',
             authorUid: currentUser.uid,
             tab: set.course,
-            group: groupName(set),
+            group: set.courseGroup || groupName(set),
             cards: (set.cards || []).map(c => ({
                 term: c.term || '', translation: c.translation || '', context: c.context || '',
                 pos: c.pos || '', binyan: c.binyan || '', gender: c.gender || ''
@@ -163,7 +164,7 @@ const OFFICIAL_COURSE = {
 
     function render(message) {
         section.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tab));
-        addBtn.hidden = !isAdmin();
+        addButtons.forEach(b => { b.hidden = !isAdmin(); });
         content.textContent = '';
         const add = (tag, className, text, parent = content) => {
             const el = document.createElement(tag);
@@ -198,10 +199,72 @@ const OFFICIAL_COURSE = {
                 }
                 delete sent[set.id];
                 const own = allSets.find(s => s.id === set.id);
-                if (own) { delete own.course; saveSets(allSets); }
+                if (own) { delete own.course; delete own.courseGroup; saveSets(allSets); }
                 load();
             });
         });
+    }
+
+    // výběr hotových sad z vlastní knihovny (celá učebnice, složka nebo jednotlivé sady)
+    function renderPicker() {
+        content.textContent = '';
+        const own = allSets.filter(s => !s.authorUid || s.authorUid === currentUser.uid);
+        const boxes = new Map(); // id sady → zaškrtávátka (sada může být v učebnici i složce)
+        const chosen = new Map(); // id sady → název skupiny v kurzu
+        const el = (tag, className, text, parent = content) => {
+            const node = document.createElement(tag);
+            node.className = className;
+            node.textContent = text;
+            parent.append(node);
+            return node;
+        };
+        const check = (text, className, disabled) => {
+            const label = el('label', className, '');
+            const input = el('input', '', '', label);
+            input.type = 'checkbox';
+            input.disabled = disabled;
+            el('span', '', text, label);
+            return input;
+        };
+        const choose = (set, group, on) => {
+            if (on) chosen.set(set.id, group); else chosen.delete(set.id);
+            boxes.get(set.id).forEach(b => { b.checked = on; });
+        };
+        const addGroup = (title, sets, group) => {
+            if (!sets.length) return;
+            const free = sets.filter(s => !s.course);
+            const all = check(title, 'course-pick course-pick-group', !free.length);
+            all.addEventListener('change', () => free.forEach(s => choose(s, group, all.checked)));
+            sets.forEach(set => {
+                const note = set.course ? ' (už je v kurzu)' : '';
+                const input = check(set.title + note, 'course-pick', !!set.course);
+                input.checked = chosen.has(set.id);
+                if (!boxes.has(set.id)) boxes.set(set.id, []);
+                boxes.get(set.id).push(input);
+                input.addEventListener('change', () => choose(set, group, input.checked));
+            });
+        };
+
+        allTextbooks.forEach(t => addGroup(`Učebnice: ${t.name}`, own.filter(s => s.textbookId === t.id), t.name));
+        allFolders.forEach(f => addGroup(`Složka: ${f.name}`, own.filter(s => (f.setIds || []).includes(s.id)), f.name));
+        addGroup('Sady bez učebnice a složky', own.filter(s => !boxes.has(s.id)), '');
+
+        if (!own.length) el('p', 'course-muted', 'V knihovně zatím nemáš žádné vlastní sady.');
+        const confirmBtn = el('button', 'course-add', 'Přidat vybrané do kurzu');
+        confirmBtn.type = 'button';
+        confirmBtn.addEventListener('click', () => {
+            if (!chosen.size) return showToast('Nejdřív něco zaškrtni.');
+            own.filter(s => chosen.has(s.id)).forEach(s => {
+                s.course = tab;
+                s.courseGroup = chosen.get(s.id);
+            });
+            saveSets(allSets); // zveřejnění proběhne automaticky
+            showToast(`Přidávám do kurzu: ${chosen.size}`);
+            render('Zveřejňuji…');
+        });
+        const cancel = el('button', 'btn-secondary btn-sm', 'Zrušit');
+        cancel.type = 'button';
+        cancel.addEventListener('click', () => render());
     }
 
     async function load() {
@@ -221,6 +284,7 @@ const OFFICIAL_COURSE = {
         if (!button) return;
         if (button.dataset.tab) { tab = button.dataset.tab; render(); }
         if (button.dataset.act === 'back') showView('view-prehled');
+        if (button.dataset.act === 'pick') renderPicker();
         if (button.dataset.act === 'add') {
             knownIds = new Set(allSets.map(s => s.id));
             startNewSetCreator();

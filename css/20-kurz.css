@@ -20,3 +20,7 @@
 .course-row { display: flex; gap: 8px; margin-bottom: 10px; }
 .course-row .course-tile { flex: 1; min-height: 72px; }
 .course-remove { width: 44px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
+.course-pick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-left: 26px; color: var(--text-main); cursor: pointer; }
+.course-pick input { width: 20px; height: 20px; flex: none; accent-color: var(--primary); }
+.course-pick-group { padding-left: 0; margin-top: 10px; font-weight: 700; }
+.course-content .course-add { margin-top: 16px; }
