@@ -23,7 +23,7 @@ const OFFICIAL_COURSE = {
     id: 'hebrew',
     hebrew: 'עברית',
     name: 'Hebrejština',
-    description: 'Oficiální kurz katedry judaistiky'
+    description: ''
 };
 
 (function () {
