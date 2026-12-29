@@ -117,6 +117,13 @@ const OFFICIAL_COURSE = {
         return { id: set[key].id, name: found?.title || found?.name || set[key].name || 'Bez názvu' };
     }
 
+    // obsah učebnice jede s každou její sadou, takže není potřeba měnit rules
+    function bookCopy(set) {
+        const book = mark(set, 'courseBook', allTextbooks);
+        const contents = book && allTextbooks.find(t => t.id === book.id)?.contents;
+        return contents ? { ...book, contents: JSON.parse(JSON.stringify(contents)) } : book;
+    }
+
     // do kurzu jde jen obsah slovíček, ne osobní pokrok a hvězdičky
     function publicCopy(set) {
         return {
@@ -125,7 +132,7 @@ const OFFICIAL_COURSE = {
             description: set.description || '',
             author: set.author || '',
             authorUid: currentUser.uid,
-            book: mark(set, 'courseBook', allTextbooks),
+            book: bookCopy(set),
             folder: mark(set, 'courseFolder', allFolders),
             single: !!set.courseSingle,
             cards: (set.cards || []).map(c => ({
@@ -248,16 +255,21 @@ const OFFICIAL_COURSE = {
         return el;
     }
 
-    function tile(name, info, onClick, parent) {
-        const button = add('button', 'course-tile', '', parent);
-        add('strong', '', name, button);
-        add('span', 'course-muted', info, button);
+    const ICONS = { book: ['textbook-icon-box', TEXTBOOK_OUTLINE_ICON], folder: ['folder-icon-box', FOLDER_OUTLINE_ICON], set: ['set-icon-box', SET_OUTLINE_ICON] };
+
+    function tile(type, name, info, onClick, parent) {
+        const button = add('button', 'course-tile course-item', '', parent);
+        const [boxClass, svg] = ICONS[type];
+        add('span', boxClass, '', button).innerHTML = svg;
+        const text = add('span', 'course-item-text', '', button);
+        add('strong', '', name, text);
+        add('span', 'course-muted', info, text);
         button.addEventListener('click', onClick);
     }
 
     function setRow(set) {
         const row = add('div', 'course-row', '');
-        tile(set.title, `Slovíček: ${set.cards.length}`, () => openExternalStudyMode(set), row);
+        tile('set', set.title, `Slovíček: ${set.cards.length}`, () => openExternalStudyMode(set), row);
         if (!isAdmin()) return;
         const remove = add('button', 'course-remove', '✕', row);
         remove.setAttribute('aria-label', 'Odebrat z kurzu');
@@ -265,6 +277,19 @@ const OFFICIAL_COURSE = {
             const own = allSets.find(s => s.id === set.id);
             await removeFromCourse([own || { id: set.id }]);
             load();
+        });
+    }
+
+    function renderContents(sets) {
+        const newest = sets.map(s => s.book?.contents).filter(c => c?.chapters?.length)
+            .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+        if (!newest) return;
+        const label = (text, page) => page ? `${text} · s. ${page}` : text;
+        const all = add('details', 'course-contents', '');
+        add('summary', '', 'Obsah učebnice', all);
+        newest.chapters.forEach(chapter => {
+            add('strong', '', label(chapter.title || '', chapter.page), all);
+            (chapter.items || []).forEach(item => add('p', '', label(item.text || '', item.page), all));
         });
     }
 
@@ -295,11 +320,12 @@ const OFFICIAL_COURSE = {
         const open = groups.get(openGroup);
         if (open) {
             title.textContent = open.name;
+            if (kind === 'book') renderContents(open.sets);
             return void open.sets.forEach(setRow);
         }
         if (!groups.size) add('p', 'course-muted', 'Zatím tu nic není.');
         [...groups].sort((a, b) => byName(a[1].name, b[1].name)).forEach(([id, g]) => {
-            tile(g.name, `Sad: ${g.sets.length}`, () => { openGroup = id; render(); }, add('div', 'course-row', ''));
+            tile(kind, g.name, `Sad: ${g.sets.length}`, () => { openGroup = id; render(); }, add('div', 'course-row', ''));
         });
     }
 

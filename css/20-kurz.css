@@ -22,3 +22,10 @@
 .course-row .course-tile { flex: 1; min-height: 72px; }
 .course-remove { width: 44px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
 .course-tabs[hidden] { display: none; }
+.course-row .course-item { flex-direction: row; justify-content: flex-start; align-items: center; gap: 14px; }
+.course-item > [class$="icon-box"] { flex: none; }
+.course-item-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.course-contents { margin-bottom: 12px; padding: 4px 16px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 22px; }
+.course-contents summary { min-height: 44px; line-height: 44px; font-weight: 700; cursor: pointer; }
+.course-contents strong { display: block; margin: 10px 0 4px; }
+.course-contents p { margin: 0 0 6px; padding-left: 12px; color: var(--text-muted); }
