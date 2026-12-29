@@ -1,0 +1,14 @@
+/* === PŘEHLED: MŮJ KURZ === */
+.course-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.course-tile {
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px;
+    min-width: 0; min-height: 92px; padding: 14px 16px; text-align: left; cursor: pointer;
+    font-family: inherit; color: var(--text-main); background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 22px; box-shadow: var(--shadow-card);
+}
+.course-tile strong { font-size: 18px; }
+.course-main { grid-row: span 2; background: linear-gradient(145deg, var(--bg-card) 35%, var(--primary-soft)); }
+.course-main strong { font-size: 22px; max-width: 100%; overflow-wrap: anywhere; }
+.course-hebrew { font-size: 16px; }
+.course-muted { font-size: 13px; color: var(--text-muted); }
+.course-link { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--primary); }
