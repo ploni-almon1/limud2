@@ -1,0 +1,66 @@
+:root {
+    --bg-auth: #F4F6FA;
+    --bg-input: #F9FAFB;
+    --bg-hover: #E9EEF7;
+    --text-soft: #374151;
+    --text-faint: #9CA3AF;
+    color-scheme: light;
+    --bg-app: #EEF2F9;
+    --bg-card: #FFFFFF;
+    --bg-subtle: #F4F7FC;
+    --text-main: #181C32;
+    --text-muted: #6E768A;
+    --primary: #3A24DC;
+    --primary-hover: #2E1BB8;
+    --primary-soft: rgba(58, 36, 220, 0.1);
+    --star-active: #F5A623;
+    --danger: #DC2626;
+    --border: #E2E8F0;
+    --shadow-card: 0 4px 16px rgba(24, 28, 50, 0.05);
+    --shadow-nav: 0 -6px 24px rgba(24, 28, 50, 0.08);
+    --radius-card: 20px;
+    --radius-pill: 999px;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    line-height: 1.5;
+    min-height: 100vh;
+    padding-bottom: 96px;
+}
+
+/* Jednotná velikost (19px) a tloušťka tahů všech obrysových ikon v aplikaci */
+.icon {
+    width: 19px;
+    height: 19px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+.icon-lg {
+    width: 36px;
+    height: 36px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.hidden {
+    display: none !important;
+}
+

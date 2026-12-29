@@ -1,0 +1,614 @@
+/* === DETAIL SADY / SLOŽKY / UČEBNICE === */
+.set-detail-header {
+    position: relative;
+    display: block;
+    margin-bottom: 18px;
+}
+
+.set-detail-left {
+    min-width: 0;
+    width: 100%;
+}
+
+/* ⋮ je v řádku se „Zpět“ a nezabírá místo názvu */
+.set-detail-header > .dropdown {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 5;
+}
+
+.detail-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    min-height: 40px;
+    margin-bottom: 4px;
+}
+
+.detail-back-link:hover {
+    color: var(--primary);
+}
+
+.set-detail-title {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    margin-bottom: 6px;
+    word-break: break-word;
+}
+
+.set-detail-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+}
+
+.study-meta-row {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    vertical-align: middle;
+}
+
+.study-meta-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    color: inherit;
+}
+
+.study-meta-author-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.study-meta-author-btn .study-meta-author-name {
+    color: var(--primary);
+}
+
+.study-meta-author-btn:hover .study-meta-author-name,
+.study-meta-author-btn:focus-visible .study-meta-author-name {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+.study-meta-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--primary);
+    color: #fff;
+    border: 1.5px solid var(--primary);
+    flex-shrink: 0;
+}
+
+.study-meta-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.study-meta-part {
+    display: inline-flex;
+    align-items: center;
+}
+
+.detail-dots-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-card);
+    color: var(--text-main);
+    box-shadow: var(--shadow-card);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.detail-dots-btn:hover {
+    background: var(--bg-subtle);
+}
+
+.external-set-banner {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+    box-shadow: var(--shadow-card);
+}
+
+.edit-mode-bar {
+    background: var(--bg-card);
+    border: 1.5px solid var(--primary);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: var(--shadow-card);
+}
+
+.edit-mode-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.edit-title-input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main);
+    outline: none;
+}
+
+.edit-title-input:focus {
+    border-color: var(--primary);
+    background: var(--bg-card);
+}
+
+/* Panel nástrojů v učení */
+.study-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.filter-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 8px 14px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+}
+
+.filter-pill.active {
+    background: var(--primary);
+    color: #FFFFFF;
+}
+
+.toolbar-selects {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dropdown {
+    position: relative;
+}
+
+.toolbar-dropdown-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-card);
+    color: var(--text-main);
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: var(--shadow-card);
+}
+
+.chevron-icon {
+    color: var(--text-muted);
+}
+
+.dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    min-width: 215px;
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 12px 28px rgba(24, 28, 50, 0.14);
+    z-index: 40;
+}
+
+.dropdown-menu.hidden {
+    display: none;
+}
+
+.dropdown-item {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    color: var(--text-main);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.dropdown-item .icon {
+    color: var(--text-muted);
+}
+
+.dropdown-item:hover {
+    background: var(--bg-subtle);
+}
+
+.dropdown-item.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
+    border-radius: 10px;
+}
+
+.dropdown-item.active .icon {
+    color: var(--primary);
+}
+
+.dropdown-item.danger {
+    color: var(--danger);
+}
+
+.dropdown-item.danger .icon {
+    color: var(--danger);
+}
+
+/* Režim SEZNAM */
+.study-word-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.word-list-card {
+    background: var(--bg-card);
+    border-radius: 18px;
+    padding: 15px 16px;
+    box-shadow: var(--shadow-card);
+}
+
+.word-list-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.word-list-top.rtl-top-row {
+    flex-direction: row-reverse;
+}
+
+.word-list-term {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.word-list-term.rtl-text.rtl-term-right {
+    font-size: 22px;
+    text-align: right;
+    width: 100%;
+}
+
+.word-list-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.word-list-translation {
+    font-size: 17px;
+    line-height: 1.4;
+    color: var(--text-muted);
+    text-align: left;
+}
+
+.word-list-translation.rtl-translation-left {
+    text-align: left;
+    color: var(--text-main);
+    font-weight: 500;
+}
+
+.leitner-badge-inline {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border-radius: 999px;
+    padding: 1px 7px;
+    margin-right: 7px;
+    vertical-align: middle;
+}
+
+.source-link-tag {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border: none;
+    border-radius: 999px;
+    padding: 2px 9px;
+    cursor: pointer;
+}
+
+.is-masked {
+    background: var(--bg-subtle);
+    color: transparent !important;
+    border-radius: 8px;
+    padding: 2px 8px;
+    user-select: none;
+    cursor: pointer;
+    position: relative;
+}
+
+.is-masked::after {
+    content: "Kliknutím zobrazíš";
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.is-masked.is-revealed {
+    background: transparent;
+    color: var(--text-main) !important;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.is-masked.is-revealed::after {
+    display: none;
+}
+
+.inline-edit-input {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 15px;
+    color: var(--text-main);
+    margin-bottom: 8px;
+    outline: none;
+}
+
+.inline-edit-input:focus {
+    border-color: var(--primary);
+    background: var(--bg-card);
+}
+
+.word-edit-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+/* Hvězdička */
+.star-btn {
+    background: transparent;
+    border: none;
+    color: #CBD5E1;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.star-btn:hover {
+    background: var(--bg-subtle);
+}
+
+.star-btn.is-starred {
+    color: var(--star-active);
+}
+
+.star-btn.is-starred svg {
+    fill: var(--star-active);
+}
+
+/* Režim KARTIČKY */
+.flashcard-scene {
+    perspective: 1000px;
+    height: 300px;
+    margin-bottom: 16px;
+}
+
+.flashcard {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    cursor: pointer;
+}
+
+.flashcard.is-flipped {
+    transform: rotateY(180deg);
+}
+
+.flashcard-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    background: var(--bg-card);
+    border-radius: 24px;
+    box-shadow: var(--shadow-card);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.flashcard-back {
+    transform: rotateY(180deg);
+}
+
+.leitner-badge {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.card-star-pos {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+}
+
+.card-term {
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.card-term.rtl-text {
+    font-size: 40px;
+}
+
+.card-translation {
+    font-size: 26px;
+    line-height: 1.35;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 10px;
+}
+
+.card-context {
+    font-size: 15px;
+    color: var(--text-muted);
+}
+
+.card-context.rtl-text {
+    font-size: 20px;
+}
+
+.card-hint {
+    position: absolute;
+    bottom: 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Tlačítka Leitnerova systému */
+.leitner-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.leitner-btn {
+    border: none;
+    border-radius: 16px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.leitner-btn:active {
+    transform: scale(0.98);
+}
+
+.leitner-btn-hard {
+    background: #FEE2E2;
+    color: #B91C1C;
+}
+
+.leitner-btn-easy {
+    background: #DCFCE7;
+    color: #15803D;
+}
+
+.study-controls {
+    display: flex;
+    gap: 12px;
+}
+
+.control-btn {
+    flex: 1;
+}
+
+.centered {
+    text-align: center;
+}
+

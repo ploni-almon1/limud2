@@ -1,0 +1,361 @@
+/* === MODÁLNÍ OKNA === */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 28, 50, 0.28);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 260;
+}
+
+.modal-card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--bg-card);
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: 0 16px 40px rgba(24, 28, 50, 0.2);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.modal-header h3 {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.close-btn {
+    background: var(--bg-subtle);
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-main);
+}
+
+.quick-folder-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.quick-folder-row input {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-size: 14px;
+    outline: none;
+}
+
+.modal-choice-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    margin-bottom: 14px;
+}
+
+.modal-choice-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--bg-subtle);
+    font-size: 14.5px;
+    cursor: pointer;
+}
+
+.modal-choice-item input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+}
+
+/* Moderní zaoblené rozklikávací okno „Zařadit sadu“ */
+.modern-assign-card {
+    border-radius: 20px;
+}
+
+.modern-assign-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.modern-picker-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.modern-picker-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-input);
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.modern-picker-trigger:hover,
+.modern-picker-trigger[aria-expanded="true"] {
+    border-color: var(--primary);
+    background: var(--bg-hover);
+}
+
+.modern-picker-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.modern-picker-panel {
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: var(--bg-card);
+    padding: 6px;
+}
+
+.modern-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.modern-picker-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.modern-picker-item:hover {
+    background: var(--bg-hover);
+}
+
+.modern-picker-item.is-create {
+    color: var(--primary);
+    font-weight: 600;
+    background: rgba(58, 36, 220, 0.06);
+}
+
+.modern-picker-item.is-selected {
+    background: rgba(58, 36, 220, 0.12);
+    color: var(--primary);
+    font-weight: 600;
+}
+
+/* Profil a hledání uživatelů */
+.profile-modal-card {
+    max-height: 88vh;
+    overflow-y: auto;
+}
+
+.profile-user-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--bg-subtle);
+    padding: 14px;
+    border-radius: 18px;
+    margin-bottom: 16px;
+}
+
+.profile-avatar-lg {
+    width: 52px;
+    height: 52px;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 20px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.profile-user-name {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.profile-user-email {
+    font-size: 13px;
+    color: var(--text-muted);
+    word-break: break-all;
+}
+
+.profile-sync-badge {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+.user-search-section {
+    margin-bottom: 16px;
+}
+
+.users-search-results {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.user-result-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--bg-subtle);
+    cursor: pointer;
+}
+
+.user-result-item:hover {
+    background: var(--bg-hover);
+}
+
+.user-result-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.user-result-avatar {
+    width: 34px;
+    height: 34px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.user-result-name {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.user-result-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.profile-actions-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Úprava profilu */
+.edit-profile-field {
+    margin-bottom: 14px;
+}
+
+.edit-profile-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-soft);
+    margin-bottom: 6px;
+}
+
+.edit-profile-input {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid #D1D5DB;
+    background: var(--bg-card);
+    font-size: 15px;
+    color: var(--text-main);
+    outline: none;
+}
+
+.edit-profile-input:focus {
+    border-color: var(--primary);
+}
+
+/* Výběr štítků v úpravě profilu (Student / Učitel / Developer) */
+.profile-badges-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.profile-badge-option {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+}
+
+.profile-badge-option input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.profile-badge-option span {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    transition: all 0.15s ease;
+}
+
+.profile-badge-option input:checked + span {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+

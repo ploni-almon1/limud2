@@ -1,0 +1,145 @@
+/* ============================================================
+   VĚTA V KONTEXTU (nepovinná, u karty jen malá ikonka)
+   ============================================================ */
+.manual-slot-context {
+    margin-top: 10px;
+}
+
+.manual-slot-context label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.manual-slot-context .optional-hint {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 500;
+}
+
+.slot-context {
+    width: 100%;
+    resize: vertical;
+    font-family: inherit;
+}
+
+.ctx-add-btn {
+    border: none;
+    background: none;
+    padding: 4px 0;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary);
+    cursor: pointer;
+}
+
+.word-list-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.ctx-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.ctx-btn:hover,
+.ctx-btn.is-open {
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+.word-list-context {
+    margin-top: 10px;
+    padding: 10px 14px;
+    border-left: 3px solid var(--primary);
+    border-radius: 0 12px 12px 0;
+    background: var(--bg-subtle);
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--text-main);
+    overflow-wrap: anywhere;
+}
+
+.inline-edit-context {
+    width: 100%;
+}
+
+
+/* ============================================================
+   SKÓRE ZA TESTY
+   ============================================================ */
+.test-score-card {
+    margin-top: 22px;
+    padding: 18px 20px;
+    border-radius: 22px;
+    background: linear-gradient(135deg, var(--primary) 0%, #6a58ff 100%);
+    color: #FFFFFF;
+    box-shadow: 0 10px 24px rgba(58, 36, 220, 0.25);
+}
+
+.test-score-card.is-muted {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-card);
+}
+
+.test-score-main {
+    font-size: 38px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.test-score-main span {
+    font-size: 20px;
+    font-weight: 700;
+    opacity: 0.9;
+}
+
+.test-score-sub {
+    margin-top: 4px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.test-score-note {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    opacity: 0.85;
+}
+
+#view-public-user .pub-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    background: #FEF3C7;
+    color: #92400E;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#view-public-user .pub-score .icon {
+    width: 16px;
+    height: 16px;
+}
+
+

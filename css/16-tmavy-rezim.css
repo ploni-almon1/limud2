@@ -1,0 +1,340 @@
+/* ============================================================
+   TMAVÝ REŽIM (html[data-theme="dark"])
+   Automaticky podle systému, ručně v Profilu → Vzhled aplikace.
+   ============================================================ */
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg-app: #0F1220;
+    --bg-card: #1A1E33;
+    --bg-subtle: #232844;
+    --text-main: #ECEFF8;
+    --text-muted: #9AA3BC;
+    --primary: #6C5CFF;
+    --primary-hover: #8478FF;
+    --primary-soft: rgba(108, 92, 255, 0.22);
+    --border: #2D3354;
+    --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.35);
+    --bg-auth: #0B0E1A;
+    --bg-input: #232844;
+    --bg-hover: #2A3050;
+    --text-soft: #C4CAD8;
+    --text-faint: #7B8499;
+}
+
+html[data-theme="dark"] .toast {
+    background: #2A3050;
+    color: #ECEFF8;
+}
+
+html[data-theme="dark"] .pub-btn-follow,
+html[data-theme="dark"] .pub-btn-requests {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme="dark"] .pos-tag {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #C4CAD8;
+}
+
+html[data-theme="dark"] .test-switch {
+    border-color: #7B8499;
+}
+
+html[data-theme="dark"] .test-switch .test-switch-knob {
+    background: #7B8499;
+}
+
+html[data-theme="dark"] .test-switch.is-on {
+    border-color: var(--primary);
+}
+
+html[data-theme="dark"] .test-switch.is-on .test-switch-knob {
+    background: #FFFFFF;
+}
+
+html[data-theme="dark"] .contents-icon-box {
+    background: #FDE68A;
+    color: #92400E;
+}
+
+html[data-theme="dark"] .ct-action.is-primary {
+    color: #3B2A00;
+}
+
+html[data-theme="dark"] .test-score-card.is-muted {
+    color: var(--text-muted);
+}
+
+html[data-theme="dark"] .fc-star {
+    color: #9AA3BC;
+}
+
+html[data-theme="dark"] .fc-star.is-starred {
+    color: var(--star-active);
+}
+
+/* — automaticky vygenerované tmavé varianty barevných štítků a stavů — */
+html[data-theme="dark"] .auth-error {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .textbook-icon-box {
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .set-tag-pill.is-textbook {
+    background-color: #12372A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .set-tag-pill.is-folder {
+    background-color: #3D2A14;
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .leitner-btn-hard {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .leitner-btn-easy {
+    background: #12372A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] #view-public-user .pub-badge-student {
+    background: #14284D;
+    color: #93C5FD;
+}
+
+html[data-theme="dark"] #view-public-user .pub-badge-teacher {
+    background: #12372A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] #view-public-user .pub-badge-developer {
+    background: #2E1A4D;
+    color: #D8B4FE;
+}
+
+html[data-theme="dark"] .edit-delete-profile-btn {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .edit-delete-profile-btn:hover {
+    background: #5B2128;
+}
+
+html[data-theme="dark"] .test-warning {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .test-option.is-correct,
+html[data-theme="dark"] .test-tf-btn.is-correct {
+    background: #12372A;
+    border-color: #1F7A5A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .test-option.is-wrong,
+html[data-theme="dark"] .test-tf-btn.is-wrong {
+    background: #3D1A1F;
+    border-color: #9B2C35;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .test-feedback.is-ok {
+    background: #12372A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .test-feedback.is-bad {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .test-stat.is-ok {
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .test-stat.is-bad {
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .test-answer-body .is-ok,
+html[data-theme="dark"] .test-answer-body.is-ok {
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .test-answer-body .is-bad {
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .fc-count.is-dont {
+    background: #3D2A14;
+    border-color: #9A5B25;
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .fc-count.is-know {
+    background: #12372A;
+    border-color: #1F7A5A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .fc-answer.is-dont {
+    background: #3D2A14;
+    border-color: #9A5B25;
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .fc-answer.is-know {
+    background: #12372A;
+    border-color: #1F7A5A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .fc-grade.is-again:hover {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .fc-grade.is-hard:hover {
+    background: #3D2A14;
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .fc-grade.is-good:hover {
+    background: #14284D;
+    color: #93C5FD;
+}
+
+html[data-theme="dark"] .fc-grade.is-easy:hover {
+    background: #12372A;
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .fc-sum.is-dont b,
+html[data-theme="dark"] .fc-sum.is-again b {
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .fc-sum.is-know b,
+html[data-theme="dark"] .fc-sum.is-good b {
+    color: #6EE7B7;
+}
+
+html[data-theme="dark"] .fc-sum.is-hard b {
+    color: #FDBA74;
+}
+
+html[data-theme="dark"] .set-card.contents-card {
+    border: 1.5px solid #6B5A1E;
+}
+
+html[data-theme="dark"] .contents-card .set-card-meta {
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-expand {
+    background: #3A3013;
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-chevron {
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-page {
+    background: #3A3013;
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-tool.is-danger:hover:not(:disabled) {
+    background: #3D1A1F;
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .ct-add-item {
+    border: 1.5px dashed #8A6D12;
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-action.is-danger {
+    color: #FCA5A5;
+}
+
+html[data-theme="dark"] .ct-example {
+    background: #3A3013;
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] .ct-link {
+    color: #FCD34D;
+}
+
+html[data-theme="dark"] #view-public-user .pub-score {
+    background: #3A3013;
+    color: #FCD34D;
+}
+
+/* — přepínač vzhledu v profilu — */
+.theme-section {
+    margin: 4px 0 16px;
+}
+
+.theme-section .field-sublabel {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.theme-seg {
+    display: flex;
+    gap: 6px;
+    padding: 5px;
+    background: var(--bg-subtle);
+    border-radius: var(--radius-pill);
+}
+
+.theme-seg button {
+    flex: 1;
+    height: 40px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.theme-seg button.is-active {
+    background: var(--primary);
+    color: #FFFFFF;
+}
+
+
+/* — doladění tmavého režimu — */
+html[data-theme="dark"] .auth-welcome-screen {
+    background: linear-gradient(180deg, #1D1A4A 0%, #11142A 50%, #0B0E1A 100%);
+}
+
+html[data-theme="dark"] .set-card.contents-card {
+    background: var(--bg-card);
+    border: none;
+}
+
+html[data-theme="dark"] .set-card.contents-card .set-card-meta {
+    color: var(--text-muted);
+}
+
+html[data-theme="dark"] .creator-save-bar {
+    background: linear-gradient(to top, var(--bg-app) 65%, rgba(15, 18, 32, 0));
+}
+
+

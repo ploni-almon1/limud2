@@ -1,0 +1,315 @@
+/* === VEŘEJNÝ PROFIL UŽIVATELE (#view-public-user) === */
+#view-public-user .pub-profile-card {
+    position: relative;
+    padding: 0 2px 4px;
+    margin-bottom: 18px;
+}
+
+#view-public-user .pub-top-row {
+    display: flex;
+    justify-content: flex-end;
+    min-height: 36px;
+    margin-bottom: 6px;
+}
+
+#view-public-user .pub-btn-close {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-card);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-card);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+#view-public-user .pub-btn-close:hover {
+    color: var(--text-main);
+}
+
+#view-public-user .pub-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+#view-public-user .pub-avatar {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 32px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 3px solid var(--primary);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+#view-public-user .pub-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #FFFFFF;
+}
+
+#view-public-user .pub-info-col {
+    min-width: 0;
+    flex: 1;
+}
+
+#view-public-user .pub-name {
+    text-align: left;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text-main);
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#view-public-user .pub-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+#view-public-user .pub-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 14px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+#view-public-user .pub-badge-student {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+#view-public-user .pub-badge-teacher {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+#view-public-user .pub-badge-developer {
+    background: #f3e8ff;
+    color: #7e22ce;
+}
+
+#view-public-user .pub-actions-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+#view-public-user .pub-btn-follow,
+#view-public-user .pub-btn-requests {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    padding: 8px 18px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    background: rgba(255, 255, 255, 0.75);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-card);
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#view-public-user .pub-btn-follow:hover,
+#view-public-user .pub-btn-requests:hover {
+    background: var(--bg-card);
+    color: var(--text-main);
+}
+
+#view-public-user .pub-btn-follow.is-following {
+    background: var(--primary-soft);
+    border-color: transparent;
+    color: var(--primary);
+}
+
+#view-public-user .pub-stats {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+#view-public-user .pub-stat {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 15px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+#view-public-user .pub-stat strong {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+#view-public-user .pub-stat-btn {
+    background: none;
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 6px 10px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+#view-public-user .pub-stat-btn:hover {
+    background: var(--primary-soft);
+}
+
+#view-public-user .pub-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    background: var(--bg-card);
+    padding: 6px;
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-card);
+    margin-bottom: 16px;
+}
+
+#view-public-user .pub-tab {
+    border: none;
+    background: transparent;
+    padding: 12px 8px;
+    border-radius: var(--radius-pill);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+#view-public-user .pub-tab.active {
+    background: var(--primary);
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(58, 36, 220, 0.22);
+}
+
+#view-public-user #pub-tab-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Jméno autora jako odkaz na jeho veřejný profil (karty sad apod.) */
+.author-link {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--primary);
+    cursor: pointer;
+    text-align: left;
+}
+
+.author-link:hover,
+.author-link:focus-visible {
+    text-decoration: underline;
+}
+
+/* Modální okno seznamů sledování / žádostí */
+#follow-list-modal .modal-card {
+    max-width: 460px;
+    max-height: 82vh;
+    display: flex;
+    flex-direction: column;
+}
+
+#follow-list-modal-body {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 2px;
+}
+
+.follow-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--bg-subtle);
+}
+
+.follow-row-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+    text-align: left;
+    min-width: 0;
+    flex: 1;
+}
+
+.follow-row-user:hover {
+    color: var(--primary);
+}
+
+.follow-row-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1.5px solid var(--primary);
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.follow-row-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.follow-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+

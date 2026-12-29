@@ -1,0 +1,129 @@
+/* ============================================================
+   MODERNÍ ROZBALOVACÍ VÝBĚR (učebnice / složka při vytváření sady)
+   ============================================================ */
+.cselect {
+    position: relative;
+    width: 100%;
+}
+
+.cselect-native {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.cselect-trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-main);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cselect-trigger:hover:not(:disabled),
+.cselect.is-open .cselect-trigger {
+    border-color: var(--primary);
+}
+
+.cselect.is-open .cselect-trigger {
+    box-shadow: 0 0 0 4px var(--primary-soft);
+}
+
+.cselect-trigger:disabled {
+    color: var(--text-muted);
+    background: var(--bg-subtle);
+    cursor: not-allowed;
+}
+
+.cselect-trigger .icon {
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+
+.cselect.is-open .cselect-trigger .icon {
+    transform: rotate(180deg);
+    color: var(--primary);
+}
+
+.cselect-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cselect-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 8px);
+    z-index: 60;
+    max-height: 264px;
+    overflow-y: auto;
+    padding: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 18px 44px rgba(24, 28, 50, 0.18);
+}
+
+.cselect.is-up .cselect-menu {
+    top: auto;
+    bottom: calc(100% + 8px);
+}
+
+.cselect-menu.hidden {
+    display: none;
+}
+
+.cselect-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-main);
+    text-align: left;
+    cursor: pointer;
+}
+
+.cselect-item:hover {
+    background: var(--bg-subtle);
+}
+
+.cselect-item.is-selected {
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+.cselect-check {
+    display: none;
+    color: var(--primary);
+    flex-shrink: 0;
+}
+
+.cselect-item.is-selected .cselect-check {
+    display: block;
+}
+

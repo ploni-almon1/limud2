@@ -1,0 +1,325 @@
+/* === HLAVNÍ OBSAH === */
+.app-content {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 24px 18px 28px;
+}
+
+.view {
+    display: none;
+}
+
+.view.active {
+    display: block;
+}
+
+/* Horní lišta na Přehledu */
+.top-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.search-box {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-card);
+    border-radius: var(--radius-pill);
+    padding: 12px 18px;
+    box-shadow: var(--shadow-card);
+    border: 1px solid transparent;
+}
+
+.search-box:focus-within {
+    border-color: var(--primary);
+}
+
+.search-box .icon {
+    color: var(--text-muted);
+}
+
+.search-box input {
+    border: none;
+    background: transparent;
+    width: 100%;
+    font-size: 15px;
+    color: var(--text-main);
+    outline: none;
+}
+
+.search-box input::placeholder {
+    color: var(--text-muted);
+}
+
+.profile-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    flex-shrink: 0;
+    overflow: hidden;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-btn.is-logged-in,
+.profile-avatar-lg,
+.user-result-avatar {
+    border-radius: 50%;
+    border: 1.5px solid var(--primary);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.profile-btn.is-logged-in {
+    background: var(--primary);
+    color: #FFFFFF;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.profile-btn img,
+.profile-avatar-lg img,
+.user-result-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Nadpisy */
+.page-title {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: 15px;
+    margin-bottom: 20px;
+}
+
+/* Seznam sad, složek a učebnic */
+.set-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.set-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-card);
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.set-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(24, 28, 50, 0.08);
+}
+
+.set-card-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    flex: 1;
+}
+
+.set-icon-box,
+.folder-icon-box,
+.textbook-icon-box {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.set-icon-box {
+    background: var(--primary-soft);
+    color: var(--primary);
+}
+
+.folder-icon-box {
+    background: rgba(245, 166, 35, 0.14);
+    color: #D98200;
+}
+
+.textbook-icon-box {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+.set-card-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.set-card-info h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.set-card-meta {
+    font-size: 13px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.set-tag-pill {
+    background: var(--bg-subtle);
+    color: var(--text-main);
+    font-size: 11.5px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+}
+
+.set-tag-pill.is-textbook {
+    color: #166534;
+    background-color: #dcfce7;
+    border: 1px solid #bbf7d0;
+}
+
+.set-tag-pill.is-folder {
+    color: #9a3412;
+    background-color: #ffedd5;
+    border: 1px solid #fed7aa;
+}
+
+.icon-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.icon-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text-main);
+}
+
+.icon-btn.delete-btn:hover {
+    background: rgba(220, 38, 38, 0.08);
+    color: var(--danger);
+}
+
+.empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 36px 16px;
+    font-size: 15px;
+}
+
+/* === KULATÝ PŘEPÍNAČ (MODE SWITCHER) === */
+.mode-switcher {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    background: var(--bg-card);
+    padding: 5px;
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-card);
+    margin-bottom: 18px;
+}
+
+.mode-switcher.sub-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    margin-bottom: 18px;
+}
+
+.mode-switcher.sub-tabs .sub-tab {
+    background: var(--bg-card);
+    color: var(--text-main);
+    border-radius: var(--radius-pill);
+    padding: 12px 10px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: var(--shadow-card);
+    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.mode-switcher.sub-tabs .sub-tab:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(24, 28, 50, 0.08);
+}
+
+.mode-switcher.sub-tabs .sub-tab.active {
+    background: var(--primary);
+    color: #FFFFFF;
+    box-shadow: 0 8px 20px rgba(58, 36, 220, 0.25);
+}
+
+.mode-btn {
+    border: none;
+    background: transparent;
+    padding: 10px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mode-btn.active {
+    background: var(--primary);
+    color: #FFFFFF;
+}
+
+.mode-switcher .mode-btn.active,
+.creator-mode-switch .creator-mode-tab.active,
+.sub-tabs .sub-tab.active {
+    background-color: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+}
+
+.mode-switcher .mode-btn.active svg,
+.creator-mode-switch .creator-mode-tab.active svg,
+.sub-tabs .sub-tab.active svg {
+    color: #ffffff;
+    stroke: #ffffff;
+}
+
