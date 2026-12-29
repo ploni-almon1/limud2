@@ -15,12 +15,7 @@
 .course-tabs { display: flex; gap: 6px; padding: 5px; margin-bottom: 14px; background: var(--bg-subtle); border-radius: 99px; }
 .course-tabs button { flex: 1; min-height: 40px; border: 0; border-radius: 99px; background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
 .course-tabs button.is-active { background: var(--primary); color: #FFFFFF; }
-.course-add { width: 100%; min-height: 44px; margin-bottom: 14px; border: 1.5px dashed var(--primary); border-radius: 22px; background: transparent; font-family: inherit; font-weight: 600; color: var(--primary); cursor: pointer; }
-.course-add[hidden] { display: none; }
 .course-row { display: flex; gap: 8px; margin-bottom: 10px; }
 .course-row .course-tile { flex: 1; min-height: 72px; }
 .course-remove { width: 44px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
-.course-pick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-left: 26px; color: var(--text-main); cursor: pointer; }
-.course-pick input { width: 20px; height: 20px; flex: none; accent-color: var(--primary); }
-.course-pick-group { padding-left: 0; margin-top: 10px; font-weight: 700; }
-.course-content .course-add { margin-top: 16px; }
+.course-tabs[hidden] { display: none; }
