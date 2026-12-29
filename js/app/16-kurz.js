@@ -113,7 +113,8 @@ const OFFICIAL_COURSE = {
     function mark(set, key, list) {
         if (!set[key]) return null;
         const found = list.find(x => x.id === set[key].id);
-        return { id: set[key].id, name: found ? found.name : set[key].name };
+        // učebnice má název v title, složka v name
+        return { id: set[key].id, name: found?.title || found?.name || set[key].name || 'Bez názvu' };
     }
 
     // do kurzu jde jen obsah slovíček, ne osobní pokrok a hvězdičky
@@ -126,6 +127,7 @@ const OFFICIAL_COURSE = {
             authorUid: currentUser.uid,
             book: mark(set, 'courseBook', allTextbooks),
             folder: mark(set, 'courseFolder', allFolders),
+            single: !!set.courseSingle,
             cards: (set.cards || []).map(c => ({
                 term: c.term || '', translation: c.translation || '', context: c.context || '',
                 pos: c.pos || '', binyan: c.binyan || '', gender: c.gender || ''
@@ -175,7 +177,7 @@ const OFFICIAL_COURSE = {
         if (!sets.length) return showToast('Není tu žádná tvoje sada.');
         sets.forEach(set => {
             set.course = true;
-            if (key) set[key] = { id: group.id, name: group.name };
+            if (key) set[key] = { id: group.id, name: group.title || group.name };
             else set.courseSingle = true;
         });
         saveSets(allSets); // zveřejnění proběhne automaticky
@@ -215,9 +217,9 @@ const OFFICIAL_COURSE = {
         document.getElementById(buttonId).addEventListener('click', () => {
             const target = getTarget();
             const marked = target ? target.sets.filter(s => target.key ? s[target.key]?.id === target.group.id : s.course) : [];
-            add.hidden = !isAdmin() || !target || (!target.key && marked.length > 0);
+            add.hidden = !isAdmin() || !target || (!target.key && !!target.sets[0].courseSingle);
             remove.hidden = !isAdmin() || !marked.length;
-            add.textContent = marked.length ? 'Aktualizovat v kurzu' : 'Přidat do kurzu';
+            add.textContent = target?.key && marked.length ? 'Aktualizovat v kurzu' : 'Přidat do kurzu';
             remove.textContent = 'Odebrat z kurzu';
             add.onclick = () => { menu.classList.add('hidden'); addToCourse(target.sets, target.key, target.group); };
             remove.onclick = () => { menu.classList.add('hidden'); removeFromCourse(marked, target.key); };
@@ -233,7 +235,7 @@ const OFFICIAL_COURSE = {
     });
     setupMenu('btn-folder-menu', 'menu-folder-detail', () => currentFolder && {
         key: 'courseFolder', group: currentFolder,
-        sets: allSets.filter(s => (currentFolder.setIds || []).includes(s.id) && isOwn(s))
+        sets: allSets.filter(s => (s.folderIds || []).includes(currentFolder.id) && isOwn(s))
     });
 
     // ───────── zobrazení kurzu ─────────
@@ -278,8 +280,10 @@ const OFFICIAL_COURSE = {
         const byName = (a, b) => a.localeCompare(b, 'cs', { numeric: true });
         const sorted = [...items].sort((a, b) => byName(a.title, b.title));
         if (kind === 'set') {
-            if (!sorted.length) add('p', 'course-muted', 'Zatím tu nic není.');
-            return void sorted.forEach(setRow);
+            // jen samostatně přidané sady; ostatní jsou uvnitř učebnic a složek
+            const singles = sorted.filter(s => s.single || (!s.book && !s.folder));
+            if (!singles.length) add('p', 'course-muted', 'Zatím tu nic není.');
+            return void singles.forEach(setRow);
         }
         const groups = new Map();
         sorted.forEach(set => {
