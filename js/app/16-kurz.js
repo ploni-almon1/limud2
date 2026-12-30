@@ -83,8 +83,21 @@ const OFFICIAL_COURSE = {
     section.id = 'view-kurz';
     section.className = 'view';
     section.innerHTML = `
-        <button type="button" class="btn-secondary btn-sm" data-back>← Zpět</button>
-        <h1 class="page-title"></h1>
+        <div class="set-detail-header">
+            <div class="set-detail-left">
+                <button type="button" class="detail-back-link" data-back>
+                    <svg class="icon" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg><span></span>
+                </button>
+                <h1 class="set-detail-title"></h1>
+                <p class="set-detail-meta" style="margin-bottom: 0;"></p>
+            </div>
+            <div class="dropdown">
+                <button type="button" class="detail-dots-btn" data-dots aria-label="Možnosti">
+                    <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+                </button>
+                <div class="dropdown-menu hidden"></div>
+            </div>
+        </div>
         <div class="course-tabs">
             <button type="button" data-tab="lekce">Učebnice a lekce</button>
             <button type="button" data-tab="temata">Témata</button>
@@ -98,6 +111,12 @@ const OFFICIAL_COURSE = {
     document.getElementById('view-prehled').after(section);
     const content = section.querySelector('.course-content');
     const title = section.querySelector('h1');
+    const meta = section.querySelector('.set-detail-meta');
+    const backLabel = section.querySelector('[data-back] span');
+    const dots = section.querySelector('[data-dots]');
+    const menu = section.querySelector('.dropdown-menu');
+    dots.addEventListener('click', e => { e.stopPropagation(); menu.classList.toggle('hidden'); });
+    document.addEventListener('click', () => menu.classList.add('hidden'));
 
     let tab = 'lekce';
     let kind = 'book';
@@ -294,17 +313,38 @@ const OFFICIAL_COURSE = {
         button.addEventListener('click', onClick);
     }
 
+    // stejná karta jako v knihovně
+    function card(type, name, info, onClick) {
+        const [boxClass, svg] = ICONS[type];
+        const el = add('div', 'set-card', '');
+        el.innerHTML = `<div class="set-card-left"><div class="${boxClass}">${svg}</div>
+            <div class="set-card-info"><h3></h3><div class="set-card-meta"><span></span></div></div></div>
+            <svg class="icon" viewBox="0 0 24 24" style="color: var(--text-muted);"><path d="m9 18 6-6-6-6"/></svg>`;
+        el.querySelector('h3').textContent = name;
+        el.querySelector('.set-card-meta span').textContent = info;
+        el.tabIndex = 0;
+        el.setAttribute('role', 'button');
+        el.addEventListener('click', onClick);
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') onClick(); });
+    }
+
+    // vývojáři se jeho sada otevře normálně, i s nabídkou ⋮ a úpravami
     function setRow(set) {
-        const row = add('div', 'course-row', '');
-        tile('set', set.title, `Slovíček: ${set.cards.length}`, () => openExternalStudyMode(set), row);
-        if (!isAdmin()) return;
-        const remove = add('button', 'course-remove', '✕', row);
-        remove.setAttribute('aria-label', 'Odebrat z kurzu');
-        remove.addEventListener('click', async () => {
-            const own = allSets.find(s => s.id === set.id);
-            await removeFromCourse([own || { id: set.id }]);
-            load();
+        card('set', set.title, `${set.cards.length} slovíček`, () => {
+            if (isAdmin() && allSets.some(s => s.id === set.id)) openStudyMode(set.id);
+            else openExternalStudyMode(set);
         });
+    }
+
+    function menuItem(text, onClick, danger) {
+        add('button', danger ? 'dropdown-item danger' : 'dropdown-item', text, menu).addEventListener('click', onClick);
+    }
+
+    async function removeFromCourseView(sets) {
+        const own = sets.map(s => allSets.find(x => x.id === s.id) || { id: s.id });
+        await removeFromCourse(own);
+        openGroup = null;
+        load();
     }
 
     // stejná karta i obrazovka obsahu jako v knihovně
@@ -323,7 +363,12 @@ const OFFICIAL_COURSE = {
         section.querySelectorAll('[data-kind]').forEach(b => b.classList.toggle('is-active', b.dataset.kind === kind));
         section.querySelector('.course-kinds').hidden = tab !== 'lekce';
         title.textContent = OFFICIAL_COURSE.name;
+        meta.textContent = '';
+        backLabel.textContent = 'Zpět na přehled';
         content.textContent = '';
+        menu.textContent = '';
+        menu.classList.add('hidden');
+        dots.hidden = true;
                 if (message) return void add('p', 'course-muted', message);
 
         const byName = (a, b) => a.localeCompare(b, 'cs', { numeric: true });
@@ -333,6 +378,11 @@ const OFFICIAL_COURSE = {
             // jen samostatně přidané sady; ostatní jsou uvnitř učebnic a složek
             const singles = sorted.filter(s => s.single || !(s.book || s.folder || s.topic || s.topicSingle));
             if (!singles.length) add('p', 'course-muted', 'Zatím tu nic není.');
+            const orphans = singles.filter(s => !allSets.some(x => x.id === s.id));
+            if (isAdmin() && orphans.length) {
+                dots.hidden = false;
+                menuItem(`Odebrat z kurzu smazané sady (${orphans.length})`, () => removeFromCourseView(orphans), true);
+            }
             return void singles.forEach(setRow);
         }
         const groups = new Map();
@@ -345,6 +395,18 @@ const OFFICIAL_COURSE = {
         const open = groups.get(openGroup);
         if (open) {
             title.textContent = open.name;
+            meta.textContent = `${open.sets.length} sad`;
+            backLabel.textContent = 'Zpět do kurzu';
+            if (isAdmin()) {
+                dots.hidden = false;
+                const id = openGroup;
+                if (shown === 'book' && allTextbooks.some(t => t.id === id)) {
+                    menuItem('Otevřít v knihovně', () => openTextbookDetail(id, 'view-knihovna'));
+                } else if (shown !== 'book' && allFolders.some(f => f.id === id)) {
+                    menuItem('Otevřít v knihovně', () => openFolderDetail(id, 'view-knihovna'));
+                }
+                menuItem('Odebrat z kurzu', () => removeFromCourseView(open.sets), true);
+            }
             if (shown === 'book') renderContents(open, open.sets);
             return void open.sets.forEach(setRow);
         }
@@ -352,7 +414,9 @@ const OFFICIAL_COURSE = {
         if (!groups.size && !loose.length) return void add('p', 'course-muted', 'Zatím tu nic není.');
         const grid = shown === 'topic' ? add('div', 'course-topics', '') : null;
         [...groups].sort((a, b) => byName(a[1].name, b[1].name)).forEach(([id, g]) => {
-            tile(shown === 'topic' ? 'folder' : shown, g.name, `Sad: ${g.sets.length}`, () => { openGroup = id; render(); }, grid || add('div', 'course-row', ''));
+            const openIt = () => { openGroup = id; render(); };
+            if (grid) tile('folder', g.name, `${g.sets.length} sad`, openIt, grid);
+            else card(shown, g.name, `${g.sets.length} sad`, openIt);
         });
         loose.forEach(setRow);
     }

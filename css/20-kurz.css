@@ -31,5 +31,6 @@
 .course-choice { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.5); }
 .course-choice div { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 420px; }
 .course-choice .course-tile { align-items: center; min-height: 52px; }
-/* menší mezery pod nadpisy na Přehledu */
-#view-prehled .subtitle { margin-bottom: 8px; }
+#view-kurz .course-content { display: flex; flex-direction: column; gap: 14px; }
+#view-kurz .course-content > * { margin: 0; }
+#view-kurz [data-dots][hidden] { display: none; }
