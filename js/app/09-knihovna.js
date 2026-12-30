@@ -1,3 +1,4 @@
+const LOCK_SMALL = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Skryté" style="margin-inline-start: 6px; vertical-align: -2px; opacity: 0.6;"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 // === 3. VYKRESLOVÁNÍ UČEBNIC, SLOŽEK A SAD + VYHLEDÁVÁNÍ ===
 function normalizeForSearch(text) {
     if (!text) return '';
@@ -31,7 +32,7 @@ function createTextbookCardElement(tb) {
         <div class="set-card-left">
             <div class="textbook-icon-box">${TEXTBOOK_OUTLINE_ICON}</div>
             <div class="set-card-info">
-                <h3>${escapeHtml(tb.title)}${tb.hidden ? ' 🔒' : ''}</h3>
+                <h3>${escapeHtml(tb.title)}${tb.hidden ? LOCK_SMALL : ''}</h3>
                 <div class="set-card-meta"><span>${setsCount} sad</span></div>
             </div>
         </div>
@@ -110,7 +111,7 @@ function createSetCardElement(set, sourceView = 'view-prehled', searchQuery = ''
         <div class="set-card-left">
             <div class="set-icon-box">${SET_OUTLINE_ICON}</div>
             <div class="set-card-info">
-                <h3>${escapeHtml(set.title)}${isHiddenSet(set) ? ' 🔒' : ''}</h3>
+                <h3>${escapeHtml(set.title)}${isHiddenSet(set) ? LOCK_SMALL : ''}</h3>
                 <div class="set-card-meta">
                     ${tagsHtml}
                     <span>${set.cards.length} slovíček</span>
@@ -151,7 +152,7 @@ function createFolderCardElement(folder, sourceView = 'view-knihovna') {
         <div class="set-card-left">
             <div class="folder-icon-box">${FOLDER_OUTLINE_ICON}</div>
             <div class="set-card-info">
-                <h3>${escapeHtml(folder.name)}${folder.hidden ? ' 🔒' : ''}</h3>
+                <h3>${escapeHtml(folder.name)}${folder.hidden ? LOCK_SMALL : ''}</h3>
                 <div class="set-card-meta"><span>${count} sad</span></div>
             </div>
         </div>
@@ -233,4 +234,3 @@ document.getElementById('btn-new-set-lib')?.addEventListener('click', () => {
     startNewSetCreator();
     showView('view-vytvorit');
 });
-

@@ -6,6 +6,15 @@
     const HEBREW = /[\u0590-\u05FF]/;
     const ICON = '<svg class="icon" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>';
 
+    const style = document.createElement('style');
+    style.textContent = `
+        button.speak-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text-muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        button.speak-btn:active { color: var(--primary); }
+        .fc-face > button.speak-btn { position: absolute; top: 16px; left: auto; right: 60px; z-index: 2; }
+        .fc-face.has-speak .fc-tag { position: absolute; top: 26px; right: 106px; margin: 0; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .fc-face.has-speak .fc-badge { left: 18px; transform: none; }`;
+    document.head.append(style);
+
     function speak(text) {
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = currentSet?.speechLang || 'en-US';
@@ -35,6 +44,7 @@
         document.querySelectorAll('.fc-face').forEach(face => {
             const text = face.querySelector('.fc-text')?.textContent.trim();
             if (face.querySelector('.speak-btn') || !text || HEBREW.test(text) || !terms.has(text)) return;
+            face.classList.add('has-speak');
             face.append(button(text));
         });
     }
