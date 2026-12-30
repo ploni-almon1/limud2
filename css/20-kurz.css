@@ -1,6 +1,6 @@
 /* === PŘEHLED: MŮJ KURZ === */
 /* vlevo čtverec, vpravo dva pruhy, které mají dohromady jeho výšku */
-.course-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.course-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
 .course-grid[hidden] { display: none; }
 .course-tile {
     display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px;
@@ -38,3 +38,7 @@
 /* poslech slovíček */
 .speak-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--primary-soft); color: var(--primary); cursor: pointer; }
 .fc-face > .speak-btn { position: absolute; top: 14px; left: 14px; z-index: 2; }
+
+/* nadpisky patří k obsahu pod sebou: blízko k němu, dál od toho nad nimi */
+#view-prehled .page-title { margin-bottom: 20px; }
+#view-prehled .subtitle { margin-bottom: 8px; }

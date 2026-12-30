@@ -183,7 +183,7 @@ function renderRecent(filter = '') {
     }
 
     // Bez hledání ukazujeme jen 4 naposledy otevřené sady, při hledání všechny shody.
-    const RECENT_LIMIT = 4;
+    const RECENT_LIMIT = 3;
     const visibleSets = query ? matchedSets : matchedSets.slice(0, RECENT_LIMIT);
 
     matchedTextbooks.forEach(tb => container.appendChild(createTextbookCardElement(tb)));
