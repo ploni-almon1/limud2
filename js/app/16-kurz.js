@@ -39,7 +39,7 @@ const OFFICIAL_COURSE = {
                 <span class="course-link">Otevřít kurz →</span>
             </button>
             <button type="button" class="course-tile" data-tile="score">
-                <span class="course-muted">Moje skóre</span><strong></strong><span class="course-muted"></span>
+                <span class="course-muted">Moje skóre</span><strong></strong>
             </button>
             <button type="button" class="course-tile" data-tile="due">
                 <span class="course-muted">Opakování</span><strong></strong><span class="course-muted">k dnešku</span>
@@ -55,17 +55,13 @@ const OFFICIAL_COURSE = {
     const due = box.querySelector('[data-tile="due"]');
 
     main.addEventListener('click', () => showView('view-kurz'));
-    due.addEventListener('click', () => showView('view-uceni-hub'));
+    due.addEventListener('click', () => window.LimudCards.openReview());
 
     function renderCourse(query) {
         box.hidden = !!String(query || '').trim(); // při hledání dlaždice schovat
         const s = window.LimudScore.get();
         score.querySelector('strong').textContent = `${s.score} b.`;
-        score.lastElementChild.textContent = `Testy: ${s.tests}`;
-        const now = Date.now();
-        const count = allSets.reduce((sum, set) => sum + (set.cards || [])
-            .filter(c => c.srs && c.srs.phase !== 'new' && c.srs.due <= now).length, 0);
-        due.querySelector('strong').textContent = `Slovíček: ${count}`;
+        due.querySelector('strong').textContent = `Slovíček: ${getDueCards().length}`;
     }
 
     // dlaždice se obnoví pokaždé, když se překreslí Přehled

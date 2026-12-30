@@ -254,6 +254,8 @@ window.addEventListener('popstate', (event) => {
         } else {
             showView(returnViewFromStudy || 'view-prehled');
         }
+    } else if (activeView === 'view-cards' && window.LimudCards?.isReview()) {
+        showView('view-prehled');
     } else if (activeView === 'view-test' || activeView === 'view-cards') {
         showView('view-uceni');
     } else if (activeView === 'view-az') {
@@ -304,4 +306,3 @@ subTabs.forEach(tab => {
         renderLibrary(document.getElementById('search-library').value);
     });
 });
-

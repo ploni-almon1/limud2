@@ -36,8 +36,13 @@
         history: [],
         flipped: false,
         finished: false,
-        cramAll: false
+        cramAll: false,
+        review: false,          // souhrnné opakování ze všech sad
+        deck: [],               // karty souhrnného opakování
+        seen: new Map(),        // karta -> umím ji? (od vstupu do kartiček)
+        points: 0
     };
+    const GRADE_POINTS = { again: 0, hard: 2, good: 3, easy: 3 };
 
     const ICON_CLOSE = '<svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
     const ICON_GEAR = '<svg class="icon" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -162,12 +167,17 @@
     }
 
     // ───────── práce s původní kartou (uložení) ─────────
+    function findInSet(card) {
+        const set = allSets.find(s => s.id === card.sourceSetId);
+        if (!set) return null;
+        return set.cards.find(c => c.term === card.term && c.translation === card.translation) || null;
+    }
+
     function resolveOriginal(card) {
+        if (S.review) return findInSet(card);
         if (typeof isViewingExternalSet !== 'undefined' && isViewingExternalSet) return null;
         if (typeof isHubFilteredSession !== 'undefined' && isHubFilteredSession) {
-            const set = allSets.find(s => s.id === card.sourceSetId);
-            if (!set) return null;
-            return set.cards.find(c => c.term === card.term && c.translation === card.translation) || null;
+            return findInSet(card);
         }
         return card;
     }
@@ -180,12 +190,36 @@
             orig.leitnerBox = card.leitnerBox;
             orig.lastReviewed = card.lastReviewed;
             orig.starred = card.starred;
+            orig.scoredDay = card.scoredDay;
         }
         try { saveSets(allSets); } catch (err) { console.error('Uložení kartiček selhalo:', err); }
     }
 
     // ───────── sestavení fronty ─────────
+    // Základní režim taky plánuje opakování: Nevím = hned, nové Vím = zítra.
+    function scheduleBasic(prev, isKnown, now) {
+        const s = Object.assign(blankSrs(), prev || {});
+        if (!isKnown) return Object.assign(schedule(s, 'again', now), { due: now });
+        if (s.phase !== 'review') {
+            return Object.assign(s, { phase: 'review', step: 0, interval: Math.max(1, s.interval), due: now + DAY, reps: s.reps + 1 });
+        }
+        return s.due <= now ? schedule(s, 'good', now) : s; // předčasné opakování termín neposouvá
+    }
+
+    // ───────── body ─────────
+    // Jen vlastní sady a každé slovíčko nejvýš jednou denně. Vrací přidělené body.
+    function award(card, points) {
+        const orig = resolveOriginal(card);
+        const today = new Date().toDateString();
+        if (!points || !orig || orig.scoredDay === today || !window.LimudScore) return 0;
+        card.scoredDay = today;
+        S.points += points;
+        window.LimudScore.addCardPoints(points);
+        return points;
+    }
+
     function baseCards() {
+        if (S.review) return S.deck;
         const list = typeof getActiveCards === 'function' ? getActiveCards() : (currentSet ? currentSet.cards : []);
         return (list || []).filter(c => c && String(c.term || '').trim() && String(c.translation || '').trim());
     }
@@ -203,7 +237,7 @@
             .sort((a, b) => a.srs.due - b.srs.due);
         const dueReview = shuffle(cards.filter(c => !isNew(c) && c.srs.phase === 'review' && c.srs.due <= now));
         let fresh = shuffle(cards.filter(isNew));
-        if (S.prefs.newLimit > 0) fresh = fresh.slice(0, S.prefs.newLimit);
+        if (S.prefs.newLimit > 0 && !S.review) fresh = fresh.slice(0, S.prefs.newLimit);
         return dueLearning.concat(dueReview, fresh);
     }
 
@@ -350,7 +384,7 @@
             buttons = `
                 ${S.unknownCards.length ? `<button type="button" class="fc-primary" data-act="retry-unknown">Procvičit, co nevím (${S.unknownCards.length})</button>` : ''}
                 <button type="button" class="${S.unknownCards.length ? 'fc-secondary' : 'fc-primary'}" data-act="restart">Začít znovu</button>
-                <button type="button" class="fc-secondary" data-act="close">Zpět na sadu</button>`;
+                <button type="button" class="fc-secondary" data-act="close">${S.review ? 'Zpět na přehled' : 'Zpět na sadu'}</button>`;
         } else {
             const answered = S.grades.again + S.grades.hard + S.grades.good + S.grades.easy;
             title = answered ? 'Hotovo na dnes!' : 'Nic k opakování';
@@ -366,7 +400,7 @@
                 <p class="fc-finished-note">Teď tu nejsou žádné karty, které by měly přijít na řadu. ${esc(next)}</p>`;
             buttons = `
                 <button type="button" class="fc-primary" data-act="cram">Procvičit všechny karty</button>
-                <button type="button" class="fc-secondary" data-act="close">Zpět na sadu</button>`;
+                <button type="button" class="fc-secondary" data-act="close">${S.review ? 'Zpět na přehled' : 'Zpět na sadu'}</button>`;
         }
 
         root().innerHTML = `
@@ -391,6 +425,9 @@
             known: S.known,
             unknown: S.unknown,
             unknownCards: S.unknownCards.slice(),
+            scoredDay: card.scoredDay,
+            seen: new Map(S.seen),
+            awarded: 0,
             grades: Object.assign({}, S.grades)
         };
     }
@@ -398,7 +435,11 @@
     function answerBasic(isKnown) {
         const card = S.queue[0];
         if (!card) return;
-        S.history.push(snapshot(card));
+        const snap = snapshot(card);
+        S.history.push(snap);
+        snap.awarded = award(card, isKnown ? 3 : 0);
+        S.seen.set(card, isKnown);
+        card.srs = scheduleBasic(card.srs, isKnown, Date.now());
 
         S.queue.shift();
         S.cleared++;
@@ -422,7 +463,10 @@
     function answerGrade(grade) {
         const card = S.queue[0];
         if (!card) return;
-        S.history.push(snapshot(card));
+        const snap = snapshot(card);
+        S.history.push(snap);
+        snap.awarded = award(card, GRADE_POINTS[grade]);
+        S.seen.set(card, grade !== 'again');
 
         const now = Date.now();
         card.srs = schedule(card.srs, grade, now);
@@ -448,6 +492,12 @@
         snap.card.srs = snap.srs;
         snap.card.leitnerBox = snap.leitnerBox;
         snap.card.lastReviewed = snap.lastReviewed;
+        snap.card.scoredDay = snap.scoredDay;
+        if (snap.awarded) {
+            S.points -= snap.awarded;
+            window.LimudScore.addCardPoints(-snap.awarded);
+        }
+        S.seen = snap.seen;
         persist(snap.card);
 
         S.queue = snap.queue;
@@ -475,8 +525,51 @@
         if (el) el.remove();
     }
 
+    // ───────── souhrn při odchodu ─────────
+    function showSummary() {
+        const total = S.seen.size;
+        if (!total) return;
+        const known = Array.from(S.seen.values()).filter(Boolean).length;
+        const own = S.review || isHubFilteredSession || !isViewingExternalSet;
+        const note = !own ? 'U sad mimo tvou knihovnu se body zatím nepočítají.'
+            : (S.points ? '' : 'Body se za každé slovíčko počítají jednou denně.');
+        const box = document.createElement('div');
+        box.className = 'modal';
+        box.innerHTML = `
+            <div class="modal-card" role="dialog" aria-modal="true" aria-label="Tvoje skóre">
+                <div class="test-score-card" style="margin: 0 0 14px;">
+                    <div class="test-score-main">+${S.points} <span>bodů</span></div>
+                    <div class="test-score-sub">Umíš ${known} z ${total} procvičených</div>
+                    <div class="test-score-note">Celkem máš ${window.LimudScore.get().score.toLocaleString('cs-CZ')} bodů. ${note}</div>
+                </div>
+                <button type="button" class="fc-start">Pokračovat</button>
+            </div>`;
+        box.querySelector('button').addEventListener('click', () => box.remove());
+        document.body.appendChild(box);
+        S.seen = new Map();
+        S.points = 0;
+    }
+
+    function openReview() {
+        const due = getDueCards();
+        if (!due.length) {
+            showToast('Teď nemáš nic k opakování.');
+            return;
+        }
+        S.prefs = loadPrefs();
+        S.review = true;
+        S.deck = shuffle(due);
+        S.mode = S.prefs.mode === 'basic' ? 'basic' : 'advanced';
+        S.cramAll = false;
+        S.seen = new Map();
+        S.points = 0;
+        showView('view-cards');
+        startSession(S.deck);
+    }
+
     function openChooser() {
         if (!currentSet) return;
+        S.review = false;
         const cards = baseCards();
         if (!cards.length) {
             showToast('Sada nemá žádná slovíčka.');
@@ -610,6 +703,9 @@
     }
 
     function begin(mode) {
+        S.review = false;
+        S.seen = new Map();
+        S.points = 0;
         S.mode = mode;
         S.cramAll = false;
         const cards = baseCards();
@@ -632,7 +728,7 @@
         const actBtn = e.target.closest('[data-act]');
         if (actBtn) {
             switch (actBtn.dataset.act) {
-                case 'close': showView('view-uceni'); return;
+                case 'close': showView(S.review ? 'view-prehled' : 'view-uceni'); return;
                 case 'settings': openSettings(); return;
                 case 'know': answerBasic(true); return;
                 case 'dont': answerBasic(false); return;
@@ -698,10 +794,19 @@
 
         const openBtn = document.querySelector('.mode-btn[data-action="cards"]');
         if (openBtn) openBtn.addEventListener('click', openChooser);
+
+        // souhrn se ukáže při jakémkoli odchodu z kartiček (křížek, Zpět, menu)
+        const view = document.getElementById('view-cards');
+        new MutationObserver(() => {
+            if (!view.classList.contains('active')) showSummary();
+        }).observe(view, { attributes: true, attributeFilter: ['class'] });
     }
 
     window.LimudCards = {
         openChooser,
+        openReview,
+        reviewDeck: () => (S.review && document.getElementById('view-cards').classList.contains('active') ? S.deck : null),
+        isReview: () => S.review,
         _state: S,
         _internals: { schedule, formatDelay, previewLabel, blankSrs }
     };

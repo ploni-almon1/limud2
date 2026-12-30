@@ -19,20 +19,20 @@
         .fc-face.has-speak .fc-badge { left: 18px; transform: none; }`;
     document.head.append(style);
 
-    function speak(text) {
+    function speak(text, lang) {
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = currentSet?.speechLang || 'en-US';
+        utterance.lang = lang || 'en-US';
         speechSynthesis.cancel();
         speechSynthesis.speak(utterance);
     }
 
-    function button(text) {
+    function button(text, lang = currentSet?.speechLang) {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'speak-btn';
         el.innerHTML = ICON;
         el.setAttribute('aria-label', 'Přehrát slovo');
-        el.addEventListener('click', e => { e.stopPropagation(); speak(text); });
+        el.addEventListener('click', e => { e.stopPropagation(); speak(text, lang); });
         ['pointerdown', 'touchstart', 'keydown'].forEach(type => el.addEventListener(type, e => e.stopPropagation()));
         return el;
     }
@@ -47,12 +47,15 @@
             term.parentElement.classList.add('has-speak');
             term.parentElement.append(button(text));
         });
-        const terms = new Set((currentSet?.cards || []).map(c => String(c.term || '').trim()));
+        // v souhrnném opakování má každá kartička jazyk své sady
+        const deck = window.LimudCards?.reviewDeck() || currentSet?.cards || [];
+        const review = !!window.LimudCards?.reviewDeck();
+        const terms = new Map(deck.map(c => [String(c.term || '').trim(), review ? c.speechLang : currentSet?.speechLang]));
         document.querySelectorAll('.fc-face').forEach(face => {
             const text = face.querySelector('.fc-text')?.textContent.trim();
             if (face.querySelector('.speak-btn') || !text || HEBREW.test(text) || !terms.has(text)) return;
             face.classList.add('has-speak');
-            face.append(button(text));
+            face.append(button(text, terms.get(text)));
         });
     }
     new MutationObserver(decorate).observe(document.body, { childList: true, subtree: true });

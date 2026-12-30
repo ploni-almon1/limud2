@@ -254,20 +254,49 @@ function recomputeUserScore() {
 }
 
 // přihlášený uživatel: pošli nasbírané body do jeho profilu
+let scoreFlushing = false; // body z kartiček chodí rychle za sebou, nesmí se odeslat dvakrát
 function flushPendingScore() {
     const p = readPendingScore();
-    if (!currentUser || !db || !navigator.onLine || (p.score <= 0 && p.tests <= 0)) return;
+    if (scoreFlushing || !currentUser || !db || !navigator.onLine || (p.score === 0 && p.tests === 0)) return;
+    scoreFlushing = true;
     const inc = firebase.firestore.FieldValue.increment;
     db.collection('users').doc(currentUser.uid).set({
         testScore: inc(p.score),
         testsTaken: inc(p.tests)
     }, { merge: true }).then(() => {
         const now = readPendingScore();
-        writePendingScore({ score: Math.max(0, now.score - p.score), tests: Math.max(0, now.tests - p.tests) });
+        writePendingScore({ score: now.score - p.score, tests: now.tests - p.tests });
         cloudScoreBase += p.score;
         cloudTestsBase += p.tests;
         recomputeUserScore();
-    }).catch(err => console.error('Uložení skóre selhalo:', err));
+        scoreFlushing = false;
+        flushPendingScore(); // co mezitím přibylo
+    }).catch(err => {
+        scoreFlushing = false;
+        console.error('Uložení skóre selhalo:', err);
+    });
+}
+
+// body za kartičky (záporné = vrácená odpověď), počet testů se nemění
+function addCardPoints(points) {
+    const p = readPendingScore();
+    writePendingScore({ score: p.score + points, tests: p.tests });
+    recomputeUserScore();
+    flushPendingScore();
+}
+
+// ───── OPAKOVÁNÍ: rozučená slovíčka, která jsou na řadě (ze všech sad) ─────
+function isCardDue(card, now = Date.now()) {
+    if (!String(card.term || '').trim() || !String(card.translation || '').trim()) return false;
+    if (card.srs && card.srs.phase !== 'new') return card.srs.due <= now;
+    return Number(card.lastReviewed) > 0; // dřív procvičené v základním režimu
+}
+
+function getDueCards() {
+    const now = Date.now();
+    return allSets.flatMap(set => (set.cards || [])
+        .filter(c => isCardDue(c, now))
+        .map(c => ({ ...c, sourceSetId: set.id, speechLang: set.speechLang })));
 }
 
 function addTestScore(points) {
@@ -281,6 +310,7 @@ function addTestScore(points) {
 
 window.LimudScore = {
     add: addTestScore,
+    addCardPoints,
     get: () => ({ score: userScore, tests: userTestsTaken })
 };
 window.addEventListener('online', flushPendingScore);
@@ -383,4 +413,3 @@ let cachedPublicUsers = [];
 // uid autora -> { displayName, photoURL } (aktuální údaje z Firestore, vyhrávají nad jménem uloženým u sady)
 const authorInfoCache = {};
 const pendingAuthorFetches = {};
-
