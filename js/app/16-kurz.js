@@ -148,6 +148,7 @@ const OFFICIAL_COURSE = {
         return {
             id: set.id,
             title: set.title || '',
+            speechLang: set.speechLang || '',
             description: set.description || '',
             author: set.author || '',
             authorUid: currentUser.uid,

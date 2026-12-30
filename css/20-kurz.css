@@ -34,3 +34,7 @@
 #view-kurz .course-content { display: flex; flex-direction: column; gap: 14px; }
 #view-kurz .course-content > * { margin: 0; }
 #view-kurz [data-dots][hidden] { display: none; }
+
+/* poslech slovíček */
+.speak-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--primary-soft); color: var(--primary); cursor: pointer; }
+.fc-face > .speak-btn { position: absolute; top: 14px; left: 14px; z-index: 2; }
