@@ -257,7 +257,9 @@ btnAddManualSlot?.addEventListener('click', () => {
 
 function collectFilledManualSlots() {
     const collected = [];
-    manualSlots.forEach(slot => {
+    // při úpravě v abecedním pořadí se sada uloží zpět v původním; nové karty jdou na konec
+    const rank = slot => slot.order ?? Number.MAX_SAFE_INTEGER;
+    [...manualSlots].sort((a, b) => rank(a) - rank(b)).forEach(slot => {
         const t = (slot.term || '').trim();
         const tr = (slot.translation || '').trim();
         if (t && tr) {
@@ -291,7 +293,12 @@ function setCreatorInputMode(tabName) {
     creatorTabs.forEach(t => t.classList.toggle('active', t.dataset.creatorTab === currentCreatorTab));
     panelCreatorManual?.classList.toggle('hidden', currentCreatorTab !== 'manual');
     panelCreatorImport?.classList.toggle('hidden', currentCreatorTab !== 'import');
-    syncDraftCardVisibility();
+    editingDraftIndex = null;
+    if (currentCreatorTab === 'import') renderDraftList();
+    else {
+        syncDraftCardVisibility();
+        renderManualSlots();
+    }
 }
 
 creatorTabs.forEach(tab => tab.addEventListener('click', () => setCreatorInputMode(tab.dataset.creatorTab)));
@@ -329,9 +336,14 @@ function openSetInCreatorForEdit(setObj) {
     // Existující karty žijí JEN v ručních polích (každé si pamatuje svou původní kartu).
     // Import (draftCards) slouží pouze pro NOVĚ přidaná slovíčka – jinak by se vše uložilo dvakrát.
     draftCards = [];
-    const existingCards = (setObj.cards || []).map(c => ({ ...c }));
+    const existingCards = (setObj.cards || []).map((c, order) => ({ card: { ...c }, order }));
+    // stejné pořadí, v jakém je sada právě zobrazená
+    if (sortOption === 'alpha') {
+        existingCards.sort((a, b) => TERM_COLLATOR.compare(termSortKey(a.card.term), termSortKey(b.card.term)));
+    }
     manualSlots = existingCards.length > 0
-        ? existingCards.map(c => ({
+        ? existingCards.map(({ card: c, order }) => ({
+            order,
             term: c.term,
             translation: c.translation,
             pos: c.pos || '',
@@ -588,8 +600,21 @@ function applyBulkImportFromTextarea(showEmptyWarning = true) {
 
 document.getElementById('btn-bulk-import')?.addEventListener('click', () => applyBulkImportFromTextarea(true));
 
+// Seznam v Importu ukazuje všechno, co se uloží: vyplněné kartičky i naimportovaná slovíčka.
+function listedCards() {
+    return [...manualSlots.filter(s => s.term.trim() || s.translation.trim()), ...draftCards];
+}
+
+function removeListedCard(card) {
+    manualSlots = manualSlots.filter(s => s !== card);
+    draftCards = draftCards.filter(c => c !== card);
+    if (!manualSlots.length) manualSlots.push({ term: '', translation: '', pos: '', binyan: '', gender: '' });
+    openPosPickerIndex = null;
+}
+
 document.getElementById('btn-clear-draft').addEventListener('click', () => {
-    draftCards = [];
+    if (!listedCards().length || !confirm('Opravdu vymazat všechna slovíčka?')) return;
+    listedCards().forEach(removeListedCard);
     editingDraftIndex = null;
     if (importFeedback) importFeedback.textContent = '';
     renderDraftList();
@@ -598,15 +623,16 @@ document.getElementById('btn-clear-draft').addEventListener('click', () => {
 function renderDraftList() {
     syncDraftCardVisibility();
     const container = document.getElementById('draft-words-list');
-    document.getElementById('draft-count').textContent = draftCards.length;
+    const cards = listedCards();
+    document.getElementById('draft-count').textContent = cards.length;
 
-    if (draftCards.length === 0) {
+    if (cards.length === 0) {
         container.innerHTML = '<div class="empty-state" style="padding: 10px 0;">Zatím tu nejsou žádná slovíčka.</div>';
         return;
     }
 
     container.innerHTML = '';
-    draftCards.forEach((card, index) => {
+    cards.forEach((card, index) => {
         const item = document.createElement('div');
         const isRtl = isRtlText(card.term);
         const tagText = getCardDisplayTag(card, false);
@@ -634,8 +660,8 @@ function renderDraftList() {
                     showToast('Vyplň slovíčko i překlad.');
                     return;
                 }
-                draftCards[index].term = t;
-                draftCards[index].translation = tr;
+                card.term = t;
+                card.translation = tr;
                 editingDraftIndex = null;
                 renderDraftList();
             };
@@ -681,8 +707,8 @@ function renderDraftList() {
 
             item.querySelector('.btn-del-draft').addEventListener('click', (e) => {
                 e.stopPropagation();
-                draftCards.splice(index, 1);
-                if (editingDraftIndex === index) editingDraftIndex = null;
+                removeListedCard(card);
+                editingDraftIndex = null;
                 renderDraftList();
             });
         }
@@ -773,4 +799,3 @@ btnSaveSet?.addEventListener('click', () => {
     openStudyMode(newSet.id);
     showToast('Sada uložena.');
 });
-
