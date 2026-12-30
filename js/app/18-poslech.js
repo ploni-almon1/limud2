@@ -8,6 +8,10 @@
 
     const style = document.createElement('style');
     style.textContent = `
+        .word-list-top.has-speak { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+        .word-list-top.has-speak > .word-list-term { order: 0; flex: 1; min-width: 0; margin-right: auto; }
+        .word-list-top.has-speak > :not(.word-list-term) { order: 1; flex: none; }
+        .word-list-top.has-speak > button.speak-btn { order: 2; margin: -8px -8px -8px 0; }
         button.speak-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text-muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
         button.speak-btn:active { color: var(--primary); }
         .fc-face > button.speak-btn { position: absolute; top: 16px; left: auto; right: 60px; z-index: 2; }
@@ -38,7 +42,10 @@
         document.querySelectorAll('.word-list-term:not([data-speak])').forEach(term => {
             term.dataset.speak = '1';
             const text = term.textContent.trim();
-            if (text && !HEBREW.test(text)) term.after(button(text));
+            if (!text || HEBREW.test(text)) return;
+            // reproduktor vždy na konci řádku (v pravém rohu), slovní druh nalevo od něj
+            term.parentElement.classList.add('has-speak');
+            term.parentElement.append(button(text));
         });
         const terms = new Set((currentSet?.cards || []).map(c => String(c.term || '').trim()));
         document.querySelectorAll('.fc-face').forEach(face => {
