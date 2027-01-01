@@ -209,6 +209,7 @@
     // ───────── body ─────────
     // Jen vlastní sady a každé slovíčko nejvýš jednou denně. Vrací přidělené body.
     function award(card, points) {
+        window.LimudScore?.markDay?.(); // každá odpověď = dnes se učil
         const orig = resolveOriginal(card);
         const today = new Date().toDateString();
         if (!points || !orig || orig.scoredDay === today || !window.LimudScore) return 0;

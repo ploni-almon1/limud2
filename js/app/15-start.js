@@ -260,7 +260,7 @@ function applyTheme() {
 
     // barva horní lišty / status baru = pozadí aplikace
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1220' : '#EEF2F9');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1220' : '#F8F9FD');
 
     document.querySelectorAll('[data-theme-pref]').forEach(btn => {
         btn.classList.toggle('is-active', btn.dataset.themePref === pref);

@@ -1,0 +1,40 @@
+/* === SVĚTLEJŠÍ POZADÍ A VÝRAZNĚJŠÍ STÍNY (jen světlý režim) === */
+html:not([data-theme="dark"]) {
+    --bg-app: #F8F9FD;
+    --shadow-card: 0 2px 6px rgba(30, 20, 90, 0.05), 0 10px 28px rgba(30, 20, 90, 0.09);
+}
+
+/* === DLAŽDICE KURZU === */
+.course-grid .course-main { aspect-ratio: auto; background: var(--bg-card); }
+.course-main .course-link { margin-top: 10px; padding: 9px 16px; border-radius: 99px; background: var(--primary-soft); }
+.course-grid .course-tile:not(.course-main) { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-content: center; column-gap: 12px; }
+.course-tile > .tile-icon { grid-column: 1; grid-row: 1 / span 3; align-self: center; width: 28px; height: 28px; color: var(--primary); }
+.course-grid .course-tile:not(.course-main) > :not(.tile-icon) { grid-column: 2; }
+
+/* === STUDIJNÍ SÉRIE === */
+.streak-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 24px 0 8px; }
+.streak-head h2 { font-size: 15px; font-weight: 400; color: var(--text-muted); }
+.streak-open { border: 0; background: none; font: 600 14px inherit; color: var(--primary); cursor: pointer; padding: 6px 0; }
+.streak-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px; background: var(--bg-card); border-radius: 22px; box-shadow: var(--shadow-card); }
+.streak-count strong { display: block; font-size: 22px; }
+.streak-count span { font-size: 13px; color: var(--text-muted); }
+.streak-week { display: flex; flex: 1; justify-content: space-between; max-width: 360px; min-width: 240px; }
+.streak-day { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--text-muted); }
+.streak-dot { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); font-size: 13px; color: transparent; }
+.is-done > .streak-dot, .streak-month .is-done { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+.streak-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 13px; }
+.streak-month span { padding: 7px 0; border-radius: 10px; }
+.streak-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+
+/* === POČÍTAČ: menu nahoře, obsah ve dvou sloupcích 50/50 === */
+@media (min-width: 1000px) {
+    html body { padding: 68px 0 32px; }
+    html body.nav-hidden { padding-top: 0; }
+    html .bottom-nav { top: 0; bottom: auto; left: 0; width: 100%; height: 68px; flex-direction: row; align-items: center; justify-content: center; border-right: 0; border-bottom: 1px solid var(--border); box-shadow: var(--shadow-card); padding: 0 24px; }
+    html .bottom-nav .nav-item { height: 44px; }
+    .nav-brand { position: absolute; left: 24px; padding: 0; }
+    html .app-content { max-width: 1120px; }
+    .course-grid { gap: 16px; }
+    #view-prehled #recent-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    #recent-list .empty-state { grid-column: 1 / -1; }
+}

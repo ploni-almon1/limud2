@@ -302,6 +302,7 @@ function getDueCards() {
 }
 
 function addTestScore(points) {
+    window.LimudScore.markDay?.();
     const pts = Math.max(0, Math.round(Number(points) || 0));
     const p = readPendingScore();
     writePendingScore({ score: p.score + pts, tests: p.tests + 1 });

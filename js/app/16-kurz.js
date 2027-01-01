@@ -63,13 +63,13 @@ const OFFICIAL_COURSE = {
                 <span class="course-hebrew" lang="he" dir="rtl"></span>
                 <strong></strong>
                 <span class="course-muted"></span>
-                <span class="course-link">Otevřít kurz →</span>
+                <span class="course-link">Přejít na kurz →</span>
             </button>
             <button type="button" class="course-tile" data-tile="score">
-                <span class="course-muted">Moje skóre</span><strong></strong>
+                <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg><span class="course-muted">Moje skóre</span><strong></strong>
             </button>
             <button type="button" class="course-tile" data-tile="due">
-                <span class="course-muted">Opakování</span><strong></strong><span class="course-muted">k dnešku</span>
+                <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2m0-5v5h-5M20 12a8 8 0 0 1-14 5l-2-2m0 5v-5h5"/></svg><span class="course-muted">Opakování</span><strong></strong><span class="course-muted">k dnešku</span>
             </button>
         </div>`;
     view.querySelector('.page-title').after(box);
