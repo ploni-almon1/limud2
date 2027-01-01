@@ -110,3 +110,22 @@
     document.getElementById('search-home').addEventListener('input', render);
     render();
 })();
+
+// === LOGO V HORNÍ LIŠTĚ PŘEHLEDU A ROZBALOVACÍ HLEDÁNÍ ===
+(function () {
+    const bar = document.querySelector('#view-prehled .top-bar');
+    const input = document.getElementById('search-home');
+    const brand = document.createElement('div');
+    brand.className = 'home-brand';
+    brand.innerHTML = '<img src="icons/icon-192.png" alt=""><span>Limud</span>';
+    bar.prepend(brand);
+
+    bar.querySelector('.search-box').addEventListener('click', () => {
+        bar.classList.add('is-searching');
+        input.focus();
+    });
+    // zavře se jen prázdné hledání
+    input.addEventListener('blur', () => {
+        if (!input.value.trim()) bar.classList.remove('is-searching');
+    });
+})();

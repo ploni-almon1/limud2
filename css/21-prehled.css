@@ -38,3 +38,24 @@ html:not([data-theme="dark"]) {
     #view-prehled #recent-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     #recent-list .empty-state { grid-column: 1 / -1; }
 }
+
+/* === LOGO A NÁZEV === */
+img.nav-brand-logo { object-fit: cover; }
+.home-brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 22px; font-weight: 800; }
+.home-brand img { width: 36px; height: 36px; border-radius: 11px; }
+
+/* Na telefonu je v horní liště logo a hledání je jen ikona, která se po klepnutí rozbalí */
+@media (max-width: 999px) {
+    #view-prehled .top-bar .search-box { flex: none; width: 44px; height: 44px; justify-content: center; padding: 0; gap: 0; background: none; box-shadow: none; cursor: pointer; }
+    #view-prehled .search-box input { width: 0; padding: 0; }
+    #view-prehled .top-bar.is-searching .home-brand { display: none; }
+    #view-prehled .top-bar.is-searching .search-box { flex: 1; width: auto; justify-content: flex-start; gap: 12px; padding: 0 18px; background: var(--bg-card); box-shadow: var(--shadow-card); }
+    #view-prehled .top-bar.is-searching input { width: 100%; }
+
+    /* spodní lišta neplave, sedí na okraji */
+    html .bottom-nav { bottom: 0; left: 0; transform: none; width: 100%; max-width: none; height: calc(64px + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); border-radius: 0; border-top: 1px solid var(--border); }
+}
+@media (min-width: 1000px) {
+    .home-brand { display: none; }
+    #view-prehled .top-bar .search-box { flex: 1; }
+}
