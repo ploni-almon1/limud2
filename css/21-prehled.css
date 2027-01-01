@@ -13,7 +13,7 @@ html:not([data-theme="dark"]) {
 
 /* === STUDIJNÍ SÉRIE === */
 .streak-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 28px 0 8px; }
-.streak-head h2 { font-size: 16px; font-weight: 400; color: var(--text-muted); }
+.streak-head h2 { font-size: 15px; font-weight: 400; color: var(--text-muted); }
 .streak-open { border: 0; background: none; font: 600 14px inherit; color: var(--primary); cursor: pointer; padding: 6px 0; }
 .streak-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px; background: var(--bg-card); border-radius: 22px; box-shadow: var(--shadow-card); }
 .streak-count strong { display: block; font-size: 22px; }
@@ -62,3 +62,8 @@ img.nav-brand-logo { object-fit: cover; }
 
 /* logo bez pozadí: z ikony zbude jen písmeno (filtr #logo-pismeno je v index.html) */
 .home-brand img, img.nav-brand-logo { filter: url(#logo-pismeno); border-radius: 0; transform: scale(1.3); }
+
+/* na telefonu je dlaždice kurzu přesný čtverec */
+@media (max-width: 999px) {
+    .course-grid .course-main { aspect-ratio: 1 / 1; }
+}
