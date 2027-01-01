@@ -12,8 +12,8 @@ html:not([data-theme="dark"]) {
 .course-grid .course-tile:not(.course-main) > :not(.tile-icon) { grid-column: 2; }
 
 /* === STUDIJNÍ SÉRIE === */
-.streak-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 24px 0 8px; }
-.streak-head h2 { font-size: 17px; font-weight: 400; color: var(--text-muted); }
+.streak-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 28px 0 8px; }
+.streak-head h2 { font-size: 16px; font-weight: 400; color: var(--text-muted); }
 .streak-open { border: 0; background: none; font: 600 14px inherit; color: var(--primary); cursor: pointer; padding: 6px 0; }
 .streak-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px; background: var(--bg-card); border-radius: 22px; box-shadow: var(--shadow-card); }
 .streak-count strong { display: block; font-size: 22px; }
@@ -59,3 +59,6 @@ img.nav-brand-logo { object-fit: cover; }
     .home-brand { display: none; }
     #view-prehled .top-bar .search-box { flex: 1; }
 }
+
+/* logo bez pozadí: z ikony zbude jen písmeno (filtr #logo-pismeno je v index.html) */
+.home-brand img, img.nav-brand-logo { filter: url(#logo-pismeno); border-radius: 0; transform: scale(1.3); }
