@@ -2,13 +2,40 @@
 // Vývojář je účet, který má ve Firestore dokument admins/{UID}.
 // Nové funkce jen pro vývojáře: podmínka if (isDeveloper) a ochrana v rules.
 let isDeveloper = false;
+let isTeacher = false;
+let openedCourseSet = null;
+
+// štítek se zapisuje až po načtení dat účtu; update() nezaloží chybějící profil
+function syncRoleBadge() {
+    if (!cloudLoaded || !verifiedBadges || !currentUser) return;
+    currentUserBadges = verifiedBadges;
+    db.collection('users').doc(currentUser.uid).update({ badges: verifiedBadges }).catch(() => {});
+}
+document.addEventListener('limud:cloud', syncRoleBadge);
+
 if (auth && db) {
     auth.onAuthStateChanged(async user => {
         isDeveloper = false;
+        isTeacher = false;
+        verifiedBadges = null;
         if (user) {
             try {
                 const doc = await db.collection('admins').doc(user.uid).get();
-                isDeveloper = doc.exists && auth.currentUser?.uid === user.uid;
+                if (auth.currentUser?.uid !== user.uid) return;
+                isDeveloper = doc.exists;
+                let teacher = null;
+                try {
+                    teacher = await db.collection('teachers').doc(user.uid).get();
+                } catch (err) {
+                    console.error('Ověření učitele selhalo:', err);
+                }
+                if (auth.currentUser?.uid !== user.uid) return;
+                isTeacher = !!teacher?.exists;
+                verifiedBadges = currentUserBadges = [isDeveloper ? 'developer' : isTeacher ? 'teacher' : 'student'];
+                syncRoleBadge();
+                if (isTeacher && !teacher.data().seen) {
+                    document.dispatchEvent(new CustomEvent('limud:teacher-new', { detail: user.uid }));
+                }
             } catch (err) {
                 console.error('Ověření vývojáře selhalo:', err);
             }
@@ -153,6 +180,7 @@ const OFFICIAL_COURSE = {
             topic: mark(set, 'courseTopic', allFolders),
             topicSingle: !!set.courseTopicSingle,
             single: !!set.courseSingle,
+            rev: set.courseRev || 0,
             cards: (set.cards || []).map(c => ({
                 term: c.term || '', translation: c.translation || '', context: c.context || '',
                 pos: c.pos || '', binyan: c.binyan || '', gender: c.gender || ''
@@ -160,12 +188,41 @@ const OFFICIAL_COURSE = {
         };
     }
 
+    // úprava od učitele je novější než moje kopie → převzít ji a zachovat svůj pokrok
+    function pull(set, remote) {
+        const old = set.cards || [];
+        set.title = remote.title || set.title;
+        set.description = remote.description || '';
+        set.cards = (remote.cards || []).map(c => {
+            const mine = old.find(o => o.term === c.term && o.translation === c.translation)
+                || old.find(o => o.term === c.term);
+            return mine ? { ...mine, ...c } : { ...c, starred: false, leitnerBox: 1, lastReviewed: 0 };
+        });
+        set.courseRev = remote.rev;
+    }
+
     async function publish() {
-        if (!isAdmin() || !db) return;
-        for (const set of allSets.filter(s => s.course)) {
+        if (!isAdmin() || !db || !cloudLoaded) return;
+        const changed = allSets.filter(s => s.course && sent[s.id] !== JSON.stringify(publicCopy(s))).map(s => s.id);
+        if (!changed.length) return;
+        let remote;
+        try {
+            remote = new Map((await collection().get()).docs.map(d => [d.id, d.data()]));
+        } catch (err) {
+            console.error('Načtení kurzu před publikováním selhalo:', err);
+            return;
+        }
+        let pulled = false;
+        for (const id of changed) {
+            const set = allSets.find(s => s.id === id);
+            if (!set || !set.course) continue;
+            const theirs = remote.get(id);
+            if (theirs && (theirs.rev || 0) > (set.courseRev || 0)) {
+                pull(set, theirs);
+                pulled = true;
+            }
             const data = publicCopy(set);
             const json = JSON.stringify(data);
-            if (sent[set.id] === json) continue;
             try {
                 await collection().doc(set.id).set(data);
                 sent[set.id] = json;
@@ -174,7 +231,13 @@ const OFFICIAL_COURSE = {
                 showToast('Sadu se nepodařilo zveřejnit v kurzu.');
             }
         }
+        if (pulled) {
+            originalSaveSets(allSets);
+            refreshActiveViewAfterSync();
+            showToast('Načetly se úpravy od učitele.');
+        }
     }
+    document.addEventListener('limud:cloud', () => schedulePublish());
     const schedulePublish = () => { clearTimeout(timer); timer = setTimeout(publish, 500); };
 
     const originalSaveSets = saveSets;
@@ -329,7 +392,10 @@ const OFFICIAL_COURSE = {
     function setRow(set) {
         card('set', set.title, `${set.cards.length} slovíček`, () => {
             if (isAdmin() && allSets.some(s => s.id === set.id)) openStudyMode(set.id);
-            else openExternalStudyMode(set);
+            else {
+                openedCourseSet = set;
+                openExternalStudyMode(set);
+            }
         });
     }
 

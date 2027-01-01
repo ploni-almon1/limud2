@@ -7,6 +7,7 @@ if (auth) {
         }
 
         currentUser = user;
+        cloudLoaded = false;
         updateProfileUI(user);
 
         if (user && db) {
@@ -40,9 +41,8 @@ if (auth) {
                     cloudTestsBase = Number(data.testsTaken) || 0;
                     recomputeUserScore();
                     flushPendingScore();
-                    currentUserBadges = window.LimudFollow
-                        ? window.LimudFollow.normalizeBadges(data.badges || [])
-                        : [];
+                    currentUserBadges = verifiedBadges
+                        || (window.LimudFollow ? window.LimudFollow.normalizeBadges(data.badges) : []);
                     allSets = normalizeSetsArray(data.sets || []);
                     allFolders = normalizeFoldersArray(data.folders || []);
                     allTextbooks = normalizeTextbooksArray(data.textbooks || []);
@@ -53,6 +53,8 @@ if (auth) {
                     updateProfileUI(user);
                     refreshActiveViewAfterSync();
                     migrateLegacyAuthors();
+                    cloudLoaded = true;
+                    document.dispatchEvent(new Event('limud:cloud'));
 
                     if (!data.displayName) {
                         docRef.set({ uid: user.uid, displayName: fallbackName, email: user.email || '' }, { merge: true }).catch(() => {});

@@ -42,7 +42,7 @@
             : {
                 student: { key: 'student', label: 'Student' },
                 teacher: { key: 'teacher', label: 'Učitel' },
-                developer: { key: 'developer', label: 'Developer' }
+                developer: { key: 'developer', label: 'Vývojář' }
             };
 
         let activeProfile = null;
@@ -228,6 +228,9 @@
         }
 
         function renderHeader() {
+            // po překreslení hlavičky může učitelský modul přidat své tlačítko
+            const shown = activeProfile;
+            setTimeout(() => document.dispatchEvent(new CustomEvent('limud:profile', { detail: shown })), 0);
             if (!activeProfile) return;
             const setsCount = getProfileItems(activeProfile, 'sets').length;
 

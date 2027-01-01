@@ -31,6 +31,13 @@ let isBubbleFolderActive = false;
 let pendingEntityAutoSelect = null;
 let pendingSearchFocus = null;
 let openPosPickerIndex = null;
+let courseSave = null; // nastavené = upravuje se sada v kurzu, ne v knihovně
+
+function setCourseTargetsHidden(hidden) {
+    const row = document.querySelector('#view-vytvorit .target-bubbles-row');
+    if (row) row.style.display = hidden ? 'none' : '';
+}
+
 let manualSlots = [
     { term: '', translation: '', pos: '', binyan: '', gender: '' },
     { term: '', translation: '', pos: '', binyan: '', gender: '' }
@@ -304,6 +311,8 @@ function setCreatorInputMode(tabName) {
 creatorTabs.forEach(tab => tab.addEventListener('click', () => setCreatorInputMode(tab.dataset.creatorTab)));
 
 function startNewSetCreator() {
+    courseSave = null;
+    setCourseTargetsHidden(false);
     editingSetId = null;
     editingDraftIndex = null;
     openPosPickerIndex = null;
@@ -330,6 +339,8 @@ function startNewSetCreator() {
 
 function openSetInCreatorForEdit(setObj) {
     if (!setObj) return;
+    courseSave = null;
+    setCourseTargetsHidden(false);
     editingSetId = setObj.id;
     editingDraftIndex = null;
     openPosPickerIndex = null;
@@ -379,8 +390,10 @@ function openSetInCreatorForEdit(setObj) {
 
 btnCancelEditSet?.addEventListener('click', () => {
     const prevId = editingSetId;
+    const wasCourse = !!courseSave;
     startNewSetCreator();
-    if (prevId) openStudyMode(prevId);
+    if (wasCourse) showView('view-kurz');
+    else if (prevId) openStudyMode(prevId);
     else showView('view-knihovna');
 });
 
@@ -737,6 +750,11 @@ btnSaveSet?.addEventListener('click', () => {
         return;
     }
 
+    if (courseSave) {
+        courseSave({ title, description, cards: combinedCards });
+        return;
+    }
+
     const selectedTextbookId = (isBubbleTextbookActive && setTextbookSelect) ? setTextbookSelect.value : '';
     const lessonLabel = '';
     const selectedFolderId = (isBubbleFolderActive && setFolderSelect) ? setFolderSelect.value : '';
@@ -799,3 +817,4 @@ btnSaveSet?.addEventListener('click', () => {
     openStudyMode(newSet.id);
     showToast('Sada uložena.');
 });
+

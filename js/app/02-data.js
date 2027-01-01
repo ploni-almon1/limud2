@@ -19,6 +19,8 @@ const TEXTBOOK_OUTLINE_ICON = `<svg class="icon" viewBox="0 0 24 24"><path d="M4
 let currentUserName = 'Já';
 let currentUserPhoto = '';
 let currentUserBadges = [];
+let cloudLoaded = false;    // data účtu už dorazila z cloudu
+let verifiedBadges = null; // štítek podle ověřené role, dokud není ověřeno, platí uložený
 
 const DEFAULT_SETS = [
     {
@@ -413,3 +415,4 @@ let cachedPublicUsers = [];
 // uid autora -> { displayName, photoURL } (aktuální údaje z Firestore, vyhrávají nad jménem uloženým u sady)
 const authorInfoCache = {};
 const pendingAuthorFetches = {};
+
