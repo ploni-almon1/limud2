@@ -67,3 +67,8 @@ img.nav-brand-logo { object-fit: cover; }
 @media (max-width: 999px) {
     .course-grid .course-main { aspect-ratio: 1 / 1; }
 }
+
+/* vektorový plamínek a fajfky */
+.streak-info { display: flex; align-items: center; gap: 14px; }
+.streak-flame { width: 44px; height: 44px; flex: none; fill: var(--primary); fill-rule: evenodd; }
+.streak-dot svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }

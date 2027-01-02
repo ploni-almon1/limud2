@@ -36,21 +36,24 @@
         return n;
     }
 
+    const FLAME = '<svg class="streak-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2c.5 3.2 2 4.6 3.6 6.4.7-.7 1.1-1.5 1.3-2.4C19.4 8.3 21 11 21 14a9 9 0 0 1-18 0c0-2.600 1.200-4.900 2.9-6.600.1 1.5.8 2.6 1.9 3.100C7.600 6.900 9.400 3.800 12.600 2Zm-.4 10.200c-1.900 1.9-3.400 3.500-3.400 5.500a3.200 3.200 0 0 0 6.4 0c0-2-1.100-3.600-3-5.500Z"/></svg>';
+    const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 10 17.500 19 7"/></svg>';
+
     const section = document.createElement('div');
     section.innerHTML = `
         <div class="streak-head"><h2>Tvůj týdenní progres</h2><button type="button" class="streak-open">Zobrazit kalendář →</button></div>
-        <div class="streak-card"><div class="streak-count"><strong></strong><span>Tvoje studijní série</span></div><div class="streak-week"></div></div>`;
+        <div class="streak-card"><div class="streak-info">${FLAME}<div class="streak-count"><span>Tvoje studijní série</span><strong></strong></div></div><div class="streak-week"></div></div>`;
     view.append(section);
 
     function render() {
         section.hidden = !!document.getElementById('search-home').value.trim();
         const days = read();
         const n = streak(days);
-        section.querySelector('strong').textContent = `🔥 ${n} ${n === 1 ? 'den' : n >= 2 && n <= 4 ? 'dny' : 'dní'}`;
+        section.querySelector('strong').textContent = `${n} ${n === 1 ? 'den' : n >= 2 && n <= 4 ? 'dny' : 'dní'}`;
         const now = new Date();
         const monday = shift(now, -((now.getDay() + 6) % 7));
         section.querySelector('.streak-week').innerHTML = NAMES.map((name, i) =>
-            `<div class="streak-day${days.has(iso(shift(monday, i))) ? ' is-done' : ''}"><span class="streak-dot">✓</span>${name}</div>`).join('');
+            `<div class="streak-day${days.has(iso(shift(monday, i))) ? ' is-done' : ''}"><span class="streak-dot">${CHECK}</span>${name}</div>`).join('');
     }
 
     function openCalendar() {
