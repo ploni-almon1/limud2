@@ -155,9 +155,6 @@ function setProfileEditMode(editing) {
 
     if (editing && editProfileNameInput) {
         editProfileNameInput.value = currentUserName;
-        document.querySelectorAll('.profile-badge-cb').forEach(cb => {
-            cb.checked = currentUserBadges.includes(cb.value);
-        });
         if (editProfilePhotoInput) editProfilePhotoInput.value = '';
         if (editProfileFileName) {
             editProfileFileName.textContent = currentUserPhoto ? 'Aktuální fotka nastavena' : 'Soubor nevybrán';
@@ -210,10 +207,6 @@ document.getElementById('btn-save-edit-profile')?.addEventListener('click', asyn
 
     const previousUserName = currentUserName;
     currentUserName = newName;
-    const selectedBadges = Array.from(document.querySelectorAll('.profile-badge-cb:checked')).map(cb => cb.value);
-    currentUserBadges = window.LimudFollow
-        ? window.LimudFollow.normalizeBadges(selectedBadges)
-        : selectedBadges;
 
     if (removePhotoRequested) {
         currentUserPhoto = '';

@@ -53,7 +53,7 @@
         box.innerHTML = `
             <div class="modal-card" role="dialog" aria-modal="true" aria-label="Nová role">
                 <div class="modal-header"><h3>Jsi učitel</h3></div>
-                <p class="subtitle">Byl jste přidán jako učitel kurzu ${escapeHtml(OFFICIAL_COURSE.name)}. U sad v kurzu teď najdeš v nabídce ⋮ položku „Upravit sadu v kurzu“.</p>
+                <p class="subtitle">Byl jsi přidán jako učitel kurzu ${escapeHtml(OFFICIAL_COURSE.name)}. U sad v kurzu teď najdeš v nabídce ⋮ položku „Upravit sadu v kurzu“.</p>
                 <button type="button" class="btn-primary full-width">Rozumím</button>
             </div>`;
         box.querySelector('button').addEventListener('click', () => {

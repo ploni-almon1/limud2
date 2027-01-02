@@ -2,18 +2,17 @@
     const BADGE_META = {
         student: { key: 'student', label: 'Student' },
         teacher: { key: 'teacher', label: 'Učitel' },
-        developer: { key: 'developer', label: 'Developer' }
+        developer: { key: 'developer', label: 'Vývojář' }
     };
 
     function getBadgeMetaList() {
         return Object.values(BADGE_META);
     }
 
+    // Každý má právě jeden štítek; bez role je to Student.
     function normalizeBadges(badges) {
-        if (!Array.isArray(badges)) return [];
-        return badges
-            .map(b => String(b || '').trim().toLowerCase())
-            .filter((b, idx, arr) => BADGE_META[b] && arr.indexOf(b) === idx);
+        const list = Array.isArray(badges) ? badges.map(b => String(b || '').trim().toLowerCase()) : [];
+        return [['developer', 'teacher'].find(role => list.includes(role)) || 'student'];
     }
 
     function createFollowService(db) {

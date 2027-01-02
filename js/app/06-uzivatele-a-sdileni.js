@@ -32,7 +32,7 @@ async function loadPublicUsersForSearch() {
 
 // Celý seznam účtů vidí jen vývojář (později vázat na konkrétní e-mail)
 function isDeveloperUser() {
-    return Array.isArray(currentUserBadges) && currentUserBadges.includes('developer');
+    return isDeveloper; // ověřeno v admins/{UID}, ne podle štítku v profilu
 }
 
 function renderUsersSearchResults(filter = '') {
@@ -169,8 +169,8 @@ function renderFallbackPublicProfile(userObj) {
     if (avatarEl) renderAvatarElement(avatarEl, displayName, userObj.photoURL || '');
 
     if (badgesEl) {
-        const badges = Array.isArray(userObj.badges) ? userObj.badges : [];
-        const labelMap = { student: 'Student', teacher: 'Učitel', developer: 'Developer' };
+        const badges = window.LimudFollow.normalizeBadges(userObj.badges);
+        const labelMap = { student: 'Student', teacher: 'Učitel', developer: 'Vývojář' };
         badgesEl.innerHTML = badges
             .map(b => `<span class="pub-badge pub-badge-${escapeHtml(b)}">${escapeHtml(labelMap[b] || b)}</span>`)
             .join('');
