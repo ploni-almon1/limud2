@@ -87,7 +87,7 @@
                 title,
                 description,
                 cards: cards.map(c => ({
-                    term: c.term || '', translation: c.translation || '', context: c.context || '',
+                    id: c.id || '', term: c.term || '', translation: c.translation || '', context: c.context || '',
                     pos: c.pos || '', binyan: c.binyan || '', gender: c.gender || ''
                 })),
                 rev: Date.now(),

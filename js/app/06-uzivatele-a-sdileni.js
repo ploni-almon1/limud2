@@ -454,6 +454,7 @@ async function checkSharedSetInUrl() {
         }
         const sharedSet = snap.data() || {};
         sharedSet.cards = Array.isArray(sharedSet.cards) ? sharedSet.cards : [];
+        sharedSet.id = 'share-' + shareId; // pod tímto ID se ukládá můj pokrok
 
         if (sharedSet.authorUid) {
             try {

@@ -24,13 +24,15 @@
     // načte oba dokumenty přímo ze serveru
     async function readCloud(uid) {
         const server = { source: 'server' };
-        const [main, hidden] = await Promise.all([
+        const [main, hidden, progress] = await Promise.all([
             db.collection('users').doc(uid).get(server),
-            privateDoc(uid).get(server)
+            privateDoc(uid).get(server),
+            db.collection('users').doc(uid).collection('progress').get(server).catch(() => null)
         ]);
         return {
             profil: main.exists ? main.data() : null,
-            skryte: hidden.exists ? hidden.data() : null
+            skryte: hidden.exists ? hidden.data() : null,
+            pokrok: progress ? Object.fromEntries(progress.docs.map(d => [d.id, d.data()])) : null
         };
     }
 

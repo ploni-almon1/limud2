@@ -99,6 +99,34 @@ function normalizeFoldersArray(folders) {
         }));
 }
 
+// Stálé ID slovíčka. Počítá se z obsahu, takže všechna zařízení dostanou stejné;
+// jednou přidělené ID už zůstává, i když se slovíčko upraví.
+function makeCardId(text) {
+    let a = 2166136261, b = 5381;
+    for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        a = Math.imul(a ^ c, 16777619);
+        b = Math.imul(b, 33) ^ c;
+    }
+    return 'k' + (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+
+function assignCardIds(set) {
+    const cards = set.cards || [];
+    const taken = new Set(cards.map(c => c.id).filter(Boolean));
+    const seen = new Set();
+    cards.forEach(card => {
+        if (!card.id || seen.has(card.id)) {
+            const base = makeCardId(`${set.id || ''}|${card.term}|${card.translation}`);
+            let id = base;
+            for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+            card.id = id;
+            taken.add(id);
+        }
+        seen.add(card.id);
+    });
+}
+
 function normalizeSetsArray(sets) {
     if (!Array.isArray(sets)) return [];
     return sets.map(set => {
@@ -130,6 +158,7 @@ function normalizeSetsArray(sets) {
                 srs: normalizeSrs(card.srs)
             };
         });
+        assignCardIds(set);
         set.lang = detectSetLang(set);
         return set;
     });

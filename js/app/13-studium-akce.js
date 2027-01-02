@@ -232,6 +232,7 @@ document.getElementById('btn-set-share').addEventListener('click', async () => {
             authorUid,
             lang: detectSetLang(currentSet),
             cards: currentSet.cards.map(c => ({
+                id: c.id || '',
                 term: c.term,
                 translation: c.translation,
                 context: c.context || '',

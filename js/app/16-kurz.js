@@ -182,7 +182,7 @@ const OFFICIAL_COURSE = {
             single: !!set.courseSingle,
             rev: set.courseRev || 0,
             cards: (set.cards || []).map(c => ({
-                term: c.term || '', translation: c.translation || '', context: c.context || '',
+                id: c.id || '', term: c.term || '', translation: c.translation || '', context: c.context || '',
                 pos: c.pos || '', binyan: c.binyan || '', gender: c.gender || ''
             }))
         };
@@ -194,7 +194,8 @@ const OFFICIAL_COURSE = {
         set.title = remote.title || set.title;
         set.description = remote.description || '';
         set.cards = (remote.cards || []).map(c => {
-            const mine = old.find(o => o.term === c.term && o.translation === c.translation)
+            const mine = old.find(o => c.id && o.id === c.id)
+                || old.find(o => o.term === c.term && o.translation === c.translation)
                 || old.find(o => o.term === c.term);
             return mine ? { ...mine, ...c } : { ...c, starred: false, leitnerBox: 1, lastReviewed: 0 };
         });

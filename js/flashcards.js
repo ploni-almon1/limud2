@@ -184,7 +184,7 @@
 
     function persist(card) {
         const orig = resolveOriginal(card);
-        if (!orig) return;
+        if (!orig) { window.LimudProgress?.saveExternal(); return; }
         if (orig !== card) {
             orig.srs = card.srs ? Object.assign({}, card.srs) : null;
             orig.leitnerBox = card.leitnerBox;

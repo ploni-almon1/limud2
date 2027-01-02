@@ -46,6 +46,7 @@ function getHubScopeCardsPool() {
     targetSets.forEach(setObj => {
         (setObj.cards || []).forEach(c => {
             pool.push({
+                id: c.id,
                 term: c.term,
                 translation: c.translation,
                 context: c.context || '',

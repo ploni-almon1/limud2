@@ -347,6 +347,7 @@ async function handleDeleteAccountFlow() {
     try {
         if (db) {
             await cleanUpFollowData(uid);
+            await window.LimudProgress?.removeAll(uid);
             await privateDoc(uid).delete();
             await db.collection('users').doc(uid).delete();
         }
